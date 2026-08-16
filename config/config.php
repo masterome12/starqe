@@ -1,0 +1,186 @@
+<?php
+// ============================================================
+// STARQE - Single Config File
+// Include this at the top of every page
+// ============================================================
+
+session_start();
+
+// ── Database ────────────────────────────────────────────────
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'starqe_db');
+define('DB_USER', 'root');
+define('DB_PASS', '');          // blank for default WAMP
+
+// ── App Path ────────────────────────────────────────────────
+// Change 'starqe' if your folder has a different name
+define('APP_FOLDER', 'starqe');
+define('BASE_URL',   'http://localhost/' . APP_FOLDER);
+define('BASE_PATH',  __DIR__);   // points to /config folder
+
+// ── Timezone ────────────────────────────────────────────────
+date_default_timezone_set('Asia/Manila');
+
+// ── PDO Connection ──────────────────────────────────────────
+function getDB(): PDO {
+    static $pdo = null;
+    if ($pdo === null) {
+        try {
+            $pdo = new PDO(
+                'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+                DB_USER, DB_PASS,
+                [
+                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES   => false,
+                ]
+            );
+        } catch (PDOException $e) {
+            die('<div style="font-family:sans-serif;padding:2rem;color:red">
+                <h2>Database Error</h2>
+                <p>' . htmlspecialchars($e->getMessage()) . '</p>
+                <p>Check your credentials in <b>config/config.php</b></p>
+            </div>');
+        }
+    }
+    return $pdo;
+}
+
+// ── DB helpers ──────────────────────────────────────────────
+function dbQuery(string $sql, array $params = []): PDOStatement {
+    $stmt = getDB()->prepare($sql);
+    $stmt->execute($params);
+    return $stmt;
+}
+function dbOne(string $sql, array $p = []): ?array {
+    $r = dbQuery($sql, $p)->fetch();
+    return $r ?: null;
+}
+function dbAll(string $sql, array $p = []): array {
+    return dbQuery($sql, $p)->fetchAll();
+}
+function dbLastId(): int {
+    return (int) getDB()->lastInsertId();
+}
+
+// ── Session helpers ─────────────────────────────────────────
+function isLoggedIn(): bool   { return !empty($_SESSION['user_id']); }
+function isAdmin(): bool      { return isLoggedIn() && ($_SESSION['role'] ?? '') === 'admin'; }
+function isUser(): bool       { return isLoggedIn() && in_array($_SESSION['role'] ?? '', ['user','admin']); }
+function currentUserId(): int { return (int)($_SESSION['user_id'] ?? 0); }
+function currentRole(): string  { return $_SESSION['role']     ?? 'guest'; }
+function currentName(): string  { return $_SESSION['fullname'] ?? 'Guest'; }
+
+function requireLogin(): void {
+    if (!isLoggedIn()) { redirect('login.php'); }
+}
+function requireAdmin(): void {
+    if (!isAdmin())    { redirect('index.php?msg=unauthorized'); }
+}
+
+function setSession(array $user): void {
+    session_regenerate_id(true);
+    $_SESSION['user_id']  = (int)$user['user_id'];
+    $_SESSION['fullname'] = $user['fullname'];
+    $_SESSION['email']    = $user['email'];
+    $_SESSION['role']     = $user['role'];
+    $_SESSION['pic']      = $user['profile_picture'] ?? '';
+}
+function clearSession(): void {
+    session_unset();
+    session_destroy();
+}
+
+// ── CSRF ────────────────────────────────────────────────────
+function csrf(): string {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+function verifyCsrf(string $token): bool {
+    return !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
+}
+function csrfField(): string {
+    return '<input type="hidden" name="csrf" value="' . csrf() . '">';
+}
+
+// ── Sanitize ────────────────────────────────────────────────
+function clean(?string $v): string {
+    return htmlspecialchars(trim((string)$v), ENT_QUOTES|ENT_HTML5, 'UTF-8');
+}
+//function intal($v): int   { return (int)filter_var($v, FILTER_SANITIZE_NUMBER_INT); }
+//function floatVal($v): float { return (float)filter_var($v, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION); }
+function cleanEmail(?string $v): string { return filter_var(trim((string)$v), FILTER_SANITIZE_EMAIL); }
+function validEmail(string $e): bool    { return (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
+
+// ── Utilities ───────────────────────────────────────────────
+function redirect(string $page): void {
+    header('Location: ' . BASE_URL . '/' . $page);
+    exit;
+}
+function jsonOut(bool $ok, string $msg = '', $data = null, int $code = 200): void {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['success' => $ok, 'message' => $msg, 'data' => $data]);
+    exit;
+}
+function genRef(string $prefix = 'STQ'): string {
+    return $prefix . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
+}
+function money(float $v): string { return '₱' . number_format($v, 2); }
+function timeAgo(string $d): string {
+    $diff = time() - strtotime($d);
+    if ($diff < 60)    return $diff . 's ago';
+    if ($diff < 3600)  return floor($diff/60)   . 'm ago';
+    if ($diff < 86400) return floor($diff/3600)  . 'h ago';
+    return floor($diff/86400) . 'd ago';
+}
+function statusPill(string $s): string {
+    $map = [
+        'available'=>['pill-available','Available'],
+        'busy'     =>['pill-busy','Busy'],
+        'full'     =>['pill-full','Full'],
+        'maintenance'=>['pill-maintenance','Maintenance'],
+        'pending'  =>['pill-pending','Pending'],
+        'confirmed'=>['pill-confirmed','Confirmed'],
+        'cancelled'=>['pill-cancelled','Cancelled'],
+        'completed'=>['pill-completed','Completed'],
+        'enabled'  =>['pill-available','Enabled'],
+        'disabled' =>['pill-cancelled','Disabled'],
+    ];
+    [$cls,$lbl] = $map[$s] ?? ['',ucfirst($s)];
+    return "<span class='pill $cls'>$lbl</span>";
+}
+function getClientIP(): string {
+    return $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+}
+function logHistory(?int $uid, string $action, string $desc): void {
+    dbQuery('INSERT INTO history (user_id,action,description,ip_address) VALUES (?,?,?,?)',
+        [$uid, $action, $desc, getClientIP()]);
+}
+function getSettings(): array {
+    return dbOne('SELECT * FROM settings LIMIT 1') ?? [
+        'site_name'=>'STARQE','contact_email'=>'support@starqe.ph',
+        'default_price'=>12,'maintenance_mode'=>0,
+        'booking_advance_days'=>7,'max_booking_hours'=>8
+    ];
+}
+function getFavoriteIds(int $uid): array {
+    $rows = dbAll('SELECT station_id FROM favorites WHERE user_id=?', [$uid]);
+    return array_column($rows, 'station_id');
+}
+function isFavorite(int $uid, int $sid): bool {
+    return (bool)dbOne('SELECT 1 FROM favorites WHERE user_id=? AND station_id=?', [$uid,$sid]);
+}
+
+// ── Flash messages ──────────────────────────────────────────
+function setFlash(string $type, string $msg): void {
+    $_SESSION['flash'] = ['type'=>$type,'msg'=>$msg];
+}
+function getFlash(): ?array {
+    if (!isset($_SESSION['flash'])) return null;
+    $f = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+    return $f;
+}

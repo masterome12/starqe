@@ -1,0 +1,80 @@
+<?php
+// Usage: set $pageTitle and $activePage before including
+$settings   = getSettings();
+$siteName   = $settings['site_name'] ?? 'STARQE';
+$flash      = getFlash();
+$userPic    = $_SESSION['pic'] ?? '';
+$userInitial= strtoupper(substr(currentName(), 0, 1));
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><?= isset($pageTitle) ? clean($pageTitle).' — ' : '' ?><?= $siteName ?></title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+<?php if(isset($extraHead)) echo $extraHead; ?>
+</head>
+<body>
+
+<!-- ── NAVBAR ─────────────────────────────────────────────── -->
+<nav class="starqe-navbar">
+    <a class="navbar-brand" href="<?= BASE_URL ?>/index.php">
+        <i class="bi bi-ev-station-fill"></i>STAR<span>QE</span>
+    </a>
+    <div class="navbar-links">
+        <a href="<?= BASE_URL ?>/map.php"       class="nav-link <?= ($activePage??'')==='map'?'active':'' ?>">
+            <i class="bi bi-map me-1"></i>Map
+        </a>
+        <?php if(isLoggedIn() && currentRole()!=='guest'): ?>
+            <a href="<?= BASE_URL ?>/dashboard.php"  class="nav-link <?= ($activePage??'')==='dashboard'?'active':'' ?>">
+                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            </a>
+            <a href="<?= BASE_URL ?>/bookings.php"   class="nav-link <?= ($activePage??'')==='bookings'?'active':'' ?>">
+                <i class="bi bi-calendar-check me-1"></i>Bookings
+            </a>
+            <a href="<?= BASE_URL ?>/favorites.php"  class="nav-link <?= ($activePage??'')==='favorites'?'active':'' ?>">
+                <i class="bi bi-heart me-1"></i>Favorites
+            </a>
+            <?php if(isAdmin()): ?>
+            <a href="<?= BASE_URL ?>/admin/dashboard.php" class="nav-link <?= ($activePage??'')==='admin'?'active':'' ?>">
+                <i class="bi bi-shield-check me-1"></i>Admin
+            </a>
+            <?php endif; ?>
+            <div class="dropdown ms-2">
+                <div class="user-avatar" data-bs-toggle="dropdown" style="cursor:pointer">
+                    <?php if($userPic && file_exists(BASE_PATH.'/../assets/uploads/profiles/'.$userPic)): ?>
+                        <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($userPic) ?>" alt="">
+                    <?php else: ?>
+                        <?= $userInitial ?>
+                    <?php endif; ?>
+                </div>
+                <ul class="dropdown-menu dropdown-menu-end" style="min-width:200px">
+                    <li class="px-3 py-2 border-bottom">
+                        <div style="font-weight:700"><?= clean(currentName()) ?></div>
+                        <div style="font-size:.75rem;color:#888"><?= ucfirst(currentRole()) ?></div>
+                    </li>
+                    <li><a class="dropdown-item" href="<?= BASE_URL ?>/profile.php"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="<?= BASE_URL ?>/history.php"><i class="bi bi-clock-history me-2"></i>History</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="<?= BASE_URL ?>/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        <?php else: ?>
+            <a href="<?= BASE_URL ?>/login.php"    class="nav-link">Login</a>
+            <a href="<?= BASE_URL ?>/register.php" class="nav-link btn-nav-cta">Register</a>
+        <?php endif; ?>
+    </div>
+</nav>
+
+<?php if($flash): ?>
+<div class="alert alert-<?= $flash['type']==='error'?'danger':$flash['type'] ?> alert-dismissible flash-alert" role="alert">
+    <?= clean($flash['msg']) ?>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+<?php endif; ?>

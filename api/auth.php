@@ -1,0 +1,65 @@
+<?php
+require_once '../config/config.php';
+header('Content-Type: application/json; charset=UTF-8');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonOut(false,'POST only',null,405);
+
+$action = clean($_POST['action'] ?? '');
+
+// Rate limit login
+if ($action === 'login') {
+    $key = 'rl_' . md5(getClientIP());
+    if (!isset($_SESSION[$key])) $_SESSION[$key] = ['c'=>0,'t'=>time()];
+    if (time()-$_SESSION[$key]['t'] > 300) $_SESSION[$key] = ['c'=>0,'t'=>time()];
+    $_SESSION[$key]['c']++;
+    if ($_SESSION[$key]['c'] > 5) jsonOut(false,'Too many attempts. Wait 5 minutes.',null,429);
+}
+
+if ($action === 'login') {
+    $email = cleanEmail($_POST['email']??'');
+    $pw    = $_POST['password']??'';
+    if (!$email||!$pw) jsonOut(false,'Email and password required.');
+    $u = dbOne('SELECT * FROM users WHERE email=?',[$email]);
+    if (!$u || !password_verify($pw,$u['password_hash'])) jsonOut(false,'Invalid email or password.');
+    if ($u['status']==='disabled') jsonOut(false,'Account disabled. Contact support.');
+    setSession($u);
+    unset($_SESSION['rl_'.md5(getClientIP())]);
+    logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());
+    $redirect = $u['role']==='admin' ? BASE_URL.'/admin/dashboard.php' : BASE_URL.'/dashboard.php';
+    jsonOut(true,'Login successful',['role'=>$u['role'],'redirect'=>$redirect]);
+}
+
+if ($action === 'register') {
+    $name = clean($_POST['fullname']??'');
+    $email= cleanEmail($_POST['email']??'');
+    $pw   = $_POST['password']??'';
+    $conf = $_POST['confirm_password']??'';
+    if (!$name||!$email||!$pw) jsonOut(false,'All fields are required.');
+    if (!validEmail($email)) jsonOut(false,'Invalid email address.');
+    if (strlen($pw)<8) jsonOut(false,'Password must be at least 8 characters.');
+    if (!preg_match('/[A-Z]/',$pw)) jsonOut(false,'Password needs at least one uppercase letter.');
+    if (!preg_match('/[0-9]/',$pw)) jsonOut(false,'Password needs at least one number.');
+    if ($pw!==$conf) jsonOut(false,'Passwords do not match.');
+    if (dbOne('SELECT 1 FROM users WHERE email=?',[$email])) jsonOut(false,'Email already registered.');
+    $hash = password_hash($pw, PASSWORD_BCRYPT, ['cost'=>12]);
+    dbQuery('INSERT INTO users (fullname,email,password_hash,role,status) VALUES (?,?,?,?,?)',[$name,$email,$hash,'user','enabled']);
+    $uid = dbLastId();
+    $u = dbOne('SELECT * FROM users WHERE user_id=?',[$uid]);
+    setSession($u);
+    logHistory($uid,'REGISTER','New user: '.$email);
+    jsonOut(true,'Welcome to STARQE!',['redirect'=>BASE_URL.'/dashboard.php']);
+}
+
+if ($action === 'logout') {
+    if (isLoggedIn()) logHistory(currentUserId(),'LOGOUT','User logged out');
+    clearSession();
+    jsonOut(true,'Logged out',['redirect'=>BASE_URL.'/index.php']);
+}
+
+if ($action === 'guest') {
+    session_regenerate_id(true);
+    $_SESSION['role']    = 'guest';
+    $_SESSION['fullname']= 'Guest';
+    jsonOut(true,'ok',['redirect'=>BASE_URL.'/map.php']);
+}
+
+jsonOut(false,'Unknown action',null,400);

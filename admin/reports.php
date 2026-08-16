@@ -1,0 +1,85 @@
+<?php
+require_once '../config/config.php';
+requireAdmin();
+$pageTitle='Station Reports'; $activePage='reports'; $settings=getSettings();
+include '../includes/header.php';
+include '../includes/admin_sidebar.php';
+?>
+<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
+<div class="admin-wrap"><div class="content">
+  <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Station Reports</h1>
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <button class="btn btn-sm btn-green" onclick="load(1,'')">All</button>
+    <button class="btn btn-sm btn-outline-warning" onclick="load(1,'pending')">Pending</button>
+    <button class="btn btn-sm btn-outline-success" onclick="load(1,'approved')">Approved</button>
+    <button class="btn btn-sm btn-outline-danger" onclick="load(1,'rejected')">Rejected</button>
+  </div>
+  <div class="card-s"><div style="overflow-x:auto">
+    <div class="px-3 py-2 border-bottom"><span id="rc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
+    <table class="tbl w-100">
+      <thead><tr><th>Reporter</th><th>Station</th><th>Type</th><th>Remarks</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody id="rtbl"><tr><td colspan="7" class="text-center py-4">Loading…</td></tr></tbody>
+    </table>
+    <div class="p-3 border-top d-flex justify-content-center"><div id="rpager" class="pager"></div></div>
+  </div></div>
+</div></div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="rvModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Review Report</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div id="rv-details" class="p-3 rounded mb-3" style="background:var(--bg)"></div>
+      <div><label class="lbl">Admin Note (optional)</label>
+        <textarea class="inp" id="rv-note" rows="3" style="resize:none" placeholder="Add a note…"></textarea></div>
+      <input type="hidden" id="rv-id">
+    </div>
+    <div class="modal-footer gap-2">
+      <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-danger" onclick="submitReview('rejected')"><i class="bi bi-x-circle me-1"></i>Reject</button>
+      <button class="btn btn-success" onclick="submitReview('approved')"><i class="bi bi-check-circle me-1"></i>Approve</button>
+    </div>
+  </div></div>
+</div>
+
+<?php include '../includes/footer.php'; ?>
+<script>
+const BASE='<?= BASE_URL ?>'; let curP=1, curS='';
+const TLBLS={full:'Full/No Ports',offline:'Offline',damaged:'Damaged',wrong_info:'Wrong Info',other:'Other'};
+async function load(page=1,status=curS){
+  curP=page; curS=status;
+  const r=await APP.get(BASE+'/api/reports.php',{page,status});
+  if(!r.success)return;
+  const{reports,total,pages}=r.data;
+  document.getElementById('rc').textContent=total+' report(s)';
+  const tbody=document.getElementById('rtbl');
+  const SCLS={pending:'pill-pending',approved:'pill-confirmed',rejected:'pill-cancelled'};
+  if(!reports.length){tbody.innerHTML='<tr><td colspan="7"><div class="empty p-4"><i class="bi bi-flag"></i><p>No reports</p></div></td></tr>';return;}
+  tbody.innerHTML=reports.map(r=>`<tr>
+    <td><div style="font-weight:600;font-size:.875rem">${r.fullname}</div><div style="font-size:.75rem;color:var(--muted)">${r.email}</div></td>
+    <td><div style="font-weight:600;font-size:.875rem">${r.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${r.city}</div></td>
+    <td><span class="pill pill-pending" style="font-size:.7rem">${TLBLS[r.report_type]||r.report_type}</span></td>
+    <td style="font-size:.82rem;max-width:180px"><div class="text-truncate">${r.remarks||'—'}</div></td>
+    <td><span class="pill ${SCLS[r.status]||''}">${r.status}</span></td>
+    <td style="font-size:.8rem;color:var(--muted)">${APP.formatDate(r.created_at)}</td>
+    <td><button class="btn btn-sm ${r.status==='pending'?'btn-green btn':'btn-outline-secondary'}" onclick='openReview(${JSON.stringify(r)})'>
+      ${r.status==='pending'?'Review':'View'}</button></td>
+  </tr>`).join('');
+  document.getElementById('rpager').innerHTML=Array.from({length:pages},(_,i)=>`<a href="#" class="${i+1===page?'cur':''}" onclick="event.preventDefault();load(${i+1})">${i+1}</a>`).join('');
+}
+function openReview(r){
+  document.getElementById('rv-id').value=r.report_id;
+  document.getElementById('rv-note').value=r.admin_note||'';
+  document.getElementById('rv-details').innerHTML=`<div class="mb-1"><b>Station:</b> ${r.station_name} (${r.city})</div><div class="mb-1"><b>Reporter:</b> ${r.fullname}</div><div class="mb-1"><b>Type:</b> ${TLBLS[r.report_type]||r.report_type}</div><div><b>Remarks:</b> ${r.remarks||'—'}</div>`;
+  new bootstrap.Modal(document.getElementById('rvModal')).show();
+}
+async function submitReview(status){
+  const fd=new FormData();fd.append('report_id',document.getElementById('rv-id').value);fd.append('status',status);fd.append('admin_note',document.getElementById('rv-note').value);fd.append('csrf','<?= csrf() ?>');
+  const res=await fetch(BASE+'/api/reports.php',{method:'PUT',body:fd});
+  const r=await res.json();
+  if(r.success){bootstrap.Modal.getInstance(document.getElementById('rvModal')).hide();APP.toast('Report '+status+'.','success');load(curP);}
+  else APP.toast(r.message,'error');
+}
+load();
+setInterval(()=>load(curP),180000);
+</script>

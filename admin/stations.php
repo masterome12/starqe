@@ -1,0 +1,185 @@
+<?php
+require_once '../config/config.php';
+requireAdmin();
+$pageTitle='Manage Stations'; $activePage='stations'; $settings=getSettings();
+include '../includes/header.php';
+include '../includes/admin_sidebar.php';
+?>
+<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
+<div class="admin-wrap"><div class="content">
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <h1 style="font-size:1.7rem;margin:0">Manage Stations</h1>
+    <button class="btn-green btn" onclick="openModal()"><i class="bi bi-plus-lg me-1"></i>Add Station</button>
+  </div>
+  <!-- Filters -->
+  <div class="card-s mb-4"><div class="card-bd p-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4"><input type="text" class="inp" id="sq" placeholder="Search stations…" oninput="APP.debounce(load,350)()"></div>
+      <div class="col-md-2"><select class="inp" id="ss" onchange="load()">
+        <option value="">All Status</option><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option>
+      </select></div>
+      <div class="col-md-2"><select class="inp" id="st" onchange="load()">
+        <option value="">All Types</option><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option>
+      </select></div>
+      <div class="col-md-2"><button class="btn-green btn w-100" onclick="load()"><i class="bi bi-search me-1"></i>Search</button></div>
+      <div class="col-md-2"><button class="btn btn-outline-secondary w-100" onclick="toggleMap()"><i class="bi bi-map me-1"></i>Map View</button></div>
+    </div>
+  </div></div>
+  <!-- Admin map (toggle) -->
+  <div id="map-wrap" style="display:none" class="mb-4">
+    <div class="card-s"><div class="card-hd"><i class="bi bi-map" style="color:var(--green)"></i><span>Admin Map — click marker to edit</span>
+      <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="toggleMap()">Hide</button></div>
+      <div id="admin-map" style="height:380px"></div>
+    </div>
+  </div>
+  <!-- Table -->
+  <div class="card-s"><div style="overflow-x:auto">
+    <div class="px-3 py-2 border-bottom"><span id="sc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
+    <table class="tbl w-100">
+      <thead><tr><th>Station</th><th>City</th><th>Type</th><th>Status</th><th>Ports</th><th>Rate</th><th>Operator</th><th>Actions</th></tr></thead>
+      <tbody id="stbl"><tr><td colspan="8" class="text-center py-4">Loading…</td></tr></tbody>
+    </table>
+  </div></div>
+</div></div>
+
+<!-- Add/Edit Modal -->
+<div class="modal fade" id="sModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="sModalTitle">Add Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="sm-alert" class="alert alert-danger d-none"></div>
+        <input type="hidden" id="s-id">
+        <div class="row g-3">
+          <div class="col-md-8"><label class="lbl">Station Name *</label><input type="text" class="inp" id="s-name" placeholder="e.g. AC Mobility - Mall Name"></div>
+          <div class="col-md-4"><label class="lbl">Status</label>
+            <select class="inp" id="s-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
+          <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="s-addr" placeholder="Street address"></div>
+          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati"></div>
+          <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="s-lat" placeholder="14.5547"></div>
+          <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="s-lng" placeholder="121.0244"></div>
+          <div class="col-md-3"><label class="lbl">Type</label>
+            <select class="inp" id="s-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
+          <div class="col-md-3"><label class="lbl">Power (kW)</label><input type="number" step="0.01" class="inp" id="s-power" value="7.4"></div>
+          <div class="col-md-3"><label class="lbl">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="s-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl">Operator</label><input type="text" class="inp" id="s-op" placeholder="e.g. AC Mobility"></div>
+          <div class="col-md-3"><label class="lbl">Available Ports</label><input type="number" class="inp" id="s-avail" value="2" min="0"></div>
+          <div class="col-md-3"><label class="lbl">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
+        </div>
+        <div class="mt-3 p-3 rounded" style="background:var(--green-lite);border:1px solid rgba(0,192,112,.2)">
+          <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem"><i class="bi bi-info-circle me-1"></i>Click map to auto-fill coordinates</div>
+          <div id="modal-map" style="height:170px;border-radius:8px;overflow:hidden"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-green btn" onclick="save()"><i class="bi bi-check-lg me-1"></i>Save Station</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<?php include '../includes/footer.php'; ?>
+<script>
+const BASE='<?= BASE_URL ?>';
+let mmap=null, mmarker=null, amap=null, amapInit=false;
+
+async function load(){
+  const r=await APP.get(BASE+'/api/stations.php',{q:document.getElementById('sq').value,status:document.getElementById('ss').value,type:document.getElementById('st').value});
+  if(!r.success)return;
+  document.getElementById('sc').textContent=r.data.length+' station(s)';
+  const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+  const tbody=document.getElementById('stbl');
+  if(!r.data.length){tbody.innerHTML='<tr><td colspan="8"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';return;}
+  tbody.innerHTML=r.data.map(s=>`<tr>
+    <td><div style="font-weight:600;font-size:.875rem">${s.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${s.address}</div></td>
+    <td style="font-size:.875rem">${s.city}</td>
+    <td><span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem">${s.charging_type}</span></td>
+    <td><span class="pill" style="background:${cols[s.status]}18;color:${cols[s.status]}">${s.status}</span></td>
+    <td><span style="font-weight:600;color:${+s.available_ports>0?'var(--green)':'var(--red)'}">${s.available_ports}/${s.total_ports}</span></td>
+    <td>₱${(+s.price_per_kwh).toFixed(2)}</td>
+    <td style="font-size:.8rem">${s.operator||'—'}</td>
+    <td><div class="d-flex gap-1">
+      <button class="btn btn-sm btn-outline-secondary" onclick="edit(${s.station_id})" title="Edit"><i class="bi bi-pencil"></i></button>
+      <button class="btn btn-sm btn-outline-danger" onclick="del(${s.station_id},'${s.station_name.replace(/'/g,"\\'")}')"><i class="bi bi-trash"></i></button>
+    </div></td>
+  </tr>`).join('');
+}
+
+function openModal(d=null){
+  document.getElementById('sm-alert').classList.add('d-none');
+  const isEdit=d!==null;
+  document.getElementById('sModalTitle').textContent=isEdit?'Edit Station':'Add Station';
+  document.getElementById('s-id').value=isEdit?d.station_id:'';
+  ['name','status','addr','city','lat','lng','type','power','price','op','avail','total'].forEach(k=>{
+    const el=document.getElementById('s-'+k);
+    if(!el)return;
+    const map={name:'station_name',status:'status',addr:'address',city:'city',lat:'latitude',lng:'longitude',type:'charging_type',power:'power_capacity',price:'price_per_kwh',op:'operator',avail:'available_ports',total:'total_ports'};
+    el.value=isEdit?(d[map[k]]||''):(el.tagName==='SELECT'?el.options[0].value:el.defaultValue||'');
+  });
+  new bootstrap.Modal(document.getElementById('sModal')).show();
+  setTimeout(()=>{
+    if(!mmap){
+      mmap=L.map('modal-map',{zoomControl:true,attributionControl:false});
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mmap);
+      mmap.setView([14.5547,121.0244],11);
+      mmap.on('click',e=>{
+        document.getElementById('s-lat').value=e.latlng.lat.toFixed(8);
+        document.getElementById('s-lng').value=e.latlng.lng.toFixed(8);
+        if(mmarker)mmap.removeLayer(mmarker);
+        mmarker=L.marker(e.latlng).addTo(mmap);
+      });
+    }
+    if(isEdit){
+      const lt=+d.latitude,ln=+d.longitude;
+      mmap.setView([lt,ln],15);
+      if(mmarker)mmap.removeLayer(mmarker);
+      mmarker=L.marker([lt,ln]).addTo(mmap);
+    }
+    mmap.invalidateSize();
+  },300);
+}
+
+async function edit(id){
+  const r=await APP.get(BASE+'/api/stations.php',{id});
+  if(r.success)openModal(r.data);
+}
+
+async function save(){
+  const id=document.getElementById('s-id').value;
+  const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value,csrf:'<?= csrf() ?>'};
+  const fd=new FormData(); Object.keys(data).forEach(k=>fd.append(k,data[k]));
+  const method=id?'PUT':'POST';
+  const res=await fetch(BASE+'/api/stations.php',{method,body:fd});
+  const r=await res.json();
+  if(r.success){bootstrap.Modal.getInstance(document.getElementById('sModal')).hide();APP.toast(r.message,'success');load();}
+  else{document.getElementById('sm-alert').textContent=r.message;document.getElementById('sm-alert').classList.remove('d-none');}
+}
+
+async function del(id,name){
+  APP.confirm('Delete <b>'+name+'</b>? All related bookings will be removed.',async()=>{
+    const fd=new FormData();fd.append('station_id',id);fd.append('csrf','<?= csrf() ?>');
+    const r=await fetch(BASE+'/api/stations.php',{method:'DELETE',body:fd});
+    const d=await r.json();
+    if(d.success){APP.toast('Deleted.','success');load();}else APP.toast(d.message,'error');
+  },'Delete Station');
+}
+
+function toggleMap(){
+  const w=document.getElementById('map-wrap');
+  w.style.display=w.style.display==='none'?'block':'none';
+  if(w.style.display==='block'&&!amapInit){
+    amapInit=true;
+    setTimeout(async()=>{
+      amap=L.map('admin-map').setView([14.5995,120.9842],10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(amap);
+      const r=await APP.get(BASE+'/api/stations.php');
+      if(r.success){const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+        r.data.forEach(s=>{L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${s.station_name}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`).addTo(amap);});}
+    },200);
+  }
+}
+
+load();
+setInterval(load,180000);
+</script>
