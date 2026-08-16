@@ -37,8 +37,10 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
+    requireCsrf();
     $d = $_POST;
-    if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])) jsonOut(false,'Required fields missing');
+    if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])||empty($d['longitude'])) jsonOut(false,'Required fields missing');
+    if (!validLatLng((float)$d['latitude'],(float)$d['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
     $id = dbQuery('INSERT INTO stations (station_name,address,city,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
         [clean($d['station_name']),clean($d['address']??''),clean($d['city']),floatVal($d['latitude']),floatVal($d['longitude']),
          clean($d['status']??'available'),clean($d['charging_type']??'AC'),floatVal($d['power_capacity']??7.4),
@@ -50,8 +52,10 @@ if ($method === 'POST') {
 if ($method === 'PUT') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     parse_str(file_get_contents('php://input'),$d);
+    requireCsrf($d);
     $id = intVal($d['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
+    if (!validLatLng((float)($d['latitude']??0),(float)($d['longitude']??0))) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
     dbQuery('UPDATE stations SET station_name=?,address=?,city=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
         [clean($d['station_name']),clean($d['address']),clean($d['city']),floatVal($d['latitude']),floatVal($d['longitude']),
          clean($d['status']),clean($d['charging_type']),floatVal($d['power_capacity']),intVal($d['available_ports']),
@@ -63,6 +67,7 @@ if ($method === 'PUT') {
 if ($method === 'DELETE') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     parse_str(file_get_contents('php://input'),$d);
+    requireCsrf($d);
     $id = intVal($d['station_id']??$_GET['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
     dbQuery('DELETE FROM stations WHERE station_id=?',[$id]);

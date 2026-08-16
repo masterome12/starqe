@@ -15,12 +15,15 @@ if ($action === 'login') {
 }
 
 if ($action === 'login') {
+    requireCsrf();
     $email = cleanEmail($_POST['email']??'');
     $pw    = $_POST['password']??'';
-    if (!$email||!$pw) jsonOut(false,'Email and password required.');
+    if (!$email||!$pw) jsonOut(false,'Email and password are required.');
+    if (!validEmail($email)) jsonOut(false,'Please enter a valid email address.');
     $u = dbOne('SELECT * FROM users WHERE email=?',[$email]);
-    if (!$u || !password_verify($pw,$u['password_hash'])) jsonOut(false,'Invalid email or password.');
-    if ($u['status']==='disabled') jsonOut(false,'Account disabled. Contact support.');
+    if (!$u) jsonOut(false,'No account found with this email.');
+    if ($u['status']==='disabled') jsonOut(false,'This account is inactive. Contact support.');
+    if (!password_verify($pw,$u['password_hash'])) jsonOut(false,'Incorrect password.');
     setSession($u);
     unset($_SESSION['rl_'.md5(getClientIP())]);
     logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());
@@ -29,6 +32,7 @@ if ($action === 'login') {
 }
 
 if ($action === 'register') {
+    requireCsrf();
     $name = clean($_POST['fullname']??'');
     $email= cleanEmail($_POST['email']??'');
     $pw   = $_POST['password']??'';
@@ -50,12 +54,14 @@ if ($action === 'register') {
 }
 
 if ($action === 'logout') {
+    requireCsrf();
     if (isLoggedIn()) logHistory(currentUserId(),'LOGOUT','User logged out');
     clearSession();
     jsonOut(true,'Logged out',['redirect'=>BASE_URL.'/index.php']);
 }
 
 if ($action === 'guest') {
+    requireCsrf();
     session_regenerate_id(true);
     $_SESSION['role']    = 'guest';
     $_SESSION['fullname']= 'Guest';

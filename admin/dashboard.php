@@ -62,8 +62,9 @@ async function loadStats(){
   document.getElementById('metrics').innerHTML=[
     ['g','bi-people-fill',d.totals.users.toLocaleString(),'Total Users','+'+d.totals.new_users_month+' this month'],
     ['b','bi-ev-station-fill',d.totals.stations,'Total Stations',d.totals.available_stations+' available'],
-    ['o','bi-calendar-check-fill',d.totals.bookings,'Total Bookings',d.totals.bookings_month+' this month'],
-    ['g','bi-currency-exchange','₱'+parseInt(d.totals.revenue).toLocaleString(),'Total Revenue',d.totals.pending_reports+' pending reports'],
+    ['o','bi-calendar-clock','<a href="'+BASE+'/admin/bookings.php?status=pending" class="text-decoration-none" style="color:inherit">'+d.totals.pending_bookings+'</a>','Pending Bookings',d.totals.pending_bookings?'Needs review':'All caught up'],
+    ['r','bi-flag-fill','<a href="'+BASE+'/admin/reports.php" class="text-decoration-none" style="color:inherit">'+d.totals.pending_reports+'</a>','Pending Reviews',d.totals.pending_reports?'Needs review':'All caught up'],
+    ['g','bi-currency-exchange','₱'+parseInt(d.totals.revenue).toLocaleString(),'Total Revenue',d.totals.bookings_month+' bookings this month'],
   ].map(([c,i,v,l,s])=>`<div class="col-6 col-lg-3"><div class="metric-card"><div class="m-icon ${c}"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
 
   if(RC)RC.destroy();

@@ -119,9 +119,12 @@ img{max-width:100%}
 .map-panel{position:absolute;top:1rem;left:1rem;width:310px;z-index:900;display:flex;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 2rem);overflow-y:auto}
 .map-box{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:.85rem}
 .station-list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;max-height:440px;overflow-y:auto}
-.s-item{padding:.8rem 1rem;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.s-item{display:flex;align-items:center;gap:.3rem;padding:.8rem 1rem;border-bottom:1px solid var(--border);transition:background .15s}
 .s-item:hover,.s-item.active{background:var(--green-lite)}
 .s-item:last-child{border-bottom:none}
+.s-item-fav{background:none;border:none;padding:.3rem;font-size:.95rem;cursor:pointer;flex-shrink:0;border-radius:6px;line-height:1}
+.s-item-fav:hover{background:rgba(233,30,99,.1)}
+.active-booking-badge{display:inline-flex;align-items:center;gap:.3rem;background:#e7f0fe;color:#0d6efd;font-size:.72rem;font-weight:700;padding:.25rem .6rem;border-radius:99px}
 .map-legend{position:absolute;bottom:1rem;right:1rem;z-index:900;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:.8rem 1rem;min-width:140px}
 .legend-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.4rem}
 .legend-item{display:flex;align-items:center;gap:.4rem;font-size:.77rem;margin-bottom:.25rem}
@@ -241,11 +244,33 @@ img{max-width:100%}
   .sidebar{transform:translateX(-100%);transition:transform .25s}
   .sidebar.open{transform:translateX(0);box-shadow:var(--sh-lg)}
   .admin-wrap{padding-left:0}
-  .map-panel{position:fixed;left:0;top:auto;bottom:0;width:100%;max-height:50vh;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15)}
+  /* Was missing its hidden/open transform pair — the toggle button changed
+     the class but nothing visually happened. Mirrors the .sidebar pattern. */
+  .map-panel{position:fixed;left:0;top:auto;bottom:0;width:100%;max-height:60vh;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15);transform:translateY(100%);transition:transform .25s}
+  .map-panel.open{transform:translateY(0)}
+  /* The panel becomes a collapsible sheet at this breakpoint, so its
+     reopen button must appear here too — it previously only appeared
+     below 768px, leaving no way to reopen the panel between 769–991px. */
+  #show-map-panel-btn{display:flex!important}
 }
 @media(max-width:768px){
   .content{padding:1rem}
   .hero-title{font-size:2rem}
   .nav-link:not(.btn-nav-cta){display:none}
-  #show-map-panel-btn{display:flex!important}
+  /* Stack the map's filter row instead of squeezing two <select> dropdowns
+     into one line — on a short/mobile viewport their open option lists
+     collided with the legend and the panel-toggle button beneath them. */
+  .map-box .d-flex.gap-2.mb-2.flex-wrap{flex-direction:column}
+  .map-box .d-flex.gap-2.mb-2.flex-wrap select.form-select-sm{width:100%}
+  .map-panel.open ~ .map-legend,
+  .map-panel.open ~ #show-map-panel-btn{display:none!important}
 }
+
+/* ─── ACCESSIBILITY ──────────────────────────────────────── */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+a:focus-visible,button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+  outline:2.5px solid var(--green);outline-offset:2px;border-radius:4px;
+}
+.sidebar-link:focus-visible,.nav-link:focus-visible{outline-offset:-2px}

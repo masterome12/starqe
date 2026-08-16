@@ -68,9 +68,9 @@ async function load(page=1){
       <td><span class="pill ${u.status==='enabled'?'pill-available':'pill-cancelled'}">${u.status}</span></td>
       <td style="font-size:.8rem;color:var(--muted)">${APP.formatDate(u.created_at)}</td>
       <td><div class="d-flex gap-1">
-        <button class="btn btn-sm btn-outline-secondary" onclick='openEdit(${JSON.stringify(u)})'><i class="bi bi-pencil"></i></button>
-        <button class="btn btn-sm btn-outline-${u.status==='enabled'?'warning':'success'}" onclick="toggleStatus(${u.user_id},'${u.status}')"><i class="bi bi-${u.status==='enabled'?'lock':'unlock'}"></i></button>
-        <button class="btn btn-sm btn-outline-danger" onclick="delUser(${u.user_id},'${u.fullname.replace(/'/g,"\\'")}')"><i class="bi bi-trash"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" onclick='openEdit(${JSON.stringify(u)})' aria-label="Edit ${u.fullname}"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-${u.status==='enabled'?'warning':'success'}" onclick="toggleStatus(${u.user_id},'${u.status}',this)" aria-label="${u.status==='enabled'?'Disable':'Enable'} ${u.fullname}"><i class="bi bi-${u.status==='enabled'?'lock':'unlock'}"></i></button>
+        <button class="btn btn-sm btn-outline-danger" onclick="delUser(${u.user_id},'${u.fullname.replace(/'/g,"\\'")}')" aria-label="Delete ${u.fullname}"><i class="bi bi-trash"></i></button>
       </div></td>
     </tr>`;
   }).join('');
@@ -85,30 +85,37 @@ function openEdit(u){
   document.getElementById('eu-alert').classList.add('d-none');
   new bootstrap.Modal(document.getElementById('euModal')).show();
 }
-async function saveUser(){
-  const fd=new FormData();
-  fd.append('user_id',document.getElementById('eu-id').value);
-  fd.append('fullname',document.getElementById('eu-name').value);
-  fd.append('role',document.getElementById('eu-role').value);
-  fd.append('status',document.getElementById('eu-status').value);
-  fd.append('csrf','<?= csrf() ?>');
-  const res=await fetch(BASE+'/api/users.php',{method:'PUT',body:fd});
-  const r=await res.json();
-  if(r.success){bootstrap.Modal.getInstance(document.getElementById('euModal')).hide();APP.toast('User updated.','success');load(curPage);}
-  else{document.getElementById('eu-alert').textContent=r.message;document.getElementById('eu-alert').classList.remove('d-none');}
+function saveUser(){
+  if(!document.getElementById('eu-name').value.trim()){
+    document.getElementById('eu-alert').textContent='Full name is required.';
+    document.getElementById('eu-alert').classList.remove('d-none');
+    return;
+  }
+  APP.confirm('Save changes to this user?',doSaveUser,'Confirm Update');
 }
-async function toggleStatus(id,cur){
+async function doSaveUser(){
+  const btn=document.querySelector('#euModal .modal-footer .btn-green');
+  await APP.withLock(btn, async()=>{
+    const r=await APP.put(BASE+'/api/users.php',{
+      user_id:document.getElementById('eu-id').value,
+      fullname:document.getElementById('eu-name').value,
+      role:document.getElementById('eu-role').value,
+      status:document.getElementById('eu-status').value
+    });
+    if(r.success){bootstrap.Modal.getInstance(document.getElementById('euModal')).hide();APP.toast('User updated.','success');load(curPage);}
+    else{document.getElementById('eu-alert').textContent=r.message;document.getElementById('eu-alert').classList.remove('d-none');}
+  }, 'Saving…');
+}
+function toggleStatus(id,cur,btn){
   const ns=cur==='enabled'?'disabled':'enabled';
-  const fd=new FormData();fd.append('user_id',id);fd.append('status',ns);fd.append('csrf','<?= csrf() ?>');
-  const res=await fetch(BASE+'/api/users.php',{method:'PUT',body:fd});
-  const r=await res.json();
-  if(r.success){APP.toast('User '+ns+'.','success');load(curPage);}else APP.toast(r.message,'error');
+  APP.confirm(`${ns==='disabled'?'Disable':'Enable'} this user's account?`,async()=>{
+    const r=await APP.withLock(btn, ()=>APP.put(BASE+'/api/users.php',{user_id:id,status:ns}));
+    if(r.success){APP.toast('User '+ns+'.','success');load(curPage);}else APP.toast(r.message,'error');
+  },'Confirm Status Change');
 }
-async function delUser(id,name){
-  APP.confirm('Delete user <b>'+name+'</b>?',async()=>{
-    const fd=new FormData();fd.append('user_id',id);fd.append('csrf','<?= csrf() ?>');
-    const res=await fetch(BASE+'/api/users.php',{method:'DELETE',body:fd});
-    const r=await res.json();
+function delUser(id,name){
+  APP.confirm('Delete user <b>'+name+'</b>? This cannot be undone.',async()=>{
+    const r=await APP.del(BASE+'/api/users.php',{user_id:id});
     if(r.success){APP.toast('Deleted.','success');load(curPage);}else APP.toast(r.message,'error');
   },'Delete User');
 }

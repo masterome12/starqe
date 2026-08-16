@@ -36,8 +36,8 @@ include '../includes/admin_sidebar.php';
     </div>
     <div class="modal-footer gap-2">
       <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-      <button class="btn btn-danger" onclick="submitReview('rejected')"><i class="bi bi-x-circle me-1"></i>Reject</button>
-      <button class="btn btn-success" onclick="submitReview('approved')"><i class="bi bi-check-circle me-1"></i>Approve</button>
+      <button class="btn btn-danger" id="rv-reject-btn" onclick="confirmReview('rejected')"><i class="bi bi-x-circle me-1"></i>Reject</button>
+      <button class="btn btn-success" id="rv-approve-btn" onclick="confirmReview('approved')"><i class="bi bi-check-circle me-1"></i>Approve</button>
     </div>
   </div></div>
 </div>
@@ -73,12 +73,20 @@ function openReview(r){
   document.getElementById('rv-details').innerHTML=`<div class="mb-1"><b>Station:</b> ${r.station_name} (${r.city})</div><div class="mb-1"><b>Reporter:</b> ${r.fullname}</div><div class="mb-1"><b>Type:</b> ${TLBLS[r.report_type]||r.report_type}</div><div><b>Remarks:</b> ${r.remarks||'—'}</div>`;
   new bootstrap.Modal(document.getElementById('rvModal')).show();
 }
+function confirmReview(status){
+  APP.confirm(`${status==='approved'?'Approve':'Reject'} this report?`,()=>submitReview(status),'Confirm Review');
+}
 async function submitReview(status){
-  const fd=new FormData();fd.append('report_id',document.getElementById('rv-id').value);fd.append('status',status);fd.append('admin_note',document.getElementById('rv-note').value);fd.append('csrf','<?= csrf() ?>');
-  const res=await fetch(BASE+'/api/reports.php',{method:'PUT',body:fd});
-  const r=await res.json();
-  if(r.success){bootstrap.Modal.getInstance(document.getElementById('rvModal')).hide();APP.toast('Report '+status+'.','success');load(curP);}
-  else APP.toast(r.message,'error');
+  const btn=document.getElementById(status==='approved'?'rv-approve-btn':'rv-reject-btn');
+  await APP.withLock(btn, async()=>{
+    const r=await APP.put(BASE+'/api/reports.php',{
+      report_id:document.getElementById('rv-id').value,
+      status,
+      admin_note:document.getElementById('rv-note').value
+    });
+    if(r.success){bootstrap.Modal.getInstance(document.getElementById('rvModal')).hide();APP.toast('Report '+status+'.','success');load(curP);}
+    else APP.toast(r.message,'error');
+  });
 }
 load();
 setInterval(()=>load(curP),180000);

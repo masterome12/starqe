@@ -145,23 +145,31 @@ async function edit(id){
   if(r.success)openModal(r.data);
 }
 
-async function save(){
+function save(){
   const id=document.getElementById('s-id').value;
-  const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value,csrf:'<?= csrf() ?>'};
-  const fd=new FormData(); Object.keys(data).forEach(k=>fd.append(k,data[k]));
-  const method=id?'PUT':'POST';
-  const res=await fetch(BASE+'/api/stations.php',{method,body:fd});
-  const r=await res.json();
-  if(r.success){bootstrap.Modal.getInstance(document.getElementById('sModal')).hide();APP.toast(r.message,'success');load();}
-  else{document.getElementById('sm-alert').textContent=r.message;document.getElementById('sm-alert').classList.remove('d-none');}
+  if(id){ APP.confirm('Save changes to this station?',()=>doSave(id),'Confirm Update'); }
+  else   { doSave(id); }
+}
+async function doSave(id){
+  document.getElementById('sm-alert').classList.add('d-none');
+  if(!document.getElementById('s-name').value.trim()||!document.getElementById('s-addr').value.trim()||!document.getElementById('s-city').value.trim()){
+    document.getElementById('sm-alert').textContent='Station name, address, and city are required.';
+    document.getElementById('sm-alert').classList.remove('d-none');
+    return;
+  }
+  const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value};
+  const btn=document.querySelector('#sModal .modal-footer .btn-green');
+  await APP.withLock(btn, async()=>{
+    const r = id ? await APP.put(BASE+'/api/stations.php',data) : await APP.post(BASE+'/api/stations.php',data);
+    if(r.success){bootstrap.Modal.getInstance(document.getElementById('sModal')).hide();APP.toast(r.message,'success');load();}
+    else{document.getElementById('sm-alert').textContent=r.message;document.getElementById('sm-alert').classList.remove('d-none');}
+  }, 'Saving…');
 }
 
-async function del(id,name){
-  APP.confirm('Delete <b>'+name+'</b>? All related bookings will be removed.',async()=>{
-    const fd=new FormData();fd.append('station_id',id);fd.append('csrf','<?= csrf() ?>');
-    const r=await fetch(BASE+'/api/stations.php',{method:'DELETE',body:fd});
-    const d=await r.json();
-    if(d.success){APP.toast('Deleted.','success');load();}else APP.toast(d.message,'error');
+function del(id,name){
+  APP.confirm('Delete <b>'+name+'</b>? All related bookings will be removed. This cannot be undone.',async()=>{
+    const r=await APP.del(BASE+'/api/stations.php',{station_id:id});
+    if(r.success){APP.toast('Deleted.','success');load();}else APP.toast(r.message,'error');
   },'Delete Station');
 }
 

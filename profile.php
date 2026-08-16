@@ -53,15 +53,29 @@ include 'includes/header.php';
 <script>
 async function saveProfile(){
   const a=document.getElementById('prof-alert');a.className='alert d-none';
-  const r=await APP.post('<?= BASE_URL ?>/api/users.php',{action:'update_profile',fullname:document.getElementById('pn').value,email:document.getElementById('pe').value});
-  a.className='alert '+(r.success?'alert-success':'alert-danger');a.textContent=r.message;a.classList.remove('d-none');
-  setTimeout(()=>a.classList.add('d-none'),4000);
+  const name=document.getElementById('pn').value.trim(), email=document.getElementById('pe').value.trim();
+  if(!name||!email){a.className='alert alert-danger';a.textContent='Full name and email are required.';a.classList.remove('d-none');return;}
+  await APP.withLock(document.querySelector('#pn').closest('.card-bd').querySelector('.btn-green'), async()=>{
+    const r=await APP.post('<?= BASE_URL ?>/api/users.php',{action:'update_profile',fullname:name,email:email});
+    a.className='alert '+(r.success?'alert-success':'alert-danger');a.textContent=r.message;a.classList.remove('d-none');
+    setTimeout(()=>a.classList.add('d-none'),4000);
+  }, 'Saving…');
 }
-async function changePw(){
+function changePw(){
   const a=document.getElementById('pw-alert');a.className='alert d-none';
-  const r=await APP.post('<?= BASE_URL ?>/api/users.php',{action:'change_password',current_password:document.getElementById('cp').value,new_password:document.getElementById('np').value,confirm_password:document.getElementById('cnp').value});
-  a.className='alert '+(r.success?'alert-success':'alert-danger');a.textContent=r.message;a.classList.remove('d-none');
-  if(r.success){document.getElementById('cp').value='';document.getElementById('np').value='';document.getElementById('cnp').value='';}
+  if(!document.getElementById('cp').value||!document.getElementById('np').value||!document.getElementById('cnp').value){
+    a.className='alert alert-danger';a.textContent='All password fields are required.';a.classList.remove('d-none');return;
+  }
+  APP.confirm('Update your password? You\'ll keep using your current session.',doChangePw,'Confirm Password Change');
+}
+async function doChangePw(){
+  const a=document.getElementById('pw-alert');
+  const btn=document.querySelector('#cp').closest('.card-bd').querySelector('.btn-outline-g');
+  await APP.withLock(btn, async()=>{
+    const r=await APP.post('<?= BASE_URL ?>/api/users.php',{action:'change_password',current_password:document.getElementById('cp').value,new_password:document.getElementById('np').value,confirm_password:document.getElementById('cnp').value});
+    a.className='alert '+(r.success?'alert-success':'alert-danger');a.textContent=r.message;a.classList.remove('d-none');
+    if(r.success){document.getElementById('cp').value='';document.getElementById('np').value='';document.getElementById('cnp').value='';}
+  }, 'Updating…');
 }
 async function uploadPic(inp){
   if(!inp.files.length)return;

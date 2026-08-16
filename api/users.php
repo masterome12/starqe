@@ -29,6 +29,7 @@ if ($method === 'GET') {
 
 /* ── POST ─────────────────────────────────────────────────── */
 if ($method === 'POST') {
+    requireCsrf();
     $action = clean($_POST['action']??'');
 
     // Profile update
@@ -72,8 +73,8 @@ if ($method === 'POST') {
         if ($f['size']>2*1024*1024) jsonOut(false,'File too large. Max 2MB.');
         $fi   = finfo_open(FILEINFO_MIME_TYPE);
         $mime = finfo_file($fi,$f['tmp_name']); finfo_close($fi);
-        if (!in_array($mime,['image/jpeg','image/png','image/webp','image/gif'])) jsonOut(false,'Invalid file type.');
-        $ext  = strtolower(pathinfo($f['name'],PATHINFO_EXTENSION));
+        $ext  = extFromMime($mime); // derived from the sniffed bytes, never the client-supplied filename
+        if (!$ext) jsonOut(false,'Invalid file type. Use JPG, PNG, WEBP, or GIF.');
         $fn   = 'profile_'.currentUserId().'_'.time().'.'.$ext;
         $dir  = __DIR__.'/../assets/uploads/profiles/';
         if (!is_dir($dir)) mkdir($dir,0755,true);
@@ -90,6 +91,7 @@ if ($method === 'POST') {
 if ($method === 'PUT') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     parse_str(file_get_contents('php://input'),$d);
+    requireCsrf($d);
     $id = intVal($d['user_id']??0);
     if (!$id) jsonOut(false,'user_id required.');
     $data=[]; $params=[];
@@ -105,6 +107,7 @@ if ($method === 'PUT') {
 if ($method === 'DELETE') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     parse_str(file_get_contents('php://input'),$d);
+    requireCsrf($d);
     $id = intVal($d['user_id']??$_GET['user_id']??0);
     if (!$id || $id===currentUserId()) jsonOut(false,'Cannot delete this user.');
     dbQuery('DELETE FROM users WHERE user_id=?',[$id]);

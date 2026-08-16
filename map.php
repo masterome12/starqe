@@ -51,6 +51,11 @@ include 'includes/header.php';
         <span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Stations</span>
         <span id="station-count" style="font-size:.75rem;color:var(--muted)">Loading…</span>
       </div>
+      <?php if (isUser()): ?>
+      <div class="px-3 pt-2" id="booking-badge-row" style="display:none">
+        <span class="active-booking-badge"><i class="bi bi-calendar-check-fill"></i><span id="active-booking-count">0</span> active booking(s) on map</span>
+      </div>
+      <?php endif; ?>
       <div id="station-list"><div class="empty"><i class="bi bi-hourglass-split"></i><p>Loading…</p></div></div>
     </div>
 

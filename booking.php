@@ -208,12 +208,10 @@ async function submitReport(){
 <?php if($booking): ?>
 <script>
 async function cancelBook(id,ref){
-  APP.confirm('Cancel booking <b>'+ref+'</b>?',async()=>{
-    const fd=new FormData();fd.append('booking_id',id);fd.append('status','cancelled');fd.append('csrf','<?= csrf() ?>');
-    const r=await fetch('<?= BASE_URL ?>/api/bookings.php',{method:'PUT',body:fd});
-    const d=await r.json();
+  APP.confirm('Cancel booking <b>'+ref+'</b>? This cannot be undone.',async()=>{
+    const d=await APP.put('<?= BASE_URL ?>/api/bookings.php',{booking_id:id,status:'cancelled'});
     if(d.success){APP.toast('Cancelled.','success');setTimeout(()=>location.reload(),900);}else APP.toast(d.message,'error');
-  });
+  },'Cancel Booking');
 }
 </script>
 <?php endif; ?>

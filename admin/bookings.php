@@ -57,10 +57,10 @@ async function load(page=1){
     <td style="font-weight:700;color:var(--green)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
     <td><span class="pill ${SCLS[b.status]||''}">${b.status}</span></td>
     <td><div class="d-flex gap-1">
-      <button class="btn btn-sm btn-outline-secondary" onclick="viewB(${b.booking_id})"><i class="bi bi-eye"></i></button>
-      ${b.status==='pending'?`<button class="btn btn-sm btn-outline-success" onclick="setStatus(${b.booking_id},'confirmed')" title="Confirm"><i class="bi bi-check"></i></button>`:''}
-      ${['pending','confirmed'].includes(b.status)?`<button class="btn btn-sm btn-outline-danger" onclick="setStatus(${b.booking_id},'cancelled')" title="Cancel"><i class="bi bi-x"></i></button>`:''}
-      ${b.status==='confirmed'?`<button class="btn btn-sm btn-outline-primary" onclick="setStatus(${b.booking_id},'completed')" title="Complete"><i class="bi bi-check-all"></i></button>`:''}
+      <button class="btn btn-sm btn-outline-secondary" onclick="viewB(${b.booking_id})" aria-label="View booking ${b.reference_no}"><i class="bi bi-eye"></i></button>
+      ${b.status==='pending'?`<button class="btn btn-sm btn-outline-success" onclick="confirmStatus(this,${b.booking_id},'confirmed','${b.reference_no}')" title="Approve" aria-label="Approve booking"><i class="bi bi-check"></i></button>`:''}
+      ${['pending','confirmed'].includes(b.status)?`<button class="btn btn-sm btn-outline-danger" onclick="confirmStatus(this,${b.booking_id},'cancelled','${b.reference_no}')" title="Reject/Cancel" aria-label="Cancel booking"><i class="bi bi-x"></i></button>`:''}
+      ${b.status==='confirmed'?`<button class="btn btn-sm btn-outline-primary" onclick="confirmStatus(this,${b.booking_id},'completed','${b.reference_no}')" title="Complete" aria-label="Mark booking complete"><i class="bi bi-check-all"></i></button>`:''}
     </div></td>
   </tr>`).join('');
   document.getElementById('bpager').innerHTML=Array.from({length:pages},(_,i)=>`<a href="#" class="${i+1===page?'cur':''}" onclick="event.preventDefault();load(${i+1})">${i+1}</a>`).join('');
@@ -82,15 +82,20 @@ async function viewB(id){
       <div class="col-12"><div class="lbl">Booked At</div>${APP.formatDT(b.created_at)}</div>
     </div>`;
   document.getElementById('bv-actions').innerHTML=`<button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-    ${b.status==='pending'?`<button class="btn btn-success" onclick="setStatus(${b.booking_id},'confirmed');bootstrap.Modal.getInstance(document.getElementById('bvModal')).hide()">Confirm</button>`:''}
-    ${['pending','confirmed'].includes(b.status)?`<button class="btn btn-danger" onclick="setStatus(${b.booking_id},'cancelled');bootstrap.Modal.getInstance(document.getElementById('bvModal')).hide()">Cancel</button>`:''}`;
+    ${b.status==='pending'?`<button class="btn btn-success" onclick="bootstrap.Modal.getInstance(document.getElementById('bvModal')).hide();confirmStatus(null,${b.booking_id},'confirmed','${b.reference_no}')">Approve</button>`:''}
+    ${['pending','confirmed'].includes(b.status)?`<button class="btn btn-danger" onclick="bootstrap.Modal.getInstance(document.getElementById('bvModal')).hide();confirmStatus(null,${b.booking_id},'cancelled','${b.reference_no}')">Cancel</button>`:''}`;
   new bootstrap.Modal(document.getElementById('bvModal')).show();
 }
-async function setStatus(id,status){
-  const fd=new FormData();fd.append('booking_id',id);fd.append('status',status);fd.append('csrf','<?= csrf() ?>');
-  const res=await fetch(BASE+'/api/bookings.php',{method:'PUT',body:fd});
-  const r=await res.json();
-  if(r.success){APP.toast('Booking '+status+'.','success');load(curP);}else APP.toast(r.message,'error');
+const STATUS_VERB={confirmed:'approve',cancelled:'cancel',completed:'mark complete'};
+function confirmStatus(btn,id,status,ref){
+  APP.confirm(`${STATUS_VERB[status]||'update'} booking <b>${ref}</b>?`.replace(/^./,c=>c.toUpperCase()),()=>setStatus(id,status,btn),'Confirm Action');
+}
+async function setStatus(id,status,btn){
+  const run=async()=>{
+    const r=await APP.put(BASE+'/api/bookings.php',{booking_id:id,status});
+    if(r.success){APP.toast('Booking '+status+'.','success');load(curP);}else APP.toast(r.message,'error');
+  };
+  btn ? await APP.withLock(btn,run) : await run();
 }
 load();
 setInterval(()=>load(curP),180000);

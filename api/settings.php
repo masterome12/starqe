@@ -5,6 +5,8 @@ if (!isAdmin()) jsonOut(false,'Admin only',null,403);
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method==='GET') { jsonOut(true,'ok',getSettings()); }
 if ($method==='POST') {
+    requireCsrf();
+    if (!validEmail($_POST['contact_email']??'')) jsonOut(false,'Please enter a valid contact email.');
     $ex = dbOne('SELECT setting_id FROM settings LIMIT 1');
     $d  = [
         'site_name'            => clean($_POST['site_name']??'STARQE'),

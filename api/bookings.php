@@ -37,6 +37,7 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
     if (!isUser()) jsonOut(false,'Guests cannot book. Please register.');
+    requireCsrf();
     $sid  = intVal($_POST['station_id']??0);
     $date = clean($_POST['booking_date']??'');
     $time = clean($_POST['booking_time']??'');
@@ -64,6 +65,7 @@ if ($method === 'POST') {
 
 if ($method === 'PUT') {
     parse_str(file_get_contents('php://input'),$d);
+    requireCsrf($d);
     $id     = intVal($d['booking_id']??0);
     $status = clean($d['status']??'');
     if (!$id||!$status) jsonOut(false,'booking_id and status required.');

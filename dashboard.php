@@ -19,7 +19,10 @@ include 'includes/header.php';
       <h1 style="font-size:1.7rem;margin-bottom:.2rem">Welcome back, <?= clean(explode(' ',currentName())[0]) ?> 👋</h1>
       <p class="text-muted mb-0" style="font-size:.875rem">Your EV charging overview</p>
     </div>
-    <a href="<?= BASE_URL ?>/map.php" class="btn-green btn"><i class="bi bi-map-fill me-2"></i>Find Stations</a>
+    <div class="d-flex gap-2">
+      <a href="<?= BASE_URL ?>/profile.php" class="btn btn-outline-secondary"><i class="bi bi-person me-2"></i>My Profile</a>
+      <a href="<?= BASE_URL ?>/map.php" class="btn-green btn"><i class="bi bi-map-fill me-2"></i>Find Stations</a>
+    </div>
   </div>
   <!-- Metrics -->
   <div class="row g-3 mb-4">
@@ -106,6 +109,18 @@ include 'includes/header.php';
         <?php endforeach; ?>
         <?php endif; ?>
       </div>
+      <!-- Nearby Stations -->
+      <div class="card-s">
+        <div class="card-hd"><i class="bi bi-geo-alt-fill" style="color:var(--orange)"></i><span>Nearby Stations</span>
+          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--green)">Open Map</a>
+        </div>
+        <div id="nearby-body">
+          <div class="empty" style="padding:1.5rem"><i class="bi bi-crosshair" style="font-size:1.5rem"></i>
+            <p style="font-size:.8rem">Enable location to see nearby stations.</p>
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadNearby()">Use My Location</button>
+          </div>
+        </div>
+      </div>
       <!-- Activity -->
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-clock-history" style="color:var(--green)"></i><span>Recent Activity</span></div>
@@ -126,11 +141,32 @@ include 'includes/header.php';
 </div></div>
 <?php include 'includes/footer.php'; ?>
 <script>
+function loadNearby(){
+  const body=document.getElementById('nearby-body');
+  body.innerHTML='<div class="route-loading"><span class="spin-sm"></span>Finding nearby stations…</div>';
+  if(!navigator.geolocation){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Geolocation isn\'t supported on this device.</p></div>'; return; }
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:lat, longitude:lng} = pos.coords;
+    const r = await APP.get('<?= BASE_URL ?>/api/stations.php', {nearby:1, lat, lng});
+    if(!r.success || !r.data.length){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found within 50km.</p></div>'; return; }
+    body.innerHTML = r.data.slice(0,5).map(s=>`
+      <div class="s-item" onclick="window.location='<?= BASE_URL ?>/map.php?sid=${s.station_id}'">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${s.status==='available'?'#00c070':s.status==='busy'?'#ff8c00':'#ff4444'}"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:.875rem" class="text-truncate">${s.station_name}</div>
+            <div style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${s.city}</div>
+          </div>
+          <a href="<?= BASE_URL ?>/booking.php?station_id=${s.station_id}" class="btn-outline-g btn btn-sm" onclick="event.stopPropagation()">Book</a>
+        </div>
+      </div>`).join('');
+  }, () => {
+    body.innerHTML = '<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Location permission denied.</p><button class="btn btn-sm btn-outline-secondary" onclick="loadNearby()">Try Again</button></div>';
+  }, {enableHighAccuracy:true, timeout:8000});
+}
 async function cancelBook(id,ref){
-  APP.confirm('Cancel booking <b>'+ref+'</b>?',async()=>{
-    const fd=new FormData(); fd.append('booking_id',id); fd.append('status','cancelled'); fd.append('csrf','<?= csrf() ?>');
-    const r=await fetch('<?= BASE_URL ?>/api/bookings.php',{method:'PUT',body:fd});
-    const d=await r.json();
+  APP.confirm('Cancel booking <b>'+ref+'</b>? This cannot be undone.',async()=>{
+    const d=await APP.put('<?= BASE_URL ?>/api/bookings.php',{booking_id:id,status:'cancelled'});
     if(d.success){APP.toast('Booking cancelled.','success');setTimeout(()=>location.reload(),900);}
     else APP.toast(d.message,'error');
   },'Cancel Booking');

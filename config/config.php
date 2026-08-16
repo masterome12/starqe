@@ -104,6 +104,15 @@ function verifyCsrf(string $token): bool {
 function csrfField(): string {
     return '<input type="hidden" name="csrf" value="' . csrf() . '">';
 }
+// Reads the token from POST body, or PUT/DELETE's parsed body ($d), and
+// rejects the request with a 403 JSON error if it doesn't match the
+// session's token. Call as the first line of every mutating API handler.
+function requireCsrf(?array $putData = null): void {
+    $token = $_POST['csrf'] ?? ($putData['csrf'] ?? '');
+    if (!verifyCsrf((string)$token)) {
+        jsonOut(false, 'Your session has expired. Please refresh the page and try again.', null, 403);
+    }
+}
 
 // ── Sanitize ────────────────────────────────────────────────
 function clean(?string $v): string {
@@ -154,6 +163,15 @@ function statusPill(string $s): string {
 }
 function getClientIP(): string {
     return $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+}
+function validLatLng(float $lat, float $lng): bool {
+    return $lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180;
+}
+// Maps a sniffed MIME type to a safe extension — never trusts the
+// client-supplied filename, which can carry a misleading double
+// extension (e.g. "photo.php.png") even when the file bytes are valid.
+function extFromMime(string $mime): ?string {
+    return ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime] ?? null;
 }
 function logHistory(?int $uid, string $action, string $desc): void {
     dbQuery('INSERT INTO history (user_id,action,description,ip_address) VALUES (?,?,?,?)',

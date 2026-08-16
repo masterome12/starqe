@@ -17,14 +17,14 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/style.css') ?: time() ?>">
 <?php if(isset($extraHead)) echo $extraHead; ?>
 </head>
-<body>
+<body data-logged-in="<?= isUser() ? '1' : '0' ?>">
 
 <!-- ── NAVBAR ─────────────────────────────────────────────── -->
 <nav class="starqe-navbar">
-    <a class="navbar-brand" href="<?= BASE_URL ?>/index.php">
+    <a class="navbar-brand" href="<?= BASE_URL ?>/index.php" aria-label="STARQE home">
         <i class="bi bi-ev-station-fill"></i>STAR<span>QE</span>
     </a>
     <div class="navbar-links">
@@ -47,7 +47,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
             </a>
             <?php endif; ?>
             <div class="dropdown ms-2">
-                <div class="user-avatar" data-bs-toggle="dropdown" style="cursor:pointer">
+                <div class="user-avatar" data-bs-toggle="dropdown" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <?= clean(currentName()) ?>" style="cursor:pointer">
                     <?php if($userPic && file_exists(BASE_PATH.'/../assets/uploads/profiles/'.$userPic)): ?>
                         <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($userPic) ?>" alt="">
                     <?php else: ?>
