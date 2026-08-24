@@ -153,11 +153,11 @@ const SMAP = {
         const loggedIn = document.body?.dataset.loggedIn === '1';
         const [stationsRes, bookRes] = await Promise.all([
             APP.get(APP.baseUrl+'/api/stations.php'),
-            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending'}) : Promise.resolve({success:false,data:[]})
+            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending', mine:1}) : Promise.resolve({success:false,data:[]})
         ]);
         if (!stationsRes.success) return;
         this.stations = stationsRes.data;
-        this.activeBookings = bookRes.success ? bookRes.data : [];
+        this.activeBookings = (bookRes.success && Array.isArray(bookRes.data)) ? bookRes.data : [];
         this.renderMarkers();
         this.renderBookingMarkers();
         this.renderList();
@@ -167,11 +167,11 @@ const SMAP = {
         const loggedIn = document.body?.dataset.loggedIn === '1';
         const [stationsRes, bookRes] = await Promise.all([
             APP.get(APP.baseUrl+'/api/stations.php'),
-            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending'}) : Promise.resolve({success:false,data:[]})
+            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending', mine:1}) : Promise.resolve({success:false,data:[]})
         ]);
         if (!stationsRes.success) return;
         this.stations = stationsRes.data;
-        this.activeBookings = bookRes.success ? bookRes.data : [];
+        this.activeBookings = (bookRes.success && Array.isArray(bookRes.data)) ? bookRes.data : [];
         this.stations.forEach(s => { if(this.markers[s.station_id]) { this.markers[s.station_id].sData=s; this.markers[s.station_id].setIcon(this._stationIcon(s)); } });
         this.renderBookingMarkers();
         this.renderList();

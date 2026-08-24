@@ -18,7 +18,13 @@ if ($method === 'GET') {
         if (!isAdmin()&&(int)$b['user_id']!==currentUserId()) jsonOut(false,'Forbidden',null,403);
         jsonOut(true,'ok',$b);
     }
-    if (isAdmin()) {
+    // The map (SMAP.load()) always wants "my own bookings" as a plain
+    // array, regardless of role — an admin is also a station-booking user
+    // and the map should show their personal pending booking, not the
+    // admin management view. Without this flag, isAdmin() below would
+    // route every admin request into the paginated {bookings,total,pages}
+    // shape instead, which the map's rendering code can't consume.
+    if (isAdmin() && empty($_GET['mine'])) {
         $page = max(1,intVal($_GET['page']??1)); $per=20; $off=($page-1)*$per;
         $w=[]; $p=[];
         if (!empty($_GET['status'])) { $w[]='b.status=?'; $p[]=$_GET['status']; }
