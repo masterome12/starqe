@@ -43,6 +43,11 @@ include 'includes/header.php';
       <div class="d-flex gap-2">
         <button onclick="SMAP.locate()" class="btn btn-sm flex-fill" style="background:var(--green-lite);color:var(--green);border:none;border-radius:6px;font-size:.78rem"><i class="bi bi-crosshair me-1"></i>My Location</button>
       </div>
+      <?php if (isAdmin()): ?>
+      <div class="d-flex gap-2 mt-2">
+        <button id="add-station-btn" onclick="AddStation.start()" class="btn btn-sm flex-fill" style="background:var(--navy);color:#fff;border:none;border-radius:6px;font-size:.78rem"><i class="bi bi-plus-circle me-1"></i>Add Station (Admin)</button>
+      </div>
+      <?php endif; ?>
     </div>
 
     <!-- Station list -->
@@ -112,7 +117,53 @@ include 'includes/header.php';
     style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--green);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(0,192,112,.4);cursor:pointer">
     <i class="bi bi-list-ul"></i>
   </button>
+
+  <?php if (isAdmin()): ?>
+  <!-- Placement-mode banner -->
+  <div id="add-station-banner" style="display:none;position:absolute;top:1rem;left:50%;transform:translateX(-50%);z-index:1000;background:var(--navy);color:#fff;padding:.6rem 1.1rem;border-radius:99px;font-size:.82rem;font-weight:600;box-shadow:var(--sh-lg);align-items:center;gap:.6rem">
+    <i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>
+    <span>Click anywhere on the map to place the new station</span>
+    <button onclick="AddStation.cancelPlacement()" class="btn-close btn-close-white" style="font-size:.65rem" aria-label="Cancel"></button>
+  </div>
+  <?php endif; ?>
 </div>
+
+<?php if (isAdmin()): ?>
+<!-- Add Station Modal (admin only) -->
+<div class="modal fade" id="addStationModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:var(--green)"></i>Add EV Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="as-alert" class="alert alert-danger d-none"></div>
+        <div class="row g-3">
+          <div class="col-md-8"><label class="lbl">Station Name *</label><input type="text" class="inp" id="as-name" placeholder="e.g. AC Mobility - Mall Name"></div>
+          <div class="col-md-4"><label class="lbl">Status</label>
+            <select class="inp" id="as-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
+          <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="as-addr" placeholder="Street address"></div>
+          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="as-city" placeholder="e.g. Makati"></div>
+          <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="as-lat" placeholder="Click the map to set" readonly></div>
+          <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="as-lng" placeholder="Click the map to set" readonly></div>
+          <div class="col-md-3"><label class="lbl">Type</label>
+            <select class="inp" id="as-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
+          <div class="col-md-3"><label class="lbl">Power (kW)</label><input type="number" step="0.01" class="inp" id="as-power" value="7.4"></div>
+          <div class="col-md-3"><label class="lbl">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl">Operator</label><input type="text" class="inp" id="as-op" placeholder="e.g. AC Mobility"></div>
+          <div class="col-md-6"><label class="lbl">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
+          <div class="col-md-6"><label class="lbl">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
+        </div>
+        <div class="mt-3 p-2 rounded" style="background:var(--green-lite);border:1px solid rgba(0,192,112,.2);font-size:.78rem;color:var(--muted)">
+          <i class="bi bi-info-circle me-1"></i>Coordinates come from where you clicked on the map. Close this and click <b>Add Station</b> again to re-pick a spot.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-green btn" id="as-save-btn" onclick="AddStation.save()"><i class="bi bi-check-lg me-1"></i>Add Station</button>
+      </div>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
 <script>
@@ -144,4 +195,94 @@ const applyFilter = APP.debounce(()=>{
     document.getElementById('map-type').value
   );
 },300);
+
+<?php if (isAdmin()): ?>
+/* ── Add Station (admin only) ────────────────────────────────
+   Server-side gated: this whole block only renders for isAdmin(),
+   and api/stations.php's POST handler independently re-checks
+   isAdmin() itself — the UI hiding here is a convenience, not the
+   actual access control. */
+const AddStation = {
+    marker: null,
+    _clickHandler: null,
+
+    start() {
+        const banner = document.getElementById('add-station-banner');
+        banner.style.display = 'flex';
+        if (this._clickHandler) SMAP.map.off('click', this._clickHandler);
+        this._clickHandler = e => this.place(e.latlng);
+        SMAP.map.on('click', this._clickHandler);
+    },
+
+    cancelPlacement() {
+        document.getElementById('add-station-banner').style.display = 'none';
+        if (this._clickHandler) { SMAP.map.off('click', this._clickHandler); this._clickHandler = null; }
+    },
+
+    place(latlng) {
+        document.getElementById('add-station-banner').style.display = 'none';
+        if (this._clickHandler) { SMAP.map.off('click', this._clickHandler); this._clickHandler = null; }
+
+        if (this.marker) SMAP.map.removeLayer(this.marker);
+        const icon = L.divIcon({
+            className:'', iconSize:[26,26], iconAnchor:[13,26],
+            html:'<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--navy);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>'
+        });
+        this.marker = L.marker([latlng.lat, latlng.lng], {icon}).addTo(SMAP.map);
+
+        document.getElementById('as-alert').classList.add('d-none');
+        document.getElementById('as-lat').value = latlng.lat.toFixed(8);
+        document.getElementById('as-lng').value = latlng.lng.toFixed(8);
+        ['name','addr','city','op'].forEach(k => document.getElementById('as-'+k).value = '');
+        document.getElementById('as-status').value = 'available';
+        document.getElementById('as-type').value = 'AC';
+        document.getElementById('as-power').value = 7.4;
+        document.getElementById('as-price').value = 12.00;
+        document.getElementById('as-avail').value = 2;
+        document.getElementById('as-total').value = 2;
+
+        new bootstrap.Modal(document.getElementById('addStationModal')).show();
+    },
+
+    clearMarker() {
+        if (this.marker) { SMAP.map.removeLayer(this.marker); this.marker = null; }
+    },
+
+    async save() {
+        const alr = document.getElementById('as-alert');
+        alr.classList.add('d-none');
+        const name = document.getElementById('as-name').value.trim();
+        const addr = document.getElementById('as-addr').value.trim();
+        const city = document.getElementById('as-city').value.trim();
+        const lat  = document.getElementById('as-lat').value;
+        const lng  = document.getElementById('as-lng').value;
+        if (!name || !addr || !city || !lat || !lng) {
+            alr.textContent = 'Station name, address, city, and a map location are required.';
+            alr.classList.remove('d-none');
+            return;
+        }
+        const data = {
+            station_name: name, address: addr, city, latitude: lat, longitude: lng,
+            status: document.getElementById('as-status').value,
+            charging_type: document.getElementById('as-type').value,
+            power_capacity: document.getElementById('as-power').value,
+            price_per_kwh: document.getElementById('as-price').value,
+            operator: document.getElementById('as-op').value,
+            available_ports: document.getElementById('as-avail').value,
+            total_ports: document.getElementById('as-total').value
+        };
+        await APP.withLock(document.getElementById('as-save-btn'), async () => {
+            const r = await APP.post(APP.baseUrl + '/api/stations.php', data);
+            if (!r.success) { alr.textContent = r.message; alr.classList.remove('d-none'); return; }
+            bootstrap.Modal.getInstance(document.getElementById('addStationModal')).hide();
+            this.clearMarker();
+            APP.toast('Station added — now visible to everyone on the map.', 'success');
+            await SMAP.load(); // pulls the new row back from the DB, same path every other visitor uses
+        }, 'Adding…');
+    }
+};
+
+// Placement marker shouldn't linger if the modal is dismissed without saving
+document.getElementById('addStationModal').addEventListener('hidden.bs.modal', () => AddStation.clearMarker());
+<?php endif; ?>
 </script>

@@ -20,7 +20,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/style.css') ?: time() ?>">
 <?php if(isset($extraHead)) echo $extraHead; ?>
 </head>
-<body data-logged-in="<?= isUser() ? '1' : '0' ?>">
+<body data-logged-in="<?= isUser() ? '1' : '0' ?>" data-is-admin="<?= isAdmin() ? '1' : '0' ?>">
 
 <!-- ── NAVBAR ─────────────────────────────────────────────── -->
 <nav class="starqe-navbar">
