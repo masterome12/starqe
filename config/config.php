@@ -50,7 +50,17 @@ function getDB(): PDO {
 // generated column, which json_encode() can't serialize (it's not valid
 // UTF-8), so any query feeding a JSON response must select columns by
 // name instead of using SELECT *.
-const STATION_COLUMNS = 'station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator,created_at,updated_at';
+const STATION_COLUMNS = 'station_id,station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator,created_at,updated_at';
+
+// Resolves a free-text city/barangay pair to its barangays.barangay_id,
+// case-insensitively. Returns null rather than guessing when there's no
+// exact match, so dirty/unmapped input is left for manual review instead
+// of being silently attached to the wrong planning unit.
+function resolveBarangayId(string $city, ?string $barangay): ?int {
+    if (!$barangay) return null;
+    $row = dbOne('SELECT barangay_id FROM barangays WHERE LOWER(city)=LOWER(TRIM(?)) AND LOWER(name)=LOWER(TRIM(?))', [$city,$barangay]);
+    return $row ? (int)$row['barangay_id'] : null;
+}
 
 // ── DB helpers ──────────────────────────────────────────────
 function dbQuery(string $sql, array $params = []): PDOStatement {
@@ -179,9 +189,27 @@ function validLatLng(float $lat, float $lng): bool {
 function extFromMime(string $mime): ?string {
     return ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime] ?? null;
 }
-function logHistory(?int $uid, string $action, string $desc): void {
-    dbQuery('INSERT INTO history (user_id,action,description,ip_address) VALUES (?,?,?,?)',
-        [$uid, $action, $desc, getClientIP()]);
+function logHistory(?int $uid, string $action, string $desc, ?array $meta = null): void {
+    dbQuery('INSERT INTO history (user_id,action,description,meta,ip_address) VALUES (?,?,?,?,?)',
+        [$uid, $action, $desc, $meta ? json_encode($meta) : null, getClientIP()]);
+}
+// Returns only the fields that differ between $before and $after, so an
+// audit entry shows what actually changed rather than a full row dump.
+function diffFields(array $before, array $after): array {
+    $changed = [];
+    foreach ($after as $k => $v) {
+        $old = $before[$k] ?? null;
+        // Numeric DB columns (e.g. DECIMAL) round-trip as strings like
+        // "14.58000000" — compare numerically when both sides look like
+        // numbers, so formatting alone doesn't register as a real change.
+        $isSame = is_numeric($old) && is_numeric($v)
+            ? (float)$old === (float)$v
+            : (string)$old === (string)$v;
+        if (!array_key_exists($k,$before) || !$isSame) {
+            $changed[$k] = ['before' => $old, 'after' => $v];
+        }
+    }
+    return $changed;
 }
 function getSettings(): array {
     return dbOne('SELECT * FROM settings LIMIT 1') ?? [

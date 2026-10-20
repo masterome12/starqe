@@ -93,7 +93,15 @@ include '../includes/admin_sidebar.php';
       <tr>
         <td style="font-size:.875rem"><span style="font-weight:600"><?= $h['fullname'] ? clean($h['fullname']) : '<span style="color:var(--muted)">System</span>' ?></span></td>
         <td><div class="d-flex align-items-center gap-2"><i class="bi <?= $ico ?>"></i><span style="font-size:.82rem;font-weight:600"><?= clean(str_replace('_',' ',$h['action'])) ?></span></div></td>
-        <td style="font-size:.82rem;color:var(--muted);max-width:280px"><div class="text-truncate"><?= clean($h['description']) ?></div></td>
+        <td style="font-size:.82rem;color:var(--muted);max-width:280px">
+          <div class="text-truncate"><?= clean($h['description']) ?></div>
+          <?php if (!empty($h['meta'])): $meta = json_decode($h['meta'], true); ?>
+          <details style="margin-top:.2rem">
+            <summary style="cursor:pointer;font-size:.7rem;color:var(--green);list-style:none">View changes</summary>
+            <pre style="font-size:.7rem;background:#f6f8f7;border-radius:4px;padding:.4rem .5rem;margin:.3rem 0 0;white-space:pre-wrap;max-width:260px"><?= clean(json_encode($meta, JSON_PRETTY_PRINT)) ?></pre>
+          </details>
+          <?php endif; ?>
+        </td>
         <td style="font-size:.78rem;color:var(--muted)"><?= clean($h['ip_address']??'—') ?></td>
         <td style="font-size:.8rem;white-space:nowrap"><?= date('M d, Y H:i',strtotime($h['created_at'])) ?></td>
       </tr>

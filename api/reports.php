@@ -4,6 +4,15 @@ header('Content-Type: application/json; charset=UTF-8');
 if (!isLoggedIn()) jsonOut(false,'Login required',null,401);
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method==='GET') {
+    // Map layer feed: pending reports plotted at their station's location,
+    // so admins can see where complaints are clustering geographically
+    // instead of only as rows in a table.
+    if (isAdmin() && !empty($_GET['map'])) {
+        jsonOut(true,'ok',dbAll("SELECT r.report_id,r.report_type,r.status,r.remarks,r.created_at,
+            s.station_id,s.station_name,s.latitude,s.longitude
+            FROM reports r JOIN stations s ON r.station_id=s.station_id
+            WHERE r.status='pending' ORDER BY r.created_at DESC"));
+    }
     if (isAdmin()) {
         $page=max(1,intVal($_GET['page']??1)); $per=20; $off=($page-1)*$per;
         $w=$p=[];

@@ -1,0 +1,76 @@
+<?php
+require_once '../config/config.php';
+requireAdmin();
+$pageTitle='Coverage Planner'; $activePage='coverage'; $settings=getSettings();
+include '../includes/header.php';
+include '../includes/admin_sidebar.php';
+?>
+<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
+<div class="admin-wrap"><div class="content">
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h1 style="font-size:1.7rem;margin:0">Coverage Planner</h1>
+      <p style="font-size:.85rem;color:var(--muted);margin:.2rem 0 0">Pasig &amp; Manila barangays ranked by EV-charging gap — zero-station barangays first.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="<?= BASE_URL ?>/api/export.php?format=geojson" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>GeoJSON</a>
+      <a href="<?= BASE_URL ?>/api/export.php?format=csv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>CSV</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4" id="cov-metrics"></div>
+
+  <div class="card-s mb-4">
+    <div class="card-hd"><i class="bi bi-bar-chart" style="color:var(--green)"></i><span>Stations per 10,000 residents (worst-covered 15)</span></div>
+    <div class="card-bd"><div class="chart-wrap" style="height:300px"><canvas id="covC"></canvas></div></div>
+  </div>
+
+  <div class="card-s"><div style="overflow-x:auto">
+    <div class="px-3 py-2 border-bottom"><span id="cov-count" style="font-size:.875rem;font-weight:600">Loading…</span></div>
+    <table class="tbl w-100">
+      <thead><tr><th>City</th><th>Barangay</th><th>Population</th><th>Stations</th><th>Ports</th><th>Per 10k Residents</th><th>Status</th></tr></thead>
+      <tbody id="covtbl"><tr><td colspan="7" class="text-center py-4">Loading…</td></tr></tbody>
+    </table>
+  </div></div>
+</div></div>
+<?php include '../includes/footer.php'; ?>
+<script>
+const BASE='<?= BASE_URL ?>'; let covChart=null;
+async function load(){
+  const r=await APP.get(BASE+'/api/analytics.php',{coverage:1});
+  if(!r.success)return;
+  const rows=r.data;
+  const gaps=rows.filter(b=>+b.station_count===0).length;
+  const totalPop=rows.reduce((a,b)=>a+(+b.population||0),0);
+  const totalStations=rows.reduce((a,b)=>a+(+b.station_count||0),0);
+  document.getElementById('cov-metrics').innerHTML=[
+    ['b','bi-geo-alt-fill',rows.length,'Planning Units','Pasig barangays + Manila districts'],
+    ['o','bi-exclamation-triangle-fill',gaps,'Zero-Station Gaps','No charger within the unit'],
+    ['g','bi-ev-station-fill',totalStations,'Stations Mapped','Across all tracked units'],
+    ['b','bi-people-fill',totalPop.toLocaleString(),'Residents Covered','Combined population in scope'],
+  ].map(([c,i,v,l,s])=>`<div class="col-6 col-lg-3"><div class="metric-card"><div class="m-icon ${c}"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
+
+  document.getElementById('cov-count').textContent=rows.length+' planning unit(s)';
+  document.getElementById('covtbl').innerHTML=rows.map(b=>{
+    const perK=b.stations_per_10k==null?'—':(+b.stations_per_10k).toFixed(2);
+    const badge=+b.station_count===0?'<span class="pill pill-full">Gap</span>':(+b.stations_per_10k<0.5?'<span class="pill pill-busy">Low</span>':'<span class="pill pill-available">OK</span>');
+    return `<tr>
+      <td style="font-size:.875rem">${b.city}</td>
+      <td style="font-size:.875rem;font-weight:600">${b.name}</td>
+      <td style="font-size:.875rem">${(+b.population).toLocaleString()}</td>
+      <td style="font-size:.875rem">${b.station_count}</td>
+      <td style="font-size:.875rem">${b.total_ports}</td>
+      <td style="font-size:.875rem">${perK}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+
+  const worst=rows.slice(0,15);
+  if(covChart)covChart.destroy();
+  covChart=new Chart(document.getElementById('covC'),{type:'bar',data:{
+    labels:worst.map(b=>b.name+' ('+b.city+')'),
+    datasets:[{label:'Stations / 10k residents',data:worst.map(b=>+(b.stations_per_10k||0)),backgroundColor:worst.map(b=>+b.station_count===0?'#ff4444':'#ff8c00'),borderRadius:4}]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0f0f0'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+}
+load();
+</script>

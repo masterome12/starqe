@@ -29,6 +29,9 @@ $pendingReports = (int)(dbOne("SELECT COUNT(*) as c FROM reports WHERE status='p
     <a href="<?= BASE_URL ?>/admin/analytics.php" class="sidebar-link <?= ($activePage??'')==='analytics'?'active':'' ?>">
         <i class="bi bi-bar-chart-line"></i> Analytics
     </a>
+    <a href="<?= BASE_URL ?>/admin/coverage.php" class="sidebar-link <?= ($activePage??'')==='coverage'?'active':'' ?>">
+        <i class="bi bi-grid-3x3-gap"></i> Coverage Planner
+    </a>
     <a href="<?= BASE_URL ?>/admin/history.php" class="sidebar-link <?= ($activePage??'')==='history'?'active':'' ?>">
         <i class="bi bi-clock-history"></i> History Log
     </a>

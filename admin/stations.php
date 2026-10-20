@@ -9,7 +9,11 @@ include '../includes/admin_sidebar.php';
 <div class="admin-wrap"><div class="content">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <h1 style="font-size:1.7rem;margin:0">Manage Stations</h1>
-    <button class="btn-green btn" onclick="openModal()"><i class="bi bi-plus-lg me-1"></i>Add Station</button>
+    <div class="d-flex gap-2">
+      <a href="<?= BASE_URL ?>/api/export.php?format=geojson" class="btn btn-outline-secondary" title="Export all stations as GeoJSON"><i class="bi bi-download me-1"></i>GeoJSON</a>
+      <a href="<?= BASE_URL ?>/api/export.php?format=csv" class="btn btn-outline-secondary" title="Export all stations as CSV"><i class="bi bi-download me-1"></i>CSV</a>
+      <button class="btn-green btn" onclick="openModal()"><i class="bi bi-plus-lg me-1"></i>Add Station</button>
+    </div>
   </div>
   <!-- Filters -->
   <div class="card-s mb-4"><div class="card-bd p-3">
@@ -28,7 +32,10 @@ include '../includes/admin_sidebar.php';
   <!-- Admin map (toggle) -->
   <div id="map-wrap" style="display:none" class="mb-4">
     <div class="card-s"><div class="card-hd"><i class="bi bi-map" style="color:var(--green)"></i><span>Admin Map — click marker to edit</span>
-      <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="toggleMap()">Hide</button></div>
+      <label class="ms-auto d-flex align-items-center gap-1" style="font-size:.78rem;font-weight:500;cursor:pointer">
+        <input type="checkbox" id="amap-reports" onchange="toggleReportsLayer()"> Show pending reports
+      </label>
+      <button class="btn btn-sm btn-outline-secondary" onclick="toggleMap()">Hide</button></div>
       <div id="admin-map" style="height:380px"></div>
     </div>
   </div>
@@ -39,6 +46,9 @@ include '../includes/admin_sidebar.php';
       <thead><tr><th>Station</th><th>City</th><th>Barangay</th><th>Type</th><th>Status</th><th>Ports</th><th>Rate</th><th>Operator</th><th>Actions</th></tr></thead>
       <tbody id="stbl"><tr><td colspan="9" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
+    <div class="p-3 border-top d-flex justify-content-center">
+      <div class="pager" id="st-pager"></div>
+    </div>
   </div></div>
 </div></div>
 
@@ -55,8 +65,8 @@ include '../includes/admin_sidebar.php';
           <div class="col-md-4"><label class="lbl">Status</label>
             <select class="inp" id="s-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
           <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="s-addr" placeholder="Street address"></div>
-          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati"></div>
-          <div class="col-md-4"><label class="lbl">Barangay</label><input type="text" class="inp" id="s-brgy" placeholder="e.g. Kapitolyo"></div>
+          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati" oninput="refreshBrgyDatalist()"></div>
+          <div class="col-md-4"><label class="lbl">Barangay</label><input type="text" class="inp" id="s-brgy" list="brgy-list" placeholder="e.g. Kapitolyo"><datalist id="brgy-list"></datalist></div>
           <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="s-lat" placeholder="14.5547"></div>
           <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="s-lng" placeholder="121.0244"></div>
           <div class="col-md-3"><label class="lbl">Type</label>
@@ -83,16 +93,33 @@ include '../includes/admin_sidebar.php';
 <?php include '../includes/footer.php'; ?>
 <script>
 const BASE='<?= BASE_URL ?>';
-let mmap=null, mmarker=null, amap=null, amapInit=false;
+let mmap=null, mmarker=null, amap=null, amapInit=false, amapCluster=null, amapReports=null;
+let curPage=1; const PER_PAGE=20;
+let brgyList=[]; // cached barangay reference rows, for the datalist filtered by city
 
-async function load(){
-  const r=await APP.get(BASE+'/api/stations.php',{q:document.getElementById('sq').value,status:document.getElementById('ss').value,type:document.getElementById('st').value});
+async function loadBarangays(){
+  const r=await APP.get(BASE+'/api/stations.php',{barangays:1});
+  if(r.success) brgyList=r.data;
+}
+function refreshBrgyDatalist(){
+  const city=(document.getElementById('s-city').value||'').trim().toLowerCase();
+  const dl=document.getElementById('brgy-list');
+  const opts=brgyList.filter(b=>!city||b.city.toLowerCase()===city);
+  dl.innerHTML=opts.map(b=>`<option value="${b.name}">`).join('');
+}
+
+async function load(page=1){
+  curPage=page;
+  const r=await APP.get(BASE+'/api/stations.php',{q:document.getElementById('sq').value,status:document.getElementById('ss').value,type:document.getElementById('st').value,page,per_page:PER_PAGE});
   if(!r.success)return;
-  document.getElementById('sc').textContent=r.data.length+' station(s)';
+  const rows=r.data.rows, total=r.data.total, pages=r.data.pages;
+  document.getElementById('sc').textContent=total+' station(s)';
   const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
   const tbody=document.getElementById('stbl');
-  if(!r.data.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';return;}
-  tbody.innerHTML=r.data.map(s=>`<tr>
+  const pager=document.getElementById('st-pager');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';pager.innerHTML='';return;}
+  pager.innerHTML=Array.from({length:pages},(_,i)=>i+1).map(i=>`<a href="#" onclick="event.preventDefault();load(${i})" class="${i===page?'cur':''}">${i}</a>`).join('');
+  tbody.innerHTML=rows.map(s=>`<tr>
     <td><div style="font-weight:600;font-size:.875rem">${s.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${s.address}</div></td>
     <td style="font-size:.875rem">${s.city}</td>
     <td style="font-size:.875rem">${s.barangay||'—'}</td>
@@ -119,6 +146,7 @@ function openModal(d=null){
     const map={name:'station_name',status:'status',addr:'address',city:'city',brgy:'barangay',lat:'latitude',lng:'longitude',type:'charging_type',power:'power_capacity',price:'price_per_kwh',op:'operator',avail:'available_ports',total:'total_ports'};
     el.value=isEdit?(d[map[k]]||''):(el.tagName==='SELECT'?el.options[0].value:el.defaultValue||'');
   });
+  refreshBrgyDatalist();
   new bootstrap.Modal(document.getElementById('sModal')).show();
   setTimeout(()=>{
     if(!mmap){
@@ -183,13 +211,34 @@ function toggleMap(){
     setTimeout(async()=>{
       amap=L.map('admin-map').setView([14.5995,120.9842],10);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(amap);
+      amapCluster=(typeof L.markerClusterGroup!=='undefined')?L.markerClusterGroup({maxClusterRadius:50}):L.layerGroup();
+      amap.addLayer(amapCluster);
+      amapReports=L.layerGroup(); // not added by default — toggled by the "Show pending reports" checkbox
       const r=await APP.get(BASE+'/api/stations.php');
       if(r.success){const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
-        r.data.forEach(s=>{L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${s.station_name}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`).addTo(amap);});}
+        r.data.forEach(s=>{amapCluster.addLayer(L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${s.station_name}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`));});}
     },200);
   }
 }
 
+// Plots pending station reports as red flag markers so admins can spot
+// where complaints cluster geographically, not just as table rows.
+async function toggleReportsLayer(){
+  const show=document.getElementById('amap-reports').checked;
+  if(!show){ if(amapReports) amap.removeLayer(amapReports); return; }
+  if(amapReports.getLayers().length===0){
+    const r=await APP.get(BASE+'/api/reports.php',{map:1});
+    if(r.success){
+      const icon=L.divIcon({className:'',iconSize:[22,22],html:'<div style="width:22px;height:22px;border-radius:50%;background:#ff4444;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)"><i class="bi bi-flag-fill" style="color:#fff;font-size:.65rem"></i></div>'});
+      r.data.forEach(rep=>{
+        L.marker([+rep.latitude,+rep.longitude],{icon}).bindPopup(`<b>${rep.station_name}</b><br>${rep.report_type}<br><span style="font-size:.75rem;color:#888">${rep.remarks||''}</span>`).addTo(amapReports);
+      });
+    }
+  }
+  amap.addLayer(amapReports);
+}
+
+loadBarangays();
 load();
-setInterval(load,180000);
+setInterval(()=>load(curPage),180000);
 </script>

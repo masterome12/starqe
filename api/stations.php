@@ -5,6 +5,14 @@ header('Content-Type: application/json; charset=UTF-8');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    // Barangay reference list — powers the admin Barangay datalist and
+    // planner-facing coverage views. Small (≈46 rows), safe to return whole.
+    if (!empty($_GET['barangays'])) {
+        $where=[]; $p=[];
+        if (!empty($_GET['city'])) { $where[]='city=?'; $p[]=$_GET['city']; }
+        $sql = 'SELECT barangay_id,city,name,population,area_km2,ev_registrations FROM barangays'.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY city,name';
+        jsonOut(true,'ok',dbAll($sql,$p));
+    }
     // Single station
     if (!empty($_GET['id'])) {
         $s = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?', [intVal($_GET['id'])]);
@@ -30,8 +38,23 @@ if ($method === 'GET') {
         $where[]='(station_name LIKE ? OR address LIKE ? OR city LIKE ? OR barangay LIKE ? OR operator LIKE ?)';
         $s='%'.$_GET['q'].'%'; $p=array_merge($p,[$s,$s,$s,$s,$s]);
     }
-    $sql = 'SELECT station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator FROM stations'.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY station_name';
-    $rows = dbAll($sql,$p);
+    $baseSql = 'SELECT station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator FROM stations'.($where?' WHERE '.implode(' AND ',$where):'');
+
+    // Pagination only kicks in when ?page is explicitly passed, so existing
+    // callers (public map, home page) keep getting the flat array they
+    // already expect; admin UIs that scale with the Pasig/Manila rollout
+    // opt in by sending page/per_page.
+    if (!empty($_GET['page'])) {
+        $page   = max(1, intVal($_GET['page']));
+        $perPage= max(1, min(200, intVal($_GET['per_page']??50)));
+        $total  = (int)dbOne('SELECT COUNT(*) c FROM stations'.($where?' WHERE '.implode(' AND ',$where):''),$p)['c'];
+        $rows   = dbAll($baseSql.' ORDER BY station_name LIMIT '.$perPage.' OFFSET '.(($page-1)*$perPage), $p);
+        $favIds = isUser() ? getFavoriteIds(currentUserId()) : [];
+        foreach ($rows as &$row) $row['is_favorite'] = in_array($row['station_id'],$favIds);
+        jsonOut(true,'ok',['rows'=>$rows,'total'=>$total,'page'=>$page,'per_page'=>$perPage,'pages'=>(int)ceil($total/$perPage)]);
+    }
+
+    $rows = dbAll($baseSql.' ORDER BY station_name',$p);
     $favIds = isUser() ? getFavoriteIds(currentUserId()) : [];
     foreach ($rows as &$row) $row['is_favorite'] = in_array($row['station_id'],$favIds);
     jsonOut(true,'ok',$rows);
@@ -43,12 +66,19 @@ if ($method === 'POST') {
     $d = $_POST;
     if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])||empty($d['longitude'])) jsonOut(false,'Required fields missing');
     if (!validLatLng((float)$d['latitude'],(float)$d['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
-    $id = dbQuery('INSERT INTO stations (station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        [clean($d['station_name']),clean($d['address']??''),clean($d['city']),clean($d['barangay']??''),floatVal($d['latitude']),floatVal($d['longitude']),
-         clean($d['status']??'available'),clean($d['charging_type']??'AC'),floatVal($d['power_capacity']??7.4),
-         intVal($d['available_ports']??2),intVal($d['total_ports']??2),floatVal($d['price_per_kwh']??12),clean($d['operator']??'')]);
-    logHistory(currentUserId(),'STATION_CREATED','Station: '.clean($d['station_name']));
-    jsonOut(true,'Station created',['station_id'=>dbLastId()],201);
+    $city = clean($d['city']); $barangay = clean($d['barangay']??'');
+    $barangayId = resolveBarangayId($city,$barangay);
+    $new = ['station_name'=>clean($d['station_name']),'address'=>clean($d['address']??''),'city'=>$city,'barangay'=>$barangay,
+        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>clean($d['status']??'available'),
+        'charging_type'=>clean($d['charging_type']??'AC'),'power_capacity'=>floatVal($d['power_capacity']??7.4),
+        'available_ports'=>intVal($d['available_ports']??2),'total_ports'=>intVal($d['total_ports']??2),
+        'price_per_kwh'=>floatVal($d['price_per_kwh']??12),'operator'=>clean($d['operator']??'')];
+    dbQuery('INSERT INTO stations (station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [$new['station_name'],$new['address'],$new['city'],$new['barangay'],$barangayId,$new['latitude'],$new['longitude'],
+         $new['status'],$new['charging_type'],$new['power_capacity'],$new['available_ports'],$new['total_ports'],$new['price_per_kwh'],$new['operator']]);
+    $id = dbLastId();
+    logHistory(currentUserId(),'STATION_CREATED','Station: '.$new['station_name'],['after'=>$new]);
+    jsonOut(true,'Station created',['station_id'=>$id],201);
 }
 
 if ($method === 'PUT') {
@@ -58,11 +88,21 @@ if ($method === 'PUT') {
     $id = intVal($d['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
     if (!validLatLng((float)($d['latitude']??0),(float)($d['longitude']??0))) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
-    dbQuery('UPDATE stations SET station_name=?,address=?,city=?,barangay=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
-        [clean($d['station_name']),clean($d['address']),clean($d['city']),clean($d['barangay']??''),floatVal($d['latitude']),floatVal($d['longitude']),
-         clean($d['status']),clean($d['charging_type']),floatVal($d['power_capacity']),intVal($d['available_ports']),
-         intVal($d['total_ports']),floatVal($d['price_per_kwh']),clean($d['operator']),$id]);
-    logHistory(currentUserId(),'STATION_UPDATED','Station #'.$id);
+    $before = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?',[$id]);
+    if (!$before) jsonOut(false,'Station not found',null,404);
+    $city = clean($d['city']); $barangay = clean($d['barangay']??'');
+    $barangayId = resolveBarangayId($city,$barangay);
+    $after = ['station_name'=>clean($d['station_name']),'address'=>clean($d['address']),'city'=>$city,'barangay'=>$barangay,
+        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>clean($d['status']),
+        'charging_type'=>clean($d['charging_type']),'power_capacity'=>floatVal($d['power_capacity']),
+        'available_ports'=>intVal($d['available_ports']),'total_ports'=>intVal($d['total_ports']),
+        'price_per_kwh'=>floatVal($d['price_per_kwh']),'operator'=>clean($d['operator'])];
+    dbQuery('UPDATE stations SET station_name=?,address=?,city=?,barangay=?,barangay_id=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
+        [$after['station_name'],$after['address'],$after['city'],$after['barangay'],$barangayId,$after['latitude'],$after['longitude'],
+         $after['status'],$after['charging_type'],$after['power_capacity'],$after['available_ports'],
+         $after['total_ports'],$after['price_per_kwh'],$after['operator'],$id]);
+    $changed = diffFields($before,$after);
+    logHistory(currentUserId(),'STATION_UPDATED','Station #'.$id.': '.$after['station_name'], $changed ? ['changed'=>$changed] : null);
     jsonOut(true,'Station updated');
 }
 
@@ -72,8 +112,9 @@ if ($method === 'DELETE') {
     requireCsrf($d);
     $id = intVal($d['station_id']??$_GET['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
+    $before = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?',[$id]);
     dbQuery('DELETE FROM stations WHERE station_id=?',[$id]);
-    logHistory(currentUserId(),'STATION_DELETED','Station #'.$id);
+    logHistory(currentUserId(),'STATION_DELETED','Station #'.$id.($before?': '.$before['station_name']:''), $before ? ['before'=>$before] : null);
     jsonOut(true,'Station deleted');
 }
 jsonOut(false,'Method not allowed',null,405);

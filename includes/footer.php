@@ -40,7 +40,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="<?= BASE_URL ?>/assets/js/app.js?v=<?= @filemtime(BASE_PATH.'/../assets/js/app.js') ?: time() ?>"></script>
+<script src="<?= BASE_URL ?>/assets/js/app-core.js?v=<?= @filemtime(BASE_PATH.'/../assets/js/app-core.js') ?: time() ?>"></script>
 <?php if(isset($extraScripts)) echo $extraScripts; ?>
 <script>
 // Auto-dismiss flash alerts

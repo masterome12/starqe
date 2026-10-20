@@ -166,6 +166,7 @@ include 'includes/header.php';
 <?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
+<script src="<?= BASE_URL ?>/assets/js/map.js?v=<?= @filemtime(__DIR__.'/assets/js/map.js') ?: time() ?>"></script>
 <script>
 SMAP.init('starqe-map');
 SROUTE.init(SMAP.map);
