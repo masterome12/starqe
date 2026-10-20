@@ -140,6 +140,22 @@ include 'includes/user_sidebar.php';
       </div>
     </div>
   </div>
+  <div class="row g-3 mt-1">
+    <?php foreach([
+      ['bi-calendar-check','My Bookings',BASE_URL.'/bookings.php','g'],
+      ['bi-heart','Favorites',BASE_URL.'/favorites.php','r'],
+      ['bi-clock-history','Activity History',BASE_URL.'/history.php','b'],
+      ['bi-person-circle','My Profile',BASE_URL.'/profile.php','o'],
+    ] as [$ic,$lb,$url,$col]): ?>
+    <div class="col-6 col-lg-3">
+      <a href="<?= $url ?>" class="metric-card d-flex align-items-center gap-3 text-decoration-none" style="padding:1rem">
+        <div class="m-icon <?= $col ?>"><i class="bi <?= $ic ?>"></i></div>
+        <span style="font-weight:600;font-size:.875rem;color:var(--navy)"><?= $lb ?></span>
+        <i class="bi bi-chevron-right ms-auto" style="color:var(--light)"></i>
+      </a>
+    </div>
+    <?php endforeach; ?>
+  </div>
 </div></div>
 <?php include 'includes/footer.php'; ?>
 <script>
