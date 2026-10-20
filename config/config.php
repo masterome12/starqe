@@ -46,6 +46,12 @@ function getDB(): PDO {
     return $pdo;
 }
 
+// Explicit column list for `stations` — excludes the binary `geo_point`
+// generated column, which json_encode() can't serialize (it's not valid
+// UTF-8), so any query feeding a JSON response must select columns by
+// name instead of using SELECT *.
+const STATION_COLUMNS = 'station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator,created_at,updated_at';
+
 // ── DB helpers ──────────────────────────────────────────────
 function dbQuery(string $sql, array $params = []): PDOStatement {
     $stmt = getDB()->prepare($sql);

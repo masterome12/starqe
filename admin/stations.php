@@ -36,8 +36,8 @@ include '../includes/admin_sidebar.php';
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="sc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>Station</th><th>City</th><th>Type</th><th>Status</th><th>Ports</th><th>Rate</th><th>Operator</th><th>Actions</th></tr></thead>
-      <tbody id="stbl"><tr><td colspan="8" class="text-center py-4">Loading…</td></tr></tbody>
+      <thead><tr><th>Station</th><th>City</th><th>Barangay</th><th>Type</th><th>Status</th><th>Ports</th><th>Rate</th><th>Operator</th><th>Actions</th></tr></thead>
+      <tbody id="stbl"><tr><td colspan="9" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
   </div></div>
 </div></div>
@@ -56,6 +56,7 @@ include '../includes/admin_sidebar.php';
             <select class="inp" id="s-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
           <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="s-addr" placeholder="Street address"></div>
           <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati"></div>
+          <div class="col-md-4"><label class="lbl">Barangay</label><input type="text" class="inp" id="s-brgy" placeholder="e.g. Kapitolyo"></div>
           <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="s-lat" placeholder="14.5547"></div>
           <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="s-lng" placeholder="121.0244"></div>
           <div class="col-md-3"><label class="lbl">Type</label>
@@ -90,10 +91,11 @@ async function load(){
   document.getElementById('sc').textContent=r.data.length+' station(s)';
   const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
   const tbody=document.getElementById('stbl');
-  if(!r.data.length){tbody.innerHTML='<tr><td colspan="8"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';return;}
+  if(!r.data.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';return;}
   tbody.innerHTML=r.data.map(s=>`<tr>
     <td><div style="font-weight:600;font-size:.875rem">${s.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${s.address}</div></td>
     <td style="font-size:.875rem">${s.city}</td>
+    <td style="font-size:.875rem">${s.barangay||'—'}</td>
     <td><span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem">${s.charging_type}</span></td>
     <td><span class="pill" style="background:${cols[s.status]}18;color:${cols[s.status]}">${s.status}</span></td>
     <td><span style="font-weight:600;color:${+s.available_ports>0?'var(--green)':'var(--red)'}">${s.available_ports}/${s.total_ports}</span></td>
@@ -111,10 +113,10 @@ function openModal(d=null){
   const isEdit=d!==null;
   document.getElementById('sModalTitle').textContent=isEdit?'Edit Station':'Add Station';
   document.getElementById('s-id').value=isEdit?d.station_id:'';
-  ['name','status','addr','city','lat','lng','type','power','price','op','avail','total'].forEach(k=>{
+  ['name','status','addr','city','brgy','lat','lng','type','power','price','op','avail','total'].forEach(k=>{
     const el=document.getElementById('s-'+k);
     if(!el)return;
-    const map={name:'station_name',status:'status',addr:'address',city:'city',lat:'latitude',lng:'longitude',type:'charging_type',power:'power_capacity',price:'price_per_kwh',op:'operator',avail:'available_ports',total:'total_ports'};
+    const map={name:'station_name',status:'status',addr:'address',city:'city',brgy:'barangay',lat:'latitude',lng:'longitude',type:'charging_type',power:'power_capacity',price:'price_per_kwh',op:'operator',avail:'available_ports',total:'total_ports'};
     el.value=isEdit?(d[map[k]]||''):(el.tagName==='SELECT'?el.options[0].value:el.defaultValue||'');
   });
   new bootstrap.Modal(document.getElementById('sModal')).show();
@@ -157,7 +159,7 @@ async function doSave(id){
     document.getElementById('sm-alert').classList.remove('d-none');
     return;
   }
-  const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value};
+  const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,barangay:document.getElementById('s-brgy').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value};
   const btn=document.querySelector('#sModal .modal-footer .btn-green');
   await APP.withLock(btn, async()=>{
     const r = id ? await APP.put(BASE+'/api/stations.php',data) : await APP.post(BASE+'/api/stations.php',data);

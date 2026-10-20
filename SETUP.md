@@ -17,6 +17,7 @@ In phpMyAdmin (or the `mysql` CLI), run, in this order:
 mysql -u root < database/starqe_db.sql
 mysql -u root starqe_db < database/migrations/2026_08_16_add_indexes.sql
 mysql -u root starqe_db < database/migrations/2026_08_16_luzon_station_update.sql
+mysql -u root starqe_db < database/migrations/2026_10_20_barangay_and_geospatial.sql
 ```
 
 `starqe_db.sql` creates the database and seeds it with demo users, sample
