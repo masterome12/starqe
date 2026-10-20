@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
+  <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Reports']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Station Reports</h1>
   <div class="d-flex gap-2 mb-4 flex-wrap">
     <button class="btn btn-sm btn-green" onclick="load(1,'')">All</button>

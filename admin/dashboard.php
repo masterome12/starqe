@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
+  <?= breadcrumbs([['label'=>'Admin Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div><h1 style="font-size:1.7rem;margin-bottom:.2rem">Dashboard</h1>
       <p class="text-muted mb-0" style="font-size:.875rem"><?= date('l, F j, Y') ?></p></div>

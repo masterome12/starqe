@@ -13,6 +13,7 @@ include 'includes/user_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:880px;margin:0 auto">
+  <?= breadcrumbs([['label'=>'My Bookings','url'=>BASE_URL.'/bookings.php'],['label'=>'Book a Station']]) ?>
   <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary mb-4"><i class="bi bi-arrow-left me-1"></i>Back</a>
 
 <?php if($booking): ?>

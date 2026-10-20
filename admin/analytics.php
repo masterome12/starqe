@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
+  <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Analytics']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <h1 style="font-size:1.7rem;margin:0">Analytics</h1>
     <select id="period" class="form-select" style="width:auto" onchange="loadAll()">

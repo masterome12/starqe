@@ -26,6 +26,7 @@
   --sh-lg:      0 8px 32px rgba(0,0,0,.14);
   --nav-h:      62px;
   --sidebar-w:  255px;
+  --sidebar-w-collapsed: 64px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -61,14 +62,39 @@ img{max-width:100%}
    profile) each get their own <aside class="sidebar"> but share this
    padding-left shell so one ruleset covers both. */
 .admin-wrap,.with-sidebar{padding-top:var(--nav-h);padding-left:var(--sidebar-w);min-height:100vh;transition:padding-left .2s}
-.sidebar{position:fixed;top:var(--nav-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--navy2);border-right:1px solid #1e3040;overflow-y:auto;z-index:1030;padding:1rem 0}
+.sidebar{position:fixed;top:var(--nav-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--navy2);border-right:1px solid #1e3040;overflow-y:auto;z-index:1030;padding:1rem 0;transition:width .18s}
 .sidebar-toggle-btn{display:none;background:none;border:none;color:#fff;font-size:1.3rem;padding:.3rem .6rem;cursor:pointer;line-height:1}
 .sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1025}
 .sidebar-backdrop.open{display:block}
-.sidebar-label{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:.9rem 1.2rem .3rem}
-.sidebar-link{display:flex;align-items:center;gap:.7rem;padding:.58rem 1.2rem;color:#afc4b5;font-size:.875rem;font-weight:500;transition:background .2s,color .2s;position:relative}
+.sidebar-label{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:.9rem 1.2rem .3rem;white-space:nowrap}
+.sidebar-link{display:flex;align-items:center;gap:.7rem;padding:.58rem 1.2rem;color:#afc4b5;font-size:.875rem;font-weight:500;transition:background .2s,color .2s;position:relative;white-space:nowrap}
 .sidebar-link:hover{background:rgba(255,255,255,.05);color:#fff}
 .sidebar-link.active{background:rgba(0,192,112,.15);color:var(--accent)}
+
+/* Collapsed state (desktop only, toggled by the hamburger button): the
+   rail shrinks to icon-only and hovering it temporarily expands back to
+   full width as an overlay — the main content's padding stays at the
+   collapsed width so nothing reflows while hovering. */
+@media(min-width:992px){
+  .sidebar.collapsed{width:var(--sidebar-w-collapsed);overflow:hidden}
+  .sidebar.collapsed .sidebar-label,
+  .sidebar.collapsed .sidebar-link .lbl,
+  .sidebar.collapsed .sidebar-link .sidebar-badge{display:none}
+  .sidebar.collapsed .sidebar-link{justify-content:center}
+  .sidebar.collapsed:hover{width:var(--sidebar-w);overflow-y:auto;box-shadow:var(--sh-lg);z-index:1040}
+  .sidebar.collapsed:hover .sidebar-label,
+  .sidebar.collapsed:hover .sidebar-link .lbl,
+  .sidebar.collapsed:hover .sidebar-link .sidebar-badge{display:inline}
+  .sidebar.collapsed:hover .sidebar-link{justify-content:flex-start}
+  .admin-wrap.collapsed,.with-sidebar.collapsed{padding-left:var(--sidebar-w-collapsed)}
+}
+
+/* ─── BREADCRUMBS ────────────────────────────────────────── */
+.breadcrumbs{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--muted);margin-bottom:1rem;flex-wrap:wrap}
+.breadcrumbs a{color:var(--muted);text-decoration:none;display:flex;align-items:center;transition:color .15s}
+.breadcrumbs a:hover{color:var(--green)}
+.breadcrumbs .bc-sep{font-size:.65rem;color:var(--light)}
+.breadcrumbs .bc-current{color:var(--navy);font-weight:600}
 .sidebar-link.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);border-radius:0 2px 2px 0}
 .sidebar-link i{width:18px;text-align:center;font-size:.95rem}
 .sidebar-badge{margin-left:auto;background:var(--red);color:#fff;font-size:.65rem;font-weight:700;padding:.1rem .45rem;border-radius:99px;min-width:18px;text-align:center}

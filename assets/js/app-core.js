@@ -111,22 +111,46 @@ const APP = {
     }
 };
 
-/* ── Sidebar toggle (mobile) ─────────────────────────────────
+/* ── Sidebar toggle ───────────────────────────────────────────
    Shared by the admin sidebar and the logged-in user sidebar — both
    render a single <aside class="sidebar">, so one handler covers
    either. Pages with no sidebar (login, map, public home) just hide
-   the toggle button since there's nothing for it to open. ────────── */
+   the toggle button since there's nothing for it to open.
+
+   Two different behaviors share the same hamburger button:
+   - Desktop (≥992px): pins the rail collapsed to icon-only or back to
+     full width. Hovering a collapsed rail still reveals it via CSS
+     (see .sidebar.collapsed:hover) — the button is for a *persistent*
+     choice, hover is for a quick peek. Persisted in localStorage.
+   - Mobile (<992px): the sidebar is off-canvas by default; the button
+     slides it in/out as an overlay with a backdrop, like before. ─── */
 document.addEventListener('DOMContentLoaded', () => {
     const btn      = document.getElementById('sidebar-toggle');
     const sidebar  = document.querySelector('.sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
+    const wrap     = document.querySelector('.admin-wrap, .with-sidebar');
     if (!btn) return;
     if (!sidebar) { btn.style.display = 'none'; return; }
-    const close = () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); btn.setAttribute('aria-expanded','false'); };
-    const open  = () => { sidebar.classList.add('open'); backdrop.classList.add('open'); btn.setAttribute('aria-expanded','true'); };
-    btn.addEventListener('click', () => sidebar.classList.contains('open') ? close() : open());
-    backdrop.addEventListener('click', close);
-    sidebar.querySelectorAll('.sidebar-link').forEach(a => a.addEventListener('click', close));
+
+    if (localStorage.getItem('sidebarCollapsed') === '1') {
+        sidebar.classList.add('collapsed');
+        wrap?.classList.add('collapsed');
+    }
+
+    const closeMobile = () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); btn.setAttribute('aria-expanded','false'); };
+    const openMobile  = () => { sidebar.classList.add('open'); backdrop.classList.add('open'); btn.setAttribute('aria-expanded','true'); };
+
+    btn.addEventListener('click', () => {
+        if (window.innerWidth < 992) {
+            sidebar.classList.contains('open') ? closeMobile() : openMobile();
+        } else {
+            const collapsed = sidebar.classList.toggle('collapsed');
+            wrap?.classList.toggle('collapsed', collapsed);
+            localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+        }
+    });
+    backdrop.addEventListener('click', closeMobile);
+    sidebar.querySelectorAll('.sidebar-link').forEach(a => a.addEventListener('click', closeMobile));
 });
 
 /* ── Global style injection for popup btn ──────────────────── */

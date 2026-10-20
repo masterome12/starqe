@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
+  <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Users']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <h1 style="font-size:1.7rem;margin:0">Manage Users</h1>
     <a href="<?= BASE_URL ?>/api/users.php?export=1" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Export CSV</a>

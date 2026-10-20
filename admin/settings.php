@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content" style="max-width:720px">
+  <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Settings']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">System Settings</h1>
   <div id="s-alert" class="alert d-none mb-4"></div>
 

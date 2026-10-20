@@ -7,6 +7,7 @@ include '../includes/admin_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
+  <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Bookings']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Manage Bookings</h1>
   <div class="card-s mb-4"><div class="card-bd p-3">
     <div class="row g-2">

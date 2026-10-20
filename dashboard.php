@@ -15,6 +15,7 @@ include 'includes/user_sidebar.php';
 <meta name="base-url" content="<?= BASE_URL ?>">
 <meta name="csrf"     content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content">
+  <?= breadcrumbs([['label'=>'Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
       <h1 style="font-size:1.7rem;margin-bottom:.2rem">Welcome back, <?= clean(explode(' ',currentName())[0]) ?> 👋</h1>

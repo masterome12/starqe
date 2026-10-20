@@ -3,46 +3,46 @@ $pendingReports = (int)(dbOne("SELECT COUNT(*) as c FROM reports WHERE status='p
 ?>
 <aside class="sidebar" id="admin-sidebar">
     <div class="sidebar-label">MAIN</div>
-    <a href="<?= BASE_URL ?>/admin/dashboard.php" class="sidebar-link <?= ($activePage??'')==='dash'?'active':'' ?>">
-        <i class="bi bi-speedometer2"></i> Dashboard
+    <a href="<?= BASE_URL ?>/admin/dashboard.php" class="sidebar-link <?= ($activePage??'')==='dash'?'active':'' ?>" title="Dashboard">
+        <i class="bi bi-speedometer2"></i> <span class="lbl">Dashboard</span>
     </a>
-    <a href="<?= BASE_URL ?>/map.php" class="sidebar-link">
-        <i class="bi bi-map"></i> Live Map
+    <a href="<?= BASE_URL ?>/map.php" class="sidebar-link" title="Live Map">
+        <i class="bi bi-map"></i> <span class="lbl">Live Map</span>
     </a>
     <div class="sidebar-label">MANAGE</div>
-    <a href="<?= BASE_URL ?>/admin/stations.php" class="sidebar-link <?= ($activePage??'')==='stations'?'active':'' ?>">
-        <i class="bi bi-ev-station"></i> Stations
+    <a href="<?= BASE_URL ?>/admin/stations.php" class="sidebar-link <?= ($activePage??'')==='stations'?'active':'' ?>" title="Stations">
+        <i class="bi bi-ev-station"></i> <span class="lbl">Stations</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/users.php" class="sidebar-link <?= ($activePage??'')==='users'?'active':'' ?>">
-        <i class="bi bi-people"></i> Users
+    <a href="<?= BASE_URL ?>/admin/users.php" class="sidebar-link <?= ($activePage??'')==='users'?'active':'' ?>" title="Users">
+        <i class="bi bi-people"></i> <span class="lbl">Users</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/bookings.php" class="sidebar-link <?= ($activePage??'')==='bookings'?'active':'' ?>">
-        <i class="bi bi-calendar-check"></i> Bookings
+    <a href="<?= BASE_URL ?>/admin/bookings.php" class="sidebar-link <?= ($activePage??'')==='bookings'?'active':'' ?>" title="Bookings">
+        <i class="bi bi-calendar-check"></i> <span class="lbl">Bookings</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/reports.php" class="sidebar-link <?= ($activePage??'')==='reports'?'active':'' ?>">
-        <i class="bi bi-flag"></i> Reports
+    <a href="<?= BASE_URL ?>/admin/reports.php" class="sidebar-link <?= ($activePage??'')==='reports'?'active':'' ?>" title="Reports">
+        <i class="bi bi-flag"></i> <span class="lbl">Reports</span>
         <?php if($pendingReports>0): ?>
         <span class="sidebar-badge"><?= $pendingReports ?></span>
         <?php endif; ?>
     </a>
     <div class="sidebar-label">ANALYTICS</div>
-    <a href="<?= BASE_URL ?>/admin/analytics.php" class="sidebar-link <?= ($activePage??'')==='analytics'?'active':'' ?>">
-        <i class="bi bi-bar-chart-line"></i> Analytics
+    <a href="<?= BASE_URL ?>/admin/analytics.php" class="sidebar-link <?= ($activePage??'')==='analytics'?'active':'' ?>" title="Analytics">
+        <i class="bi bi-bar-chart-line"></i> <span class="lbl">Analytics</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/coverage.php" class="sidebar-link <?= ($activePage??'')==='coverage'?'active':'' ?>">
-        <i class="bi bi-grid-3x3-gap"></i> Coverage Planner
+    <a href="<?= BASE_URL ?>/admin/coverage.php" class="sidebar-link <?= ($activePage??'')==='coverage'?'active':'' ?>" title="Coverage Planner">
+        <i class="bi bi-grid-3x3-gap"></i> <span class="lbl">Coverage Planner</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/history.php" class="sidebar-link <?= ($activePage??'')==='history'?'active':'' ?>">
-        <i class="bi bi-clock-history"></i> History Log
+    <a href="<?= BASE_URL ?>/admin/history.php" class="sidebar-link <?= ($activePage??'')==='history'?'active':'' ?>" title="History Log">
+        <i class="bi bi-clock-history"></i> <span class="lbl">History Log</span>
     </a>
     <div class="sidebar-label">SYSTEM</div>
-    <a href="<?= BASE_URL ?>/admin/settings.php" class="sidebar-link <?= ($activePage??'')==='settings'?'active':'' ?>">
-        <i class="bi bi-gear"></i> Settings
+    <a href="<?= BASE_URL ?>/admin/settings.php" class="sidebar-link <?= ($activePage??'')==='settings'?'active':'' ?>" title="Settings">
+        <i class="bi bi-gear"></i> <span class="lbl">Settings</span>
     </a>
-    <a href="<?= BASE_URL ?>/profile.php" class="sidebar-link">
-        <i class="bi bi-person-circle"></i> My Profile
+    <a href="<?= BASE_URL ?>/profile.php" class="sidebar-link" title="My Profile">
+        <i class="bi bi-person-circle"></i> <span class="lbl">My Profile</span>
     </a>
-    <a href="<?= BASE_URL ?>/logout.php" class="sidebar-link text-danger">
-        <i class="bi bi-box-arrow-right"></i> Logout
+    <a href="<?= BASE_URL ?>/logout.php" class="sidebar-link text-danger" title="Logout">
+        <i class="bi bi-box-arrow-right"></i> <span class="lbl">Logout</span>
     </a>
 </aside>

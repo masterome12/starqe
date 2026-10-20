@@ -211,6 +211,20 @@ function diffFields(array $before, array $after): array {
     }
     return $changed;
 }
+// Renders a breadcrumb trail. Always starts at Home; pass the chain of
+// crumbs after it, e.g. breadcrumbs([['label'=>'Admin','url'=>'...'],
+// ['label'=>'Stations']]) — omit 'url' on the last one since it's the
+// current page and shouldn't be a link.
+function breadcrumbs(array $items): string {
+    $html = '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="'.BASE_URL.'/index.php"><i class="bi bi-house-door"></i></a>';
+    foreach ($items as $it) {
+        $html .= '<i class="bi bi-chevron-right bc-sep"></i>';
+        $html .= !empty($it['url'])
+            ? '<a href="'.clean($it['url']).'">'.clean($it['label']).'</a>'
+            : '<span class="bc-current">'.clean($it['label']).'</span>';
+    }
+    return $html.'</nav>';
+}
 function getSettings(): array {
     return dbOne('SELECT * FROM settings LIMIT 1') ?? [
         'site_name'=>'STARQE','contact_email'=>'support@starqe.ph',

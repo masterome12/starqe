@@ -8,6 +8,7 @@ include 'includes/user_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:720px;margin:0 auto">
+  <?= breadcrumbs([['label'=>'My Profile']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">My Profile</h1>
   <div class="row g-4">
     <div class="col-md-4">
