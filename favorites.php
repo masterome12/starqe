@@ -4,9 +4,10 @@ requireLogin();
 $pageTitle='Favorites'; $activePage='favorites'; $settings=getSettings();
 $favs=dbAll('SELECT f.*,s.station_name,s.address,s.city,s.status,s.charging_type,s.available_ports,s.total_ports,s.price_per_kwh,s.station_id FROM favorites f JOIN stations s ON f.station_id=s.station_id WHERE f.user_id=? ORDER BY f.created_at DESC',[currentUserId()]);
 include 'includes/header.php';
+include 'includes/user_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
-<div class="page-wrap"><div class="content" style="max-width:960px;margin:0 auto">
+<div class="with-sidebar"><div class="content" style="max-width:960px;margin:0 auto">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div><h1 style="font-size:1.7rem;margin-bottom:.2rem">Favorite Stations</h1>
       <p class="text-muted mb-0" style="font-size:.875rem"><?= count($favs) ?> saved</p></div>

@@ -24,6 +24,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 
 <!-- ── NAVBAR ─────────────────────────────────────────────── -->
 <nav class="starqe-navbar">
+    <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle menu" aria-expanded="false"><i class="bi bi-list"></i></button>
     <a class="navbar-brand" href="<?= BASE_URL ?>/index.php" aria-label="STARQE home">
         <i class="bi bi-ev-station-fill"></i>STAR<span>QE</span>
     </a>
@@ -71,6 +72,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
         <?php endif; ?>
     </div>
 </nav>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
 <?php if($flash): ?>
 <div class="alert alert-<?= $flash['type']==='error'?'danger':$flash['type'] ?> alert-dismissible flash-alert" role="alert">

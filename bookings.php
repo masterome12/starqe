@@ -7,9 +7,10 @@ $w = $filter ? 'AND b.status=?' : '';
 $p = $filter ? [currentUserId(),$filter] : [currentUserId()];
 $bookings = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? $w ORDER BY b.created_at DESC",$p);
 include 'includes/header.php';
+include 'includes/user_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
-<div class="page-wrap"><div class="content" style="max-width:900px;margin:0 auto">
+<div class="with-sidebar"><div class="content" style="max-width:900px;margin:0 auto">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div><h1 style="font-size:1.7rem;margin-bottom:.2rem">My Bookings</h1>
       <p class="text-muted mb-0" style="font-size:.875rem"><?= count($bookings) ?> booking(s)</p></div>

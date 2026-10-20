@@ -9,9 +9,10 @@ $booking = $ref ? dbOne('SELECT b.*,s.station_name,s.address,s.city,s.charging_t
 if ($booking && !$station) $station = dbOne('SELECT * FROM stations WHERE station_id=?',[(int)$booking['station_id']]);
 $isFav   = ($station && isUser()) ? isFavorite(currentUserId(),(int)$station['station_id']) : false;
 include 'includes/header.php';
+include 'includes/user_sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
-<div class="page-wrap"><div class="content" style="max-width:880px;margin:0 auto">
+<div class="with-sidebar"><div class="content" style="max-width:880px;margin:0 auto">
   <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary mb-4"><i class="bi bi-arrow-left me-1"></i>Back</a>
 
 <?php if($booking): ?>

@@ -111,6 +111,24 @@ const APP = {
     }
 };
 
+/* ── Sidebar toggle (mobile) ─────────────────────────────────
+   Shared by the admin sidebar and the logged-in user sidebar — both
+   render a single <aside class="sidebar">, so one handler covers
+   either. Pages with no sidebar (login, map, public home) just hide
+   the toggle button since there's nothing for it to open. ────────── */
+document.addEventListener('DOMContentLoaded', () => {
+    const btn      = document.getElementById('sidebar-toggle');
+    const sidebar  = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!btn) return;
+    if (!sidebar) { btn.style.display = 'none'; return; }
+    const close = () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); btn.setAttribute('aria-expanded','false'); };
+    const open  = () => { sidebar.classList.add('open'); backdrop.classList.add('open'); btn.setAttribute('aria-expanded','true'); };
+    btn.addEventListener('click', () => sidebar.classList.contains('open') ? close() : open());
+    backdrop.addEventListener('click', close);
+    sidebar.querySelectorAll('.sidebar-link').forEach(a => a.addEventListener('click', close));
+});
+
 /* ── Global style injection for popup btn ──────────────────── */
 const _s = document.createElement('style');
 _s.textContent = '.btn-green{background:var(--green);color:#fff;border:none;padding:.38rem .85rem;border-radius:6px;font-weight:600;font-size:.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;transition:background .2s}.btn-green:hover{background:var(--green-dark);color:#fff}.type-ac{background:rgba(0,192,112,.12);color:#00964f}.type-dc{background:rgba(13,110,253,.12);color:#0d6efd}.type-acdc{background:rgba(255,140,0,.12);color:#e65100}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';

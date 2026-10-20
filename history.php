@@ -4,8 +4,9 @@ requireLogin();
 $pageTitle='Activity History'; $activePage='history'; $settings=getSettings();
 $history=dbAll('SELECT * FROM history WHERE user_id=? ORDER BY created_at DESC LIMIT 100',[currentUserId()]);
 include 'includes/header.php';
+include 'includes/user_sidebar.php';
 ?>
-<div class="page-wrap"><div class="content" style="max-width:720px;margin:0 auto">
+<div class="with-sidebar"><div class="content" style="max-width:720px;margin:0 auto">
   <h1 style="font-size:1.7rem;margin-bottom:.3rem">Activity History</h1>
   <p class="text-muted mb-4" style="font-size:.875rem">Your recent actions in STARQE</p>
   <?php if(empty($history)): ?>
