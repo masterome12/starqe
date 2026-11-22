@@ -33,7 +33,7 @@ if ($action === 'login') {
 
 if ($action === 'register') {
     requireCsrf();
-    $name = clean($_POST['fullname']??'');
+    $name = sanitize($_POST['fullname']??'');
     $email= cleanEmail($_POST['email']??'');
     $pw   = $_POST['password']??'';
     $conf = $_POST['confirm_password']??'';

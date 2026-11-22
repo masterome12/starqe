@@ -60,18 +60,18 @@ async function load(page=1){
   const tbody=document.getElementById('utbl');
   if(!users.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty p-4"><i class="bi bi-people"></i><p>No users found</p></div></td></tr>';return;}
   tbody.innerHTML=users.map(u=>{
-    const ini=u.fullname.split(' ').map(n=>n[0]||'').join('').substring(0,2).toUpperCase();
-    const av=u.profile_picture?`<img src="${BASE}/assets/uploads/profiles/${u.profile_picture}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:`<div style="width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700">${ini}</div>`;
+    const ini=APP.esc(u.fullname.split(' ').map(n=>n[0]||'').join('').substring(0,2).toUpperCase());
+    const av=u.profile_picture?`<img src="${BASE}/assets/uploads/profiles/${encodeURIComponent(u.profile_picture)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:`<div style="width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700">${ini}</div>`;
     return `<tr>
-      <td><div class="d-flex align-items-center gap-2">${av}<span style="font-weight:600;font-size:.875rem">${u.fullname}</span></div></td>
-      <td style="font-size:.875rem">${u.email}</td>
+      <td><div class="d-flex align-items-center gap-2">${av}<span style="font-weight:600;font-size:.875rem">${APP.esc(u.fullname)}</span></div></td>
+      <td style="font-size:.875rem">${APP.esc(u.email)}</td>
       <td><span class="pill ${u.role==='admin'?'pill-confirmed':'pill-completed'}">${u.role}</span></td>
       <td><span class="pill ${u.status==='enabled'?'pill-available':'pill-cancelled'}">${u.status}</span></td>
       <td style="font-size:.8rem;color:var(--muted)">${APP.formatDate(u.created_at)}</td>
       <td><div class="d-flex gap-1">
-        <button class="btn btn-sm btn-outline-secondary" onclick='openEdit(${JSON.stringify(u)})' aria-label="Edit ${u.fullname}"><i class="bi bi-pencil"></i></button>
-        <button class="btn btn-sm btn-outline-${u.status==='enabled'?'warning':'success'}" onclick="toggleStatus(${u.user_id},'${u.status}',this)" aria-label="${u.status==='enabled'?'Disable':'Enable'} ${u.fullname}"><i class="bi bi-${u.status==='enabled'?'lock':'unlock'}"></i></button>
-        <button class="btn btn-sm btn-outline-danger" onclick="delUser(${u.user_id},'${u.fullname.replace(/'/g,"\\'")}')" aria-label="Delete ${u.fullname}"><i class="bi bi-trash"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" onclick='openEdit(${JSON.stringify(u).replace(/'/g,"&#39;")})' aria-label="Edit ${APP.esc(u.fullname)}"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-${u.status==='enabled'?'warning':'success'}" onclick="toggleStatus(${u.user_id},'${u.status}',this)" aria-label="${u.status==='enabled'?'Disable':'Enable'} ${APP.esc(u.fullname)}"><i class="bi bi-${u.status==='enabled'?'lock':'unlock'}"></i></button>
+        <button class="btn btn-sm btn-outline-danger" onclick="delUser(${u.user_id},'${APP.escJs(u.fullname)}')" aria-label="Delete ${APP.esc(u.fullname)}"><i class="bi bi-trash"></i></button>
       </div></td>
     </tr>`;
   }).join('');
@@ -115,7 +115,7 @@ function toggleStatus(id,cur,btn){
   },'Confirm Status Change');
 }
 function delUser(id,name){
-  APP.confirm('Delete user <b>'+name+'</b>? This cannot be undone.',async()=>{
+  APP.confirm('Delete user <b>'+APP.esc(name)+'</b>? This cannot be undone.',async()=>{
     const r=await APP.del(BASE+'/api/users.php',{user_id:id});
     if(r.success){APP.toast('Deleted.','success');load(curPage);}else APP.toast(r.message,'error');
   },'Delete User');

@@ -132,8 +132,8 @@ const SMAP = {
             <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${b.status}</span>
           </div>
           <div class="popup-inner">
-            <div class="popup-title">${b.station_name}</div>
-            <div class="popup-addr"><i class="bi bi-geo-alt me-1"></i>${b.city}</div>
+            <div class="popup-title">${APP.esc(b.station_name)}</div>
+            <div class="popup-addr"><i class="bi bi-geo-alt me-1"></i>${APP.esc(b.city)}</div>
             <div class="popup-grid">
               <div class="popup-stat"><div class="popup-stat-lbl">Reference</div><div class="popup-stat-val">${b.reference_no}</div></div>
               <div class="popup-stat"><div class="popup-stat-lbl">Date · Time</div><div class="popup-stat-val">${APP.formatDate(b.booking_date)}, ${b.booking_time}</div></div>
@@ -169,12 +169,12 @@ const SMAP = {
         const col = this.colors[s.status]||'#9e9e9e';
         return `<div>
           <div style="background:${col};padding:.55rem 1rem;display:flex;align-items:center;justify-content:space-between">
-            <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">${s.operator||'EV Station'}</span>
+            <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">${APP.esc(s.operator)||'EV Station'}</span>
             <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${s.status}</span>
           </div>
           <div class="popup-inner">
-            <div class="popup-title">${s.station_name}</div>
-            <div class="popup-addr"><i class="bi bi-geo-alt me-1"></i>${s.address}, ${s.city}</div>
+            <div class="popup-title">${APP.esc(s.station_name)}</div>
+            <div class="popup-addr"><i class="bi bi-geo-alt me-1"></i>${APP.esc(s.address)}, ${s.barangay?APP.esc(s.barangay)+', ':''}${APP.esc(s.city)}</div>
             <div class="popup-grid">
               <div class="popup-stat"><div class="popup-stat-lbl">Type</div><div class="popup-stat-val">${s.charging_type} · ${s.power_capacity}kW</div></div>
               <div class="popup-stat"><div class="popup-stat-lbl">Price</div><div class="popup-stat-val">₱${(+s.price_per_kwh).toFixed(2)}/kWh</div></div>
@@ -187,6 +187,7 @@ const SMAP = {
               <button class="btn btn-sm btn-outline-secondary" onclick="SROUTE.openById(${s.station_id})" title="Directions" aria-label="Get directions"><i class="bi bi-signpost-2"></i></button>
               <button class="btn btn-sm btn-outline-secondary" onclick="APP.gmaps(${s.latitude},${s.longitude})" title="Google Maps" aria-label="Open in Google Maps"><i class="bi bi-map"></i></button>
               <button class="btn btn-sm btn-outline-secondary" onclick="APP.waze(${s.latitude},${s.longitude})" title="Waze" aria-label="Open in Waze"><i class="bi bi-geo-alt"></i></button>
+              ${document.body?.dataset.loggedIn==='1'?`<button class="btn btn-sm btn-outline-danger" onclick="MapReport.open(${s.station_id},'${APP.escJs(s.station_name)}')" title="Report an issue" aria-label="Report an issue"><i class="bi bi-flag"></i></button>`:''}
             </div>
           </div></div>`;
     },
@@ -194,8 +195,16 @@ const SMAP = {
     renderList(data=null) {
         const list = document.getElementById('station-list');
         if (!list) return;
-        const arr = data || this.stations;
+        let arr = data || this.stations;
         if (!arr.length) { list.innerHTML='<div class="empty p-3"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found</p></div>'; return; }
+        // Once we know the user's location, nearest-first is far more useful
+        // than the default alphabetical order — the distance badge next to
+        // each row implied this ordering already, it just didn't happen.
+        if (this.userLat && this.userLng) {
+            arr = arr.slice().sort((a,b) =>
+                APP.distKm(this.userLat,this.userLng,+a.latitude,+a.longitude) -
+                APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude));
+        }
         const bookedIds = new Set(this.activeBookings.map(b=>String(b.station_id)));
         list.innerHTML = arr.map(s => {
             const d = (this.userLat&&this.userLng) ? APP.fmtDist(APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude)) : '';
@@ -206,10 +215,10 @@ const SMAP = {
                 <div style="width:8px;height:8px;border-radius:50%;background:${col};margin-top:6px;flex-shrink:0"></div>
                 <div style="flex:1;min-width:0">
                   <div class="d-flex align-items-center gap-1">
-                    <div style="font-weight:600;font-size:.875rem" class="text-truncate">${s.station_name}</div>
+                    <div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div>
                     ${isBooked?'<i class="bi bi-calendar-check-fill" style="color:#0d6efd;font-size:.68rem;flex-shrink:0" title="Your booking"></i>':''}
                   </div>
-                  <div style="font-size:.75rem;color:var(--muted)">${s.city} · ${s.charging_type} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh</div>
+                  <div style="font-size:.75rem;color:var(--muted)">${APP.esc(s.city)} · ${s.charging_type} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh</div>
                   <div class="d-flex gap-2 mt-1">
                     <span style="font-size:.7rem;color:${+s.available_ports>0?'var(--green)':'var(--red)'};font-weight:600">${s.available_ports}/${s.total_ports} ports</span>
                     ${d?`<span style="font-size:.7rem;color:var(--muted)">${d}</span>`:''}
@@ -259,7 +268,7 @@ const SMAP = {
     filter(q='', status='', type='') {
         q = q.toLowerCase();
         const arr = this.stations.filter(s => {
-            const ms = !q || [s.station_name,s.address,s.city,s.operator||''].some(v=>v.toLowerCase().includes(q));
+            const ms = !q || [s.station_name,s.address,s.city,s.barangay||'',s.operator||''].some(v=>v.toLowerCase().includes(q));
             const mst= !status || s.status===status;
             const mt = !type   || s.charging_type===type;
             return ms && mst && mt;

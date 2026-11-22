@@ -56,8 +56,8 @@ async function load(){
     const perK=b.stations_per_10k==null?'—':(+b.stations_per_10k).toFixed(2);
     const badge=+b.station_count===0?'<span class="pill pill-full">Gap</span>':(+b.stations_per_10k<0.5?'<span class="pill pill-busy">Low</span>':'<span class="pill pill-available">OK</span>');
     return `<tr>
-      <td style="font-size:.875rem">${b.city}</td>
-      <td style="font-size:.875rem;font-weight:600">${b.name}</td>
+      <td style="font-size:.875rem">${APP.esc(b.city)}</td>
+      <td style="font-size:.875rem;font-weight:600">${APP.esc(b.name)}</td>
       <td style="font-size:.875rem">${(+b.population).toLocaleString()}</td>
       <td style="font-size:.875rem">${b.station_count}</td>
       <td style="font-size:.875rem">${b.total_ports}</td>

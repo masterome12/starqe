@@ -57,13 +57,13 @@ async function load(page=1,status=curS){
   const SCLS={pending:'pill-pending',approved:'pill-confirmed',rejected:'pill-cancelled'};
   if(!reports.length){tbody.innerHTML='<tr><td colspan="7"><div class="empty p-4"><i class="bi bi-flag"></i><p>No reports</p></div></td></tr>';return;}
   tbody.innerHTML=reports.map(r=>`<tr>
-    <td><div style="font-weight:600;font-size:.875rem">${r.fullname}</div><div style="font-size:.75rem;color:var(--muted)">${r.email}</div></td>
-    <td><div style="font-weight:600;font-size:.875rem">${r.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${r.city}</div></td>
+    <td><div style="font-weight:600;font-size:.875rem">${APP.esc(r.fullname)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(r.email)}</div></td>
+    <td><div style="font-weight:600;font-size:.875rem">${APP.esc(r.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(r.city)}</div></td>
     <td><span class="pill pill-pending" style="font-size:.7rem">${TLBLS[r.report_type]||r.report_type}</span></td>
-    <td style="font-size:.82rem;max-width:180px"><div class="text-truncate">${r.remarks||'—'}</div></td>
+    <td style="font-size:.82rem;max-width:180px"><div class="text-truncate">${APP.esc(r.remarks)||'—'}</div></td>
     <td><span class="pill ${SCLS[r.status]||''}">${r.status}</span></td>
     <td style="font-size:.8rem;color:var(--muted)">${APP.formatDate(r.created_at)}</td>
-    <td><button class="btn btn-sm ${r.status==='pending'?'btn-green btn':'btn-outline-secondary'}" onclick='openReview(${JSON.stringify(r)})'>
+    <td><button class="btn btn-sm ${r.status==='pending'?'btn-green btn':'btn-outline-secondary'}" onclick='openReview(${JSON.stringify(r).replace(/'/g,"&#39;")})'>
       ${r.status==='pending'?'Review':'View'}</button></td>
   </tr>`).join('');
   document.getElementById('rpager').innerHTML=Array.from({length:pages},(_,i)=>`<a href="#" class="${i+1===page?'cur':''}" onclick="event.preventDefault();load(${i+1})">${i+1}</a>`).join('');
@@ -71,7 +71,7 @@ async function load(page=1,status=curS){
 function openReview(r){
   document.getElementById('rv-id').value=r.report_id;
   document.getElementById('rv-note').value=r.admin_note||'';
-  document.getElementById('rv-details').innerHTML=`<div class="mb-1"><b>Station:</b> ${r.station_name} (${r.city})</div><div class="mb-1"><b>Reporter:</b> ${r.fullname}</div><div class="mb-1"><b>Type:</b> ${TLBLS[r.report_type]||r.report_type}</div><div><b>Remarks:</b> ${r.remarks||'—'}</div>`;
+  document.getElementById('rv-details').innerHTML=`<div class="mb-1"><b>Station:</b> ${APP.esc(r.station_name)} (${APP.esc(r.city)})</div><div class="mb-1"><b>Reporter:</b> ${APP.esc(r.fullname)}</div><div class="mb-1"><b>Type:</b> ${TLBLS[r.report_type]||r.report_type}</div><div><b>Remarks:</b> ${APP.esc(r.remarks)||'—'}</div>`;
   new bootstrap.Modal(document.getElementById('rvModal')).show();
 }
 function confirmReview(status){

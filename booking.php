@@ -186,7 +186,7 @@ function updateCost(){const h=+document.getElementById('bdur').value;document.ge
 const mm=L.map('mini-map',{zoomControl:false,attributionControl:false,dragging:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mm);
 mm.setView([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>],15);
-L.marker([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>]).addTo(mm).bindPopup('<?= addslashes($station['station_name']) ?>').openPopup();
+L.marker([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>]).addTo(mm).bindPopup(<?= json_encode($station['station_name'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>).openPopup();
 
 async function doBook(){
   const btn=document.getElementById('book-btn'),alr=document.getElementById('book-alert');

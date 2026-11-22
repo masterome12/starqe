@@ -121,17 +121,17 @@ async function load(page=1){
   if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';pager.innerHTML='';return;}
   pager.innerHTML=Array.from({length:pages},(_,i)=>i+1).map(i=>`<a href="#" onclick="event.preventDefault();load(${i})" class="${i===page?'cur':''}">${i}</a>`).join('');
   tbody.innerHTML=rows.map(s=>`<tr>
-    <td><div style="font-weight:600;font-size:.875rem">${s.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${s.address}</div></td>
-    <td style="font-size:.875rem">${s.city}</td>
-    <td style="font-size:.875rem">${s.barangay||'—'}</td>
+    <td><div style="font-weight:600;font-size:.875rem">${APP.esc(s.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(s.address)}</div></td>
+    <td style="font-size:.875rem">${APP.esc(s.city)}</td>
+    <td style="font-size:.875rem">${APP.esc(s.barangay)||'—'}</td>
     <td><span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem">${s.charging_type}</span></td>
     <td><span class="pill" style="background:${cols[s.status]}18;color:${cols[s.status]}">${s.status}</span></td>
     <td><span style="font-weight:600;color:${+s.available_ports>0?'var(--green)':'var(--red)'}">${s.available_ports}/${s.total_ports}</span></td>
     <td>₱${(+s.price_per_kwh).toFixed(2)}</td>
-    <td style="font-size:.8rem">${s.operator||'—'}</td>
+    <td style="font-size:.8rem">${APP.esc(s.operator)||'—'}</td>
     <td><div class="d-flex gap-1">
       <button class="btn btn-sm btn-outline-secondary" onclick="edit(${s.station_id})" title="Edit"><i class="bi bi-pencil"></i></button>
-      <button class="btn btn-sm btn-outline-danger" onclick="del(${s.station_id},'${s.station_name.replace(/'/g,"\\'")}')"><i class="bi bi-trash"></i></button>
+      <button class="btn btn-sm btn-outline-danger" onclick="del(${s.station_id},'${APP.escJs(s.station_name)}')"><i class="bi bi-trash"></i></button>
     </div></td>
   </tr>`).join('');
 }
@@ -198,7 +198,7 @@ async function doSave(id){
 }
 
 function del(id,name){
-  APP.confirm('Delete <b>'+name+'</b>? All related bookings will be removed. This cannot be undone.',async()=>{
+  APP.confirm('Delete <b>'+APP.esc(name)+'</b>? All related bookings will be removed. This cannot be undone.',async()=>{
     const r=await APP.del(BASE+'/api/stations.php',{station_id:id});
     if(r.success){APP.toast('Deleted.','success');load();}else APP.toast(r.message,'error');
   },'Delete Station');
@@ -217,7 +217,7 @@ function toggleMap(){
       amapReports=L.layerGroup(); // not added by default — toggled by the "Show pending reports" checkbox
       const r=await APP.get(BASE+'/api/stations.php');
       if(r.success){const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
-        r.data.forEach(s=>{amapCluster.addLayer(L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${s.station_name}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`));});}
+        r.data.forEach(s=>{amapCluster.addLayer(L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${APP.esc(s.station_name)}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`));});}
     },200);
   }
 }
@@ -232,7 +232,7 @@ async function toggleReportsLayer(){
     if(r.success){
       const icon=L.divIcon({className:'',iconSize:[22,22],html:'<div style="width:22px;height:22px;border-radius:50%;background:#ff4444;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)"><i class="bi bi-flag-fill" style="color:#fff;font-size:.65rem"></i></div>'});
       r.data.forEach(rep=>{
-        L.marker([+rep.latitude,+rep.longitude],{icon}).bindPopup(`<b>${rep.station_name}</b><br>${rep.report_type}<br><span style="font-size:.75rem;color:#888">${rep.remarks||''}</span>`).addTo(amapReports);
+        L.marker([+rep.latitude,+rep.longitude],{icon}).bindPopup(`<b>${APP.esc(rep.station_name)}</b><br>${APP.esc(rep.report_type)}<br><span style="font-size:.75rem;color:#888">${APP.esc(rep.remarks)||''}</span>`).addTo(amapReports);
       });
     }
   }

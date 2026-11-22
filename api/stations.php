@@ -66,13 +66,13 @@ if ($method === 'POST') {
     $d = $_POST;
     if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])||empty($d['longitude'])) jsonOut(false,'Required fields missing');
     if (!validLatLng((float)$d['latitude'],(float)$d['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
-    $city = clean($d['city']); $barangay = clean($d['barangay']??'');
+    $city = sanitize($d['city']); $barangay = sanitize($d['barangay']??'');
     $barangayId = resolveBarangayId($city,$barangay);
-    $new = ['station_name'=>clean($d['station_name']),'address'=>clean($d['address']??''),'city'=>$city,'barangay'=>$barangay,
-        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>clean($d['status']??'available'),
-        'charging_type'=>clean($d['charging_type']??'AC'),'power_capacity'=>floatVal($d['power_capacity']??7.4),
+    $new = ['station_name'=>sanitize($d['station_name']),'address'=>sanitize($d['address']??''),'city'=>$city,'barangay'=>$barangay,
+        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>sanitize($d['status']??'available'),
+        'charging_type'=>sanitize($d['charging_type']??'AC'),'power_capacity'=>floatVal($d['power_capacity']??7.4),
         'available_ports'=>intVal($d['available_ports']??2),'total_ports'=>intVal($d['total_ports']??2),
-        'price_per_kwh'=>floatVal($d['price_per_kwh']??12),'operator'=>clean($d['operator']??'')];
+        'price_per_kwh'=>floatVal($d['price_per_kwh']??12),'operator'=>sanitize($d['operator']??'')];
     dbQuery('INSERT INTO stations (station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [$new['station_name'],$new['address'],$new['city'],$new['barangay'],$barangayId,$new['latitude'],$new['longitude'],
          $new['status'],$new['charging_type'],$new['power_capacity'],$new['available_ports'],$new['total_ports'],$new['price_per_kwh'],$new['operator']]);
@@ -90,13 +90,13 @@ if ($method === 'PUT') {
     if (!validLatLng((float)($d['latitude']??0),(float)($d['longitude']??0))) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
     $before = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?',[$id]);
     if (!$before) jsonOut(false,'Station not found',null,404);
-    $city = clean($d['city']); $barangay = clean($d['barangay']??'');
+    $city = sanitize($d['city']); $barangay = sanitize($d['barangay']??'');
     $barangayId = resolveBarangayId($city,$barangay);
-    $after = ['station_name'=>clean($d['station_name']),'address'=>clean($d['address']),'city'=>$city,'barangay'=>$barangay,
-        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>clean($d['status']),
-        'charging_type'=>clean($d['charging_type']),'power_capacity'=>floatVal($d['power_capacity']),
+    $after = ['station_name'=>sanitize($d['station_name']),'address'=>sanitize($d['address']),'city'=>$city,'barangay'=>$barangay,
+        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>sanitize($d['status']),
+        'charging_type'=>sanitize($d['charging_type']),'power_capacity'=>floatVal($d['power_capacity']),
         'available_ports'=>intVal($d['available_ports']),'total_ports'=>intVal($d['total_ports']),
-        'price_per_kwh'=>floatVal($d['price_per_kwh']),'operator'=>clean($d['operator'])];
+        'price_per_kwh'=>floatVal($d['price_per_kwh']),'operator'=>sanitize($d['operator'])];
     dbQuery('UPDATE stations SET station_name=?,address=?,city=?,barangay=?,barangay_id=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
         [$after['station_name'],$after['address'],$after['city'],$after['barangay'],$barangayId,$after['latitude'],$after['longitude'],
          $after['status'],$after['charging_type'],$after['power_capacity'],$after['available_ports'],

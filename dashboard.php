@@ -172,8 +172,8 @@ function loadNearby(){
         <div class="d-flex align-items-center gap-2">
           <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${s.status==='available'?'#00c070':s.status==='busy'?'#ff8c00':'#ff4444'}"></div>
           <div style="flex:1;min-width:0">
-            <div style="font-weight:600;font-size:.875rem" class="text-truncate">${s.station_name}</div>
-            <div style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${s.city}</div>
+            <div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div>
+            <div style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${APP.esc(s.city)}</div>
           </div>
           <a href="<?= BASE_URL ?>/booking.php?station_id=${s.station_id}" class="btn-outline-g btn btn-sm" onclick="event.stopPropagation()">Book</a>
         </div>

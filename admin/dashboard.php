@@ -82,7 +82,7 @@ async function loadStats(){
   document.getElementById('top-list').innerHTML=d.station_usage.map((s,i)=>`
     <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
       <div style="width:22px;height:22px;border-radius:50%;background:${i===0?'#ffd60a':i===1?'#c0c0c0':i===2?'#cd7f32':'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700">${i+1}</div>
-      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:.875rem" class="text-truncate">${s.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${s.bookings} bookings</div></div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${s.bookings} bookings</div></div>
       <div style="font-weight:700;color:var(--green);font-size:.875rem">₱${(+s.revenue).toLocaleString('en-PH',{minimumFractionDigits:0})}</div>
     </div>`).join('');
 }

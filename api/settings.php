@@ -9,7 +9,7 @@ if ($method==='POST') {
     if (!validEmail($_POST['contact_email']??'')) jsonOut(false,'Please enter a valid contact email.');
     $ex = dbOne('SELECT setting_id FROM settings LIMIT 1');
     $d  = [
-        'site_name'            => clean($_POST['site_name']??'STARQE'),
+        'site_name'            => sanitize($_POST['site_name']??'STARQE'),
         'contact_email'        => cleanEmail($_POST['contact_email']??''),
         'default_price'        => floatVal($_POST['default_price']??12),
         'maintenance_mode'     => intVal($_POST['maintenance_mode']??0),

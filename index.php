@@ -132,8 +132,8 @@ fetch(BASE+'/api/stations.php').then(r=>r.json()).then(res=>{
               <span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem"><i class="bi bi-lightning me-1"></i>${s.charging_type}</span>
               <span class="pill pill-available">Available</span>
             </div>
-            <div style="font-weight:700;font-size:.95rem" class="text-truncate mb-1">${s.station_name}</div>
-            <div style="font-size:.78rem;color:var(--muted)" class="text-truncate mb-2"><i class="bi bi-geo-alt me-1"></i>${s.address}, ${s.city}</div>
+            <div style="font-weight:700;font-size:.95rem" class="text-truncate mb-1">${APP.esc(s.station_name)}</div>
+            <div style="font-size:.78rem;color:var(--muted)" class="text-truncate mb-2"><i class="bi bi-geo-alt me-1"></i>${APP.esc(s.address)}, ${APP.esc(s.city)}</div>
             <div class="d-flex justify-content-between align-items-center mb-3">
               <span style="font-size:.8rem;color:var(--muted)"><i class="bi bi-plug me-1"></i>${s.available_ports}/${s.total_ports} free</span>
               <span style="font-size:.85rem;font-weight:700;color:var(--green)">₱${(+s.price_per_kwh).toFixed(2)}/kWh</span>

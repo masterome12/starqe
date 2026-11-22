@@ -35,7 +35,7 @@ if ($method === 'POST') {
     // Profile update
     if ($action === 'update_profile') {
         $data=[]; $params=[];
-        if (!empty($_POST['fullname'])) { $data[]='fullname=?'; $params[]=clean($_POST['fullname']); }
+        if (!empty($_POST['fullname'])) { $data[]='fullname=?'; $params[]=sanitize($_POST['fullname']); }
         if (!empty($_POST['email'])) {
             if (!validEmail($_POST['email'])) jsonOut(false,'Invalid email.');
             $data[]='email=?'; $params[]=cleanEmail($_POST['email']);
@@ -43,7 +43,7 @@ if ($method === 'POST') {
         if (!empty($data)) {
             $params[]=currentUserId();
             dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params);
-            if (!empty($_POST['fullname'])) $_SESSION['fullname']=clean($_POST['fullname']);
+            if (!empty($_POST['fullname'])) $_SESSION['fullname']=sanitize($_POST['fullname']);
         }
         logHistory(currentUserId(),'PROFILE_UPDATED','Profile updated');
         jsonOut(true,'Profile updated successfully.');
@@ -97,7 +97,7 @@ if ($method === 'PUT') {
     $data=[]; $params=[];
     if (isset($d['status'])&&in_array($d['status'],['enabled','disabled'])) { $data[]='status=?'; $params[]=$d['status']; }
     if (isset($d['role'])  &&in_array($d['role'],  ['admin','user']))       { $data[]='role=?';   $params[]=$d['role']; }
-    if (!empty($d['fullname'])) { $data[]='fullname=?'; $params[]=clean($d['fullname']); }
+    if (!empty($d['fullname'])) { $data[]='fullname=?'; $params[]=sanitize($d['fullname']); }
     if (!empty($data)) { $params[]=$id; dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params); }
     logHistory(currentUserId(),'USER_UPDATED',"User #$id updated by admin");
     jsonOut(true,'User updated.');

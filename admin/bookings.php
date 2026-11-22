@@ -51,8 +51,8 @@ async function load(page=1){
   if(!bookings.length){tbody.innerHTML='<tr><td colspan="8"><div class="empty p-4"><i class="bi bi-calendar-x"></i><p>No bookings found</p></div></td></tr>';return;}
   tbody.innerHTML=bookings.map(b=>`<tr>
     <td><span style="font-family:var(--font-h);font-size:.82rem;font-weight:700;color:var(--green)">${b.reference_no}</span></td>
-    <td><div style="font-weight:600;font-size:.875rem">${b.fullname}</div><div style="font-size:.75rem;color:var(--muted)">${b.email}</div></td>
-    <td><div style="font-weight:600;font-size:.875rem">${b.station_name}</div><div style="font-size:.75rem;color:var(--muted)">${b.city}</div></td>
+    <td><div style="font-weight:600;font-size:.875rem">${APP.esc(b.fullname)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(b.email)}</div></td>
+    <td><div style="font-weight:600;font-size:.875rem">${APP.esc(b.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(b.city)}</div></td>
     <td style="font-size:.82rem">${APP.formatDate(b.booking_date)}<br><span style="color:var(--muted)">${b.booking_time}</span></td>
     <td style="font-size:.875rem">${b.duration_hours}h</td>
     <td style="font-weight:700;color:var(--green)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
@@ -74,7 +74,7 @@ async function viewB(id){
     <div class="row g-3">
       <div class="col-sm-6"><div class="lbl">Reference</div><div style="font-family:var(--font-h);font-size:1.1rem;font-weight:800;color:var(--green)">${b.reference_no}</div></div>
       <div class="col-sm-6"><div class="lbl">Status</div><span class="pill ${SCLS[b.status]||''}">${b.status}</span></div>
-      <div class="col-sm-6"><div class="lbl">Station</div><div style="font-weight:600">${b.station_name}</div><div style="font-size:.8rem;color:var(--muted)">${b.city}</div></div>
+      <div class="col-sm-6"><div class="lbl">Station</div><div style="font-weight:600">${APP.esc(b.station_name)}</div><div style="font-size:.8rem;color:var(--muted)">${APP.esc(b.city)}</div></div>
       <div class="col-sm-6"><div class="lbl">Charging</div><div>${b.charging_type} · ${b.power_capacity}kW</div></div>
       <div class="col-sm-4"><div class="lbl">Date</div>${APP.formatDate(b.booking_date)}</div>
       <div class="col-sm-4"><div class="lbl">Time</div>${b.booking_time}</div>

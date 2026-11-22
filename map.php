@@ -22,7 +22,7 @@ include 'includes/header.php';
     <div class="map-box">
       <div class="d-flex align-items-center gap-2 mb-2">
         <i class="bi bi-search" style="color:var(--muted)"></i>
-        <input type="text" id="map-q" placeholder="Search station, city, address..." style="border:none;outline:none;flex:1;font-size:.875rem;background:transparent" oninput="applyFilter()">
+        <input type="text" id="map-q" placeholder="Search station, city, barangay, address..." style="border:none;outline:none;flex:1;font-size:.875rem;background:transparent" oninput="applyFilter()">
         <button onclick="document.getElementById('map-q').value='';applyFilter()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0"><i class="bi bi-x-circle"></i></button>
       </div>
       <div class="d-flex gap-2 mb-2 flex-wrap">
@@ -127,6 +127,63 @@ include 'includes/header.php';
   </div>
   <?php endif; ?>
 </div>
+
+<?php if (isUser()): ?>
+<!-- Report Station Modal (any logged-in user) -->
+<div class="modal fade" id="mapReportModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-flag me-2 text-danger"></i>Report Station</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div id="mr-alert" class="alert alert-danger d-none"></div>
+      <div class="mb-2" style="font-weight:600" id="mr-station-name"></div>
+      <div class="mb-3"><label class="lbl">Report Type</label>
+        <select class="inp" id="mr-type">
+          <option value="full">Station Full / No Ports</option>
+          <option value="offline">Station Offline</option>
+          <option value="damaged">Equipment Damaged</option>
+          <option value="wrong_info">Wrong Information</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="lbl">Remarks</label>
+        <textarea class="inp" id="mr-remarks" rows="3" placeholder="Describe the issue…" style="resize:none"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-danger" id="mr-submit-btn" onclick="MapReport.submit()"><i class="bi bi-flag me-1"></i>Submit Report</button>
+    </div>
+  </div></div>
+</div>
+<script>
+const MapReport = {
+    stationId: null,
+    open(id, name) {
+        this.stationId = id;
+        document.getElementById('mr-station-name').textContent = name;
+        document.getElementById('mr-type').value = 'full';
+        document.getElementById('mr-remarks').value = '';
+        document.getElementById('mr-alert').classList.add('d-none');
+        new bootstrap.Modal(document.getElementById('mapReportModal')).show();
+    },
+    async submit() {
+        const alr = document.getElementById('mr-alert');
+        alr.classList.add('d-none');
+        await APP.withLock(document.getElementById('mr-submit-btn'), async () => {
+            const r = await APP.post(APP.baseUrl + '/api/reports.php', {
+                station_id: this.stationId,
+                report_type: document.getElementById('mr-type').value,
+                remarks: document.getElementById('mr-remarks').value
+            });
+            if (!r.success) { alr.textContent = r.message; alr.classList.remove('d-none'); return; }
+            bootstrap.Modal.getInstance(document.getElementById('mapReportModal')).hide();
+            APP.toast(r.message, 'success');
+        }, 'Submitting…');
+    }
+};
+</script>
+<?php endif; ?>
 
 <?php if (isAdmin()): ?>
 <!-- Add Station Modal (admin only) -->

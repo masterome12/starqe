@@ -131,8 +131,20 @@ function requireCsrf(?array $putData = null): void {
 }
 
 // ── Sanitize ────────────────────────────────────────────────
+// `clean()` HTML-escapes for *output* — use it right where a value is
+// printed into an .php template. Never use it on a value before storing
+// it: the DB would then hold "Caf&eacute;" instead of "Café", which a
+// JSON API response (read by JS, never HTML-decoded) shows to users
+// as literal entities, and a second clean() at PHP output time would
+// double-escape it again into "Caf&amp;eacute;". Use sanitize() for
+// values going into the database instead — it only trims/strips control
+// characters, leaving escaping to whichever boundary actually renders
+// the value as HTML.
 function clean(?string $v): string {
     return htmlspecialchars(trim((string)$v), ENT_QUOTES|ENT_HTML5, 'UTF-8');
+}
+function sanitize(?string $v): string {
+    return trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string)$v));
 }
 //function intal($v): int   { return (int)filter_var($v, FILTER_SANITIZE_NUMBER_INT); }
 //function floatVal($v): float { return (float)filter_var($v, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION); }

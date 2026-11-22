@@ -48,7 +48,7 @@ if ($method === 'POST') {
     $date = clean($_POST['booking_date']??'');
     $time = clean($_POST['booking_time']??'');
     $dur  = intVal($_POST['duration_hours']??1);
-    $notes= clean($_POST['notes']??'');
+    $notes= sanitize($_POST['notes']??'');
     if (!$sid||!$date||!$time) jsonOut(false,'Station, date, and time are required.');
     if (strtotime($date)<strtotime('today')) jsonOut(false,'Cannot book in the past.');
     $s = dbOne('SELECT * FROM stations WHERE station_id=?',[$sid]);

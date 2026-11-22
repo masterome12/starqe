@@ -27,7 +27,7 @@ if ($method==='GET') {
 if ($method==='POST') {
     if (!isUser()) jsonOut(false,'Guests cannot report.');
     requireCsrf();
-    $sid=intVal($_POST['station_id']??0); $type=clean($_POST['report_type']??''); $rem=clean($_POST['remarks']??'');
+    $sid=intVal($_POST['station_id']??0); $type=clean($_POST['report_type']??''); $rem=sanitize($_POST['remarks']??'');
     if (!$sid||!$type) jsonOut(false,'station_id and report_type required.');
     if (!in_array($type,['full','offline','damaged','wrong_info','other'])) jsonOut(false,'Invalid type.');
     dbQuery('INSERT INTO reports (user_id,station_id,report_type,remarks) VALUES (?,?,?,?)',[currentUserId(),$sid,$type,$rem]);
@@ -38,7 +38,7 @@ if ($method==='PUT') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     parse_str(file_get_contents('php://input'),$d);
     requireCsrf($d);
-    $id=intVal($d['report_id']??0); $status=clean($d['status']??''); $note=clean($d['admin_note']??'');
+    $id=intVal($d['report_id']??0); $status=clean($d['status']??''); $note=sanitize($d['admin_note']??'');
     if (!$id||!in_array($status,['approved','rejected','pending'])) jsonOut(false,'Invalid request.');
     dbQuery('UPDATE reports SET status=?,admin_note=? WHERE report_id=?',[$status,$note,$id]);
     logHistory(currentUserId(),'REPORT_UPDATED',"Report #$id → $status");

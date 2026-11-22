@@ -2,6 +2,26 @@
 const APP = {
     baseUrl: document.querySelector('meta[name=base-url]')?.content || '',
 
+    // The API returns raw (unescaped) text — station names, operator,
+    // user names, remarks, etc. — since the DB no longer pre-escapes it
+    // (see config.php's sanitize() vs clean()). Anywhere that text gets
+    // interpolated into an innerHTML template literal, run it through
+    // esc() first or a name like O'Brien's or a <script> tag in a
+    // station name would either look wrong or actually execute.
+    esc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    },
+    // For a value embedded in a single-quoted JS string literal that sits
+    // inside a double-quoted onclick="..." attribute, e.g.
+    // `onclick="del(${id},'${APP.escJs(name)}')"`. Two layers are needed:
+    // backslash/quote-escape so the JS string literal doesn't terminate
+    // early, then &/" escape so the surrounding HTML attribute doesn't
+    // either (the browser decodes the latter before handing source to
+    // the JS parser, so order here matters).
+    escJs(v) {
+        return String(v ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    },
+
     /* ── Toast ───────────────────────────────────────────── */
     toast(msg, type='success', ms=4000) {
         let c = document.getElementById('toast-box');
