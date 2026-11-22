@@ -17,7 +17,28 @@ if (!empty($_GET['coverage'])) {
         LEFT JOIN stations s ON s.barangay_id = b.barangay_id
         GROUP BY b.barangay_id
         ORDER BY station_count ASC, b.population DESC");
-    jsonOut(true,'ok',$rows);
+
+    // Scope counters, so the page can state plainly how much of the
+    // network this analysis actually covers. Without this the planner
+    // sees "5 stations mapped" against a 41-station network and can't
+    // tell whether the rest are gaps, errors, or simply out of scope.
+    $totalStations = (int)(dbOne('SELECT COUNT(*) c FROM stations')['c'] ?? 0);
+    $inScope       = (int)(dbOne('SELECT COUNT(*) c FROM stations WHERE barangay_id IS NOT NULL')['c'] ?? 0);
+    $unassigned    = dbAll("SELECT city, COUNT(*) cnt FROM stations s
+        WHERE s.barangay_id IS NULL
+          AND EXISTS (SELECT 1 FROM barangays b WHERE LOWER(TRIM(b.city))=LOWER(TRIM(s.city)))
+        GROUP BY city");
+
+    jsonOut(true,'ok',[
+        'rows'  => $rows,
+        'scope' => [
+            'total_stations'    => $totalStations,
+            'in_scope'          => $inScope,
+            'outside_scope'     => $totalStations - $inScope,
+            'unassigned_in_city'=> $unassigned,
+            'cities'            => array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'),'city'),
+        ],
+    ]);
 }
 
 $period = clean($_GET['period']??'month');

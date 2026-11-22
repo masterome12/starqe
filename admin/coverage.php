@@ -19,6 +19,12 @@ include '../includes/admin_sidebar.php';
     </div>
   </div>
 
+  <div class="card-s mb-3" style="background:var(--bg-soft)">
+    <div class="card-bd" style="padding:.8rem 1rem;font-size:.82rem;color:var(--muted)">
+      <i class="bi bi-info-circle me-1"></i><span id="cov-scope">Loading scope…</span>
+    </div>
+  </div>
+
   <div class="row g-3 mb-4" id="cov-metrics"></div>
 
   <div class="card-s mb-4">
@@ -40,7 +46,19 @@ const BASE='<?= BASE_URL ?>'; let covChart=null;
 async function load(){
   const r=await APP.get(BASE+'/api/analytics.php',{coverage:1});
   if(!r.success)return;
-  const rows=r.data;
+  const rows=r.data.rows, scope=r.data.scope;
+
+  // State the analysis boundary up front — otherwise "5 stations mapped"
+  // against a 41-station network looks like missing data rather than
+  // stations that simply sit outside the tracked cities.
+  const note=document.getElementById('cov-scope');
+  if(note){
+    const cities=scope.cities.join(' & ');
+    const pending=scope.unassigned_in_city.reduce((a,b)=>a+(+b.cnt||0),0);
+    note.innerHTML=`Covers <b>${cities}</b> only — <b>${scope.in_scope}</b> of ${scope.total_stations} stations fall inside these cities`
+      +`; ${scope.outside_scope} are elsewhere and excluded from this analysis.`
+      +(pending?` <span style="color:var(--orange)">${pending} station(s) in-city are not yet matched to a barangay.</span>`:'');
+  }
   const gaps=rows.filter(b=>+b.station_count===0).length;
   const totalPop=rows.reduce((a,b)=>a+(+b.population||0),0);
   const totalStations=rows.reduce((a,b)=>a+(+b.station_count||0),0);

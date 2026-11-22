@@ -173,7 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
     sidebar.querySelectorAll('.sidebar-link').forEach(a => a.addEventListener('click', closeMobile));
 });
 
-/* ── Global style injection for popup btn ──────────────────── */
-const _s = document.createElement('style');
-_s.textContent = '.btn-green{background:var(--green);color:#fff;border:none;padding:.38rem .85rem;border-radius:6px;font-weight:600;font-size:.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;transition:background .2s}.btn-green:hover{background:var(--green-dark);color:#fff}.type-ac{background:rgba(0,192,112,.12);color:#00964f}.type-dc{background:rgba(13,110,253,.12);color:#0d6efd}.type-acdc{background:rgba(255,140,0,.12);color:#e65100}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
-document.head.appendChild(_s);
+/* These rules used to be injected into <head> at runtime from here.
+   Because the injected <style> landed after style.css in the cascade,
+   its copy of .btn-green silently overrode the stylesheet's — so button
+   restyles appeared to have no effect. They now live in style.css
+   (see "CHARGING TYPE BADGES"), with no duplicate definition. */
