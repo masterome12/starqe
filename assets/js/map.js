@@ -3,7 +3,7 @@
 const SMAP = {
     map:null, cluster:null, bookingLayer:null, markers:{}, route:null,
     userLat:null, userLng:null, stations:[], activeBookings:[],
-    colors:{available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'},
+    colors:{available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
 
     init(el='starqe-map') {
         this.map = L.map(el,{center:[12.88,121.77],zoom:7,zoomControl:false});
@@ -22,7 +22,7 @@ const SMAP = {
                 iconCreateFunction: cl => {
                     const hasFav = cl.getAllChildMarkers().some(m=>m.sData?.is_favorite);
                     return L.divIcon({
-                        html:`<div style="position:relative;background:var(--green);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px rgba(0,192,112,.4)">${cl.getChildCount()}
+                        html:`<div style="position:relative;background:var(--green);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px rgba(49,162,76,.4)">${cl.getChildCount()}
                           ${hasFav?'<div style="position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#e91e63;border:2px solid #fff"></div>':''}
                         </div>`,
                         className:'', iconSize:[34,34]
@@ -89,7 +89,7 @@ const SMAP = {
     },
 
     _stationIcon(s) {
-        const col = this.colors[s.status]||'#9e9e9e';
+        const col = this.colors[s.status]||'#8a8d91';
         return L.divIcon({
             className:'', iconSize:[30,38], iconAnchor:[15,38], popupAnchor:[0,-38],
             html:`<div style="position:relative;width:30px;height:38px">
@@ -166,7 +166,7 @@ const SMAP = {
 
     popup(s) {
         const d = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude) : null;
-        const col = this.colors[s.status]||'#9e9e9e';
+        const col = this.colors[s.status]||'#8a8d91';
         return `<div>
           <div style="background:${col};padding:.55rem 1rem;display:flex;align-items:center;justify-content:space-between">
             <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">${APP.esc(s.operator)||'EV Station'}</span>
@@ -208,7 +208,7 @@ const SMAP = {
         const bookedIds = new Set(this.activeBookings.map(b=>String(b.station_id)));
         list.innerHTML = arr.map(s => {
             const d = (this.userLat&&this.userLng) ? APP.fmtDist(APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude)) : '';
-            const col = this.colors[s.status]||'#9e9e9e';
+            const col = this.colors[s.status]||'#8a8d91';
             const isBooked = bookedIds.has(String(s.station_id));
             return `<div class="s-item" id="li-${s.station_id}">
               <div class="d-flex align-items-start gap-2" onclick="SMAP.focus(${s.station_id})" style="cursor:pointer;flex:1;min-width:0">
@@ -417,7 +417,7 @@ const SROUTE = {
     _highlightLayers() {
         this.routeLayers.forEach((layer,i) => {
             const sel = i===this.selectedIdx;
-            layer.setStyle({color:sel?'#00c070':'#9fb3a8', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
+            layer.setStyle({color:sel?'#31a24c':'#9fb3a8', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
             if (sel) layer.bringToFront();
         });
     },

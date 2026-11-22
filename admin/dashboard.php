@@ -21,21 +21,21 @@ include '../includes/admin_sidebar.php';
   <div class="row g-3 mb-4" id="metrics"></div>
   <div class="row g-4 mb-4">
     <div class="col-lg-8"><div class="card-s h-100">
-      <div class="card-hd"><i class="bi bi-bar-chart-line" style="color:var(--green)"></i><span>Revenue Trend</span></div>
+      <div class="card-hd"><i class="bi bi-bar-chart-line" style="color:var(--blue)"></i><span>Revenue Trend</span></div>
       <div class="card-bd"><div class="chart-wrap"><canvas id="revChart"></canvas></div></div>
     </div></div>
     <div class="col-lg-4"><div class="card-s h-100">
-      <div class="card-hd"><i class="bi bi-pie-chart" style="color:var(--green)"></i><span>Station Status</span></div>
+      <div class="card-hd"><i class="bi bi-pie-chart" style="color:var(--blue)"></i><span>Station Status</span></div>
       <div class="card-bd"><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
     </div></div>
   </div>
   <div class="row g-4 mb-4">
     <div class="col-lg-6"><div class="card-s h-100">
-      <div class="card-hd"><i class="bi bi-clock" style="color:var(--green)"></i><span>Peak Hours</span></div>
+      <div class="card-hd"><i class="bi bi-clock" style="color:var(--blue)"></i><span>Peak Hours</span></div>
       <div class="card-bd"><div class="chart-wrap"><canvas id="peakChart"></canvas></div></div>
     </div></div>
     <div class="col-lg-6"><div class="card-s h-100">
-      <div class="card-hd"><i class="bi bi-trophy" style="color:var(--green)"></i><span>Top Stations</span></div>
+      <div class="card-hd"><i class="bi bi-trophy" style="color:var(--blue)"></i><span>Top Stations</span></div>
       <div id="top-list" class="card-bd p-0"></div>
     </div></div>
   </div>
@@ -69,15 +69,15 @@ async function loadStats(){
   ].map(([c,i,v,l,s])=>`<div class="col-6 col-lg-3"><div class="metric-card"><div class="m-icon ${c}"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
 
   if(RC)RC.destroy();
-  RC=new Chart(document.getElementById('revChart'),{type:'line',data:{labels:d.revenue_chart.map(x=>x.period),datasets:[{label:'Revenue (₱)',data:d.revenue_chart.map(x=>+x.revenue),borderColor:'#00c070',backgroundColor:'rgba(0,192,112,.1)',tension:.4,fill:true,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{grid:{color:'#f0f0f0'},ticks:{callback:v=>'₱'+v.toLocaleString()}}}}});
+  RC=new Chart(document.getElementById('revChart'),{type:'line',data:{labels:d.revenue_chart.map(x=>x.period),datasets:[{label:'Revenue (₱)',data:d.revenue_chart.map(x=>+x.revenue),borderColor:'#1877f2',backgroundColor:'rgba(24,119,242,.1)',tension:.4,fill:true,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{grid:{color:'#f0f0f0'},ticks:{callback:v=>'₱'+v.toLocaleString()}}}}});
 
-  const scols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+  const scols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
   if(SC)SC.destroy();
   SC=new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{labels:d.station_status.map(s=>s.status),datasets:[{data:d.station_status.map(s=>+s.cnt),backgroundColor:d.station_status.map(s=>scols[s.status]||'#ccc'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},cutout:'65%'}});
 
   const ph=Array(24).fill(0);d.peak_hours.forEach(x=>{ph[+x.hour]=+x.count;});
   if(PC)PC.destroy();
-  PC=new Chart(document.getElementById('peakChart'),{type:'bar',data:{labels:Array.from({length:24},(_,i)=>i+':00'),datasets:[{data:ph,backgroundColor:'rgba(0,192,112,.7)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:12}},y:{grid:{color:'#f0f0f0'}}}}});
+  PC=new Chart(document.getElementById('peakChart'),{type:'bar',data:{labels:Array.from({length:24},(_,i)=>i+':00'),datasets:[{data:ph,backgroundColor:'rgba(24,119,242,.7)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:12}},y:{grid:{color:'#f0f0f0'}}}}});
 
   document.getElementById('top-list').innerHTML=d.station_usage.map((s,i)=>`
     <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">

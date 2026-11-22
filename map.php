@@ -75,7 +75,7 @@ include 'includes/header.php';
   <div class="route-panel" id="route-panel">
     <div class="map-box">
       <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="d-flex align-items-center gap-2"><i class="bi bi-signpost-2-fill" style="color:var(--green)"></i><span style="font-weight:700;font-size:.9rem">Directions</span></div>
+        <div class="d-flex align-items-center gap-2"><i class="bi bi-signpost-2-fill" style="color:var(--blue)"></i><span style="font-weight:700;font-size:.9rem">Directions</span></div>
         <button onclick="SROUTE.close()" class="route-close-btn" title="Close directions"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="route-endpoint">
@@ -103,18 +103,18 @@ include 'includes/header.php';
   <!-- LEGEND -->
   <div class="map-legend">
     <div class="legend-title">Status</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#00c070"></div>Available</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#ff8c00"></div>Busy</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#ff4444"></div>Full</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#9e9e9e"></div>Maintenance</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#31a24c"></div>Available</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f7b928"></div>Busy</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e41e3f"></div>Full</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8a8d91"></div>Maintenance</div>
     <div class="legend-title mt-2">Type</div>
-    <div class="legend-item"><span style="font-size:.68rem;font-weight:700;background:rgba(0,192,112,.12);color:#00964f;padding:.1rem .4rem;border-radius:4px">AC</span> Alternating</div>
+    <div class="legend-item"><span style="font-size:.68rem;font-weight:700;background:rgba(49,162,76,.12);color:#2b8c42;padding:.1rem .4rem;border-radius:4px">AC</span> Alternating</div>
     <div class="legend-item"><span style="font-size:.68rem;font-weight:700;background:rgba(13,110,253,.12);color:#0d6efd;padding:.1rem .4rem;border-radius:4px">DC</span> Direct</div>
   </div>
 
   <!-- Mobile panel toggle -->
   <button id="show-map-panel-btn" onclick="document.getElementById('map-panel').classList.toggle('open')"
-    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--green);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(0,192,112,.4);cursor:pointer">
+    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--green);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(49,162,76,.4);cursor:pointer">
     <i class="bi bi-list-ul"></i>
   </button>
 
@@ -190,7 +190,7 @@ const MapReport = {
 <div class="modal fade" id="addStationModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:var(--green)"></i>Add EV Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:var(--blue)"></i>Add EV Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <div id="as-alert" class="alert alert-danger d-none"></div>
         <div class="row g-3">
@@ -209,7 +209,7 @@ const MapReport = {
           <div class="col-md-6"><label class="lbl">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
           <div class="col-md-6"><label class="lbl">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
         </div>
-        <div class="mt-3 p-2 rounded" style="background:var(--green-lite);border:1px solid rgba(0,192,112,.2);font-size:.78rem;color:var(--muted)">
+        <div class="mt-3 p-2 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2);font-size:.78rem;color:var(--muted)">
           <i class="bi bi-info-circle me-1"></i>Coordinates come from where you clicked on the map. Close this and click <b>Add Station</b> again to re-pick a spot.
         </div>
       </div>

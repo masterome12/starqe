@@ -32,7 +32,7 @@ include '../includes/admin_sidebar.php';
   </div></div>
   <!-- Admin map (toggle) -->
   <div id="map-wrap" style="display:none" class="mb-4">
-    <div class="card-s"><div class="card-hd"><i class="bi bi-map" style="color:var(--green)"></i><span>Admin Map — click marker to edit</span>
+    <div class="card-s"><div class="card-hd"><i class="bi bi-map" style="color:var(--blue)"></i><span>Admin Map — click marker to edit</span>
       <label class="ms-auto d-flex align-items-center gap-1" style="font-size:.78rem;font-weight:500;cursor:pointer">
         <input type="checkbox" id="amap-reports" onchange="toggleReportsLayer()"> Show pending reports
       </label>
@@ -78,7 +78,7 @@ include '../includes/admin_sidebar.php';
           <div class="col-md-3"><label class="lbl">Available Ports</label><input type="number" class="inp" id="s-avail" value="2" min="0"></div>
           <div class="col-md-3"><label class="lbl">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
         </div>
-        <div class="mt-3 p-3 rounded" style="background:var(--green-lite);border:1px solid rgba(0,192,112,.2)">
+        <div class="mt-3 p-3 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2)">
           <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem"><i class="bi bi-info-circle me-1"></i>Click map to auto-fill coordinates</div>
           <div id="modal-map" style="height:170px;border-radius:8px;overflow:hidden"></div>
         </div>
@@ -115,7 +115,7 @@ async function load(page=1){
   if(!r.success)return;
   const rows=r.data.rows, total=r.data.total, pages=r.data.pages;
   document.getElementById('sc').textContent=total+' station(s)';
-  const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+  const cols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
   const tbody=document.getElementById('stbl');
   const pager=document.getElementById('st-pager');
   if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty p-4"><i class="bi bi-ev-station"></i><p>No stations found</p></div></td></tr>';pager.innerHTML='';return;}
@@ -216,7 +216,7 @@ function toggleMap(){
       amap.addLayer(amapCluster);
       amapReports=L.layerGroup(); // not added by default — toggled by the "Show pending reports" checkbox
       const r=await APP.get(BASE+'/api/stations.php');
-      if(r.success){const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+      if(r.success){const cols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
         r.data.forEach(s=>{amapCluster.addLayer(L.circleMarker([+s.latitude,+s.longitude],{radius:9,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9}).bindPopup(`<b>${APP.esc(s.station_name)}</b><br><button onclick="edit(${s.station_id})" class="btn btn-sm btn-green mt-2" style="font-size:.75rem">Edit</button>`));});}
     },200);
   }
@@ -230,7 +230,7 @@ async function toggleReportsLayer(){
   if(amapReports.getLayers().length===0){
     const r=await APP.get(BASE+'/api/reports.php',{map:1});
     if(r.success){
-      const icon=L.divIcon({className:'',iconSize:[22,22],html:'<div style="width:22px;height:22px;border-radius:50%;background:#ff4444;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)"><i class="bi bi-flag-fill" style="color:#fff;font-size:.65rem"></i></div>'});
+      const icon=L.divIcon({className:'',iconSize:[22,22],html:'<div style="width:22px;height:22px;border-radius:50%;background:#e41e3f;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)"><i class="bi bi-flag-fill" style="color:#fff;font-size:.65rem"></i></div>'});
       r.data.forEach(rep=>{
         L.marker([+rep.latitude,+rep.longitude],{icon}).bindPopup(`<b>${APP.esc(rep.station_name)}</b><br>${APP.esc(rep.report_type)}<br><span style="font-size:.75rem;color:#888">${APP.esc(rep.remarks)||''}</span>`).addTo(amapReports);
       });

@@ -48,7 +48,7 @@ include 'includes/user_sidebar.php';
     <div class="col-lg-7">
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-calendar-check text-success"></i><span>Recent Bookings</span>
-          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--green)">View All</a>
+          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">View All</a>
         </div>
         <?php if(empty($myBookings)): ?>
         <div class="empty"><i class="bi bi-calendar-x"></i><h5>No bookings yet</h5>
@@ -92,7 +92,7 @@ include 'includes/user_sidebar.php';
       <!-- Favorites -->
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-heart-fill" style="color:#e91e63"></i><span>Favorites</span>
-          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--green)">View All</a>
+          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">View All</a>
         </div>
         <?php if(empty($myFavs)): ?>
         <div class="empty" style="padding:1.5rem"><i class="bi bi-heart" style="font-size:1.5rem"></i><p style="font-size:.8rem">No favorites yet</p></div>
@@ -100,7 +100,7 @@ include 'includes/user_sidebar.php';
         <?php foreach($myFavs as $fav): ?>
         <div class="s-item" onclick="window.location='<?= BASE_URL ?>/map.php?sid=<?= $fav['station_id'] ?>'">
           <div class="d-flex align-items-center gap-2">
-            <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:<?= $fav['status']==='available'?'#00c070':($fav['status']==='busy'?'#ff8c00':'#ff4444') ?>"></div>
+            <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:<?= $fav['status']==='available'?'#31a24c':($fav['status']==='busy'?'#f7b928':'#e41e3f') ?>"></div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:600;font-size:.875rem" class="text-truncate"><?= clean($fav['station_name']) ?></div>
               <div style="font-size:.75rem;color:var(--muted)"><?= clean($fav['city']) ?> · <?= $fav['charging_type'] ?></div>
@@ -114,7 +114,7 @@ include 'includes/user_sidebar.php';
       <!-- Nearby Stations -->
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-geo-alt-fill" style="color:var(--orange)"></i><span>Nearby Stations</span>
-          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--green)">Open Map</a>
+          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">Open Map</a>
         </div>
         <div id="nearby-body">
           <div class="empty" style="padding:1.5rem"><i class="bi bi-crosshair" style="font-size:1.5rem"></i>
@@ -125,7 +125,7 @@ include 'includes/user_sidebar.php';
       </div>
       <!-- Activity -->
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-clock-history" style="color:var(--green)"></i><span>Recent Activity</span></div>
+        <div class="card-hd"><i class="bi bi-clock-history" style="color:var(--blue)"></i><span>Recent Activity</span></div>
         <?php if(empty($actHistory)): ?>
         <div class="empty" style="padding:1.5rem"><i class="bi bi-clock" style="font-size:1.5rem"></i><p style="font-size:.8rem">No activity yet</p></div>
         <?php else: ?>
@@ -170,7 +170,7 @@ function loadNearby(){
     body.innerHTML = r.data.slice(0,5).map(s=>`
       <div class="s-item" onclick="window.location='<?= BASE_URL ?>/map.php?sid=${s.station_id}'">
         <div class="d-flex align-items-center gap-2">
-          <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${s.status==='available'?'#00c070':s.status==='busy'?'#ff8c00':'#ff4444'}"></div>
+          <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${s.status==='available'?'#31a24c':s.status==='busy'?'#f7b928':'#e41e3f'}"></div>
           <div style="flex:1;min-width:0">
             <div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div>
             <div style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${APP.esc(s.city)}</div>

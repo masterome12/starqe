@@ -13,7 +13,7 @@ include '../includes/admin_sidebar.php';
 
   <!-- General -->
   <div class="card-s mb-4">
-    <div class="card-hd"><i class="bi bi-gear" style="color:var(--green)"></i><span>General Settings</span></div>
+    <div class="card-hd"><i class="bi bi-gear" style="color:var(--blue)"></i><span>General Settings</span></div>
     <div class="card-bd">
       <div class="row g-3">
         <div class="col-md-6"><label class="lbl">Site Name</label><input type="text" class="inp" id="sn" value="<?= clean($settings['site_name']) ?>"></div>
@@ -29,7 +29,7 @@ include '../includes/admin_sidebar.php';
   <div class="card-s mb-4">
     <div class="card-hd"><i class="bi bi-tools" style="color:var(--orange)"></i><span>Maintenance Mode</span></div>
     <div class="card-bd">
-      <div class="d-flex align-items-center justify-content-between p-3 rounded" id="maint-banner" style="background:<?= $settings['maintenance_mode']?'#fff3e0':'var(--green-lite)' ?>;border:1px solid <?= $settings['maintenance_mode']?'rgba(255,140,0,.3)':'rgba(0,192,112,.2)' ?>">
+      <div class="d-flex align-items-center justify-content-between p-3 rounded" id="maint-banner" style="background:<?= $settings['maintenance_mode']?'#fff3e0':'var(--green-lite)' ?>;border:1px solid <?= $settings['maintenance_mode']?'rgba(247,185,40,.3)':'rgba(49,162,76,.2)' ?>">
         <div>
           <div id="maint-title" style="font-weight:600"><?= $settings['maintenance_mode']?'⚠️ Maintenance Mode is ON':'✅ Site is Live' ?></div>
           <div style="font-size:.82rem;color:var(--muted);margin-top:.2rem" id="maint-desc"><?= $settings['maintenance_mode']?'Only admins can access.':'All users can access normally.' ?></div>
@@ -43,7 +43,7 @@ include '../includes/admin_sidebar.php';
 
   <!-- Admin Password -->
   <div class="card-s mb-4">
-    <div class="card-hd"><i class="bi bi-shield-lock" style="color:var(--green)"></i><span>Admin Password</span></div>
+    <div class="card-hd"><i class="bi bi-shield-lock" style="color:var(--blue)"></i><span>Admin Password</span></div>
     <div class="card-bd">
       <div id="pw-alert" class="alert d-none mb-3"></div>
       <div class="row g-3">
@@ -79,7 +79,7 @@ document.getElementById('mm').addEventListener('change',function(){
   const on=this.checked;
   const b=document.getElementById('maint-banner');
   b.style.background=on?'#fff3e0':'var(--green-lite)';
-  b.style.borderColor=on?'rgba(255,140,0,.3)':'rgba(0,192,112,.2)';
+  b.style.borderColor=on?'rgba(247,185,40,.3)':'rgba(49,162,76,.2)';
   document.getElementById('maint-title').textContent=on?'⚠️ Maintenance Mode is ON':'✅ Site is Live';
   document.getElementById('maint-desc').textContent=on?'Only admins can access.':'All users can access normally.';
 });

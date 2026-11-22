@@ -9,7 +9,7 @@ include 'includes/header.php';
 <meta name="csrf"     content="<?= csrf() ?>">
 <div class="auth-wrap">
   <div class="auth-card" style="max-width:460px">
-    <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--green)"></i> STAR<span style="color:var(--green)">QE</span></div>
+    <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--blue)"></i> STAR<span style="color:var(--blue)">QE</span></div>
     <h4 class="text-center mb-1" style="font-size:1.2rem">Create your account</h4>
     <p class="text-center text-muted mb-4" style="font-size:.85rem">Start finding and booking EV stations</p>
     <div id="reg-alert" class="alert alert-danger d-none"></div>
@@ -42,7 +42,7 @@ include 'includes/header.php';
 function pwStrength(pw){
   let s=0;
   if(pw.length>=8)s++;if(/[A-Z]/.test(pw))s++;if(/[a-z]/.test(pw))s++;if(/[0-9]/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;
-  const lvls=[{w:'20%',c:'#ff4444',t:'Very weak'},{w:'40%',c:'#ff8c00',t:'Weak'},{w:'60%',c:'#ffd60a',t:'Fair'},{w:'80%',c:'#00c070',t:'Strong'},{w:'100%',c:'#00964f',t:'Very strong'}];
+  const lvls=[{w:'20%',c:'#e41e3f',t:'Very weak'},{w:'40%',c:'#f7b928',t:'Weak'},{w:'60%',c:'#ffd60a',t:'Fair'},{w:'80%',c:'#31a24c',t:'Strong'},{w:'100%',c:'#2b8c42',t:'Very strong'}];
   const l=lvls[Math.max(0,Math.min(s-1,4))];
   document.getElementById('pw-bar').style.cssText=`height:100%;width:${pw?l.w:'0'};background:${l.c};border-radius:99px`;
   document.getElementById('pw-lbl').style.color=l.c;

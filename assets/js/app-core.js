@@ -32,7 +32,7 @@ const APP = {
             document.body.appendChild(c);
         }
         const id   = 't' + Date.now();
-        const colors= {success:'#00c070',error:'#ff4444',warn:'#ffd60a',info:'#0d6efd'};
+        const colors= {success:'#31a24c',error:'#e41e3f',warn:'#ffd60a',info:'#0d6efd'};
         const icons = {success:'bi-check-circle-fill',error:'bi-x-circle-fill',warn:'bi-exclamation-triangle-fill',info:'bi-info-circle-fill'};
         const el   = document.createElement('div');
         el.id      = id;

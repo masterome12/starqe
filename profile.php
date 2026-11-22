@@ -30,7 +30,7 @@ include 'includes/user_sidebar.php';
     </div>
     <div class="col-md-8 d-flex flex-column gap-4">
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-person" style="color:var(--green)"></i><span>Personal Info</span></div>
+        <div class="card-hd"><i class="bi bi-person" style="color:var(--blue)"></i><span>Personal Info</span></div>
         <div class="card-bd">
           <div id="prof-alert" class="alert d-none mb-3"></div>
           <div class="mb-3"><label class="lbl">Full Name</label><input type="text" class="inp" id="pn" value="<?= clean($user['fullname']) ?>"></div>
@@ -39,7 +39,7 @@ include 'includes/user_sidebar.php';
         </div>
       </div>
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-shield-lock" style="color:var(--green)"></i><span>Change Password</span></div>
+        <div class="card-hd"><i class="bi bi-shield-lock" style="color:var(--blue)"></i><span>Change Password</span></div>
         <div class="card-bd">
           <div id="pw-alert" class="alert d-none mb-3"></div>
           <div class="mb-3"><label class="lbl">Current Password</label><input type="password" class="inp" id="cp" placeholder="••••••••"></div>

@@ -2,38 +2,39 @@
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 
 :root {
-  /* ── Ink scale ──────────────────────────────────────────────
-     Monochrome does the structural work (headings, buttons, nav,
-     sidebar); color is reserved for genuine signal — station status,
-     the active nav item, destructive actions. Mirrors the reference
-     designs, where black/near-black carries the UI and hue appears
-     only where it means something. */
-  --ink:        #18181b;   /* primary surface + button fill */
-  --ink-soft:   #2c2c31;   /* hover / secondary dark surface */
-  --ink-line:   #30303a;   /* borders on dark surfaces */
+  /* ── Blue / white system ────────────────────────────────────
+     Palette follows Facebook's: one strong blue carries every primary
+     action and active state, on white surfaces over a light gray page.
+     Structure and restraint follow the Bonsai reference — white nav,
+     white sections on a uniform vertical rhythm, fully-pill buttons,
+     weight-500 headings. Green is status only, never chrome. */
+  --blue:       #1877f2;   /* primary action + active state */
+  --blue-dark:  #166fe5;   /* hover */
+  --blue-deep:  #0b4da2;   /* dark blue surface (footer, hero panel) */
+  --blue-lite:  #e7f3ff;   /* selected row / soft blue fill */
 
-  /* Warm neutrals — warmer than a cold blue-gray, so large light
-     areas read as paper rather than screen. */
-  --bg:         #f1efec;
-  --bg-soft:    #f7f6f4;
+  --ink:        #050505;   /* primary text */
+  --ink-soft:   #1c1e21;   /* secondary dark surface */
+  --ink-line:   #2a2d31;   /* borders on dark surfaces */
+
+  --bg:         #f0f2f5;   /* app page ground */
+  --bg-soft:    #f7f8fa;
   --card:       #ffffff;
-  --border:     #e2ded9;
-  --hover-bg:   #f4f2ef;
-  --muted:      #5f5f66;
-  --light:      #9b9ba3;
+  --border:     #ced0d4;
+  --hover-bg:   #f2f3f5;
+  --muted:      #65676b;
+  --light:      #8a8d91;
 
-  /* Signal colors — status, not decoration. */
-  --green:      #0f9d58;
-  --green-dark: #0b7a43;
-  --green-lite: #e8f5ee;
-  --accent:     #28c783;
+  /* Signal colors — status, not decoration. Plain green, not neon. */
+  --green:      #31a24c;
+  --green-dark: #2b8c42;
+  --green-lite: #e4f2e7;
+  --accent:     var(--blue);
   --orange:     #c2650a;
-  --red:        #d93a3a;
+  --red:        #e41e3f;
   --yellow:     #c79100;
-  --blue:       #2563eb;
 
-  /* Kept as aliases so existing navy/navy2 references stay valid
-     while resolving to the new neutral ink surfaces. */
+  /* Legacy aliases — older markup still references navy/navy2. */
   --navy:       var(--ink);
   --navy2:      var(--ink);
 
@@ -42,39 +43,44 @@
   --r:          10px;
   --r-sm:       6px;
   --r-pill:     999px;
+  --section-pad: 72px;     /* uniform section rhythm, per the reference */
   /* Near-flat: structure comes from borders and spacing, not depth. */
-  --sh:         0 1px 3px rgba(24,24,27,.07);
-  --sh-sm:      0 1px 2px rgba(24,24,27,.04);
-  --sh-lg:      0 10px 30px rgba(24,24,27,.12);
+  --sh:         0 1px 3px rgba(5,5,5,.07);
+  --sh-sm:      0 1px 2px rgba(5,5,5,.04);
+  --sh-lg:      0 10px 30px rgba(5,5,5,.12);
   --nav-h:      62px;
   --sidebar-w:  255px;
   --sidebar-w-collapsed: 64px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:var(--font-b);background:var(--bg);color:#26262b;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
-/* Headings sit at 600, not 700/800 — the references get hierarchy from
-   size and spacing rather than weight, which keeps dense admin screens
-   from shouting. */
-h1,h2,h3,h4,h5,h6{font-family:var(--font-h);font-weight:600;color:var(--ink);letter-spacing:-.01em}
-a{color:var(--ink);text-decoration:none;transition:color .2s}
-a:hover{color:var(--green-dark)}
+body{font-family:var(--font-b);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+/* Weight 500 with tightened tracking, matching the reference — hierarchy
+   comes from size and spacing, not heavy weights. */
+h1,h2,h3,h4,h5,h6{font-family:var(--font-h);font-weight:500;color:var(--ink);letter-spacing:-.022em}
+a{color:var(--blue);text-decoration:none;transition:color .2s}
+a:hover{color:var(--blue-dark)}
+/* Uniform section rhythm on marketing pages. */
+.section{padding:var(--section-pad) 0}
 img{max-width:100%}
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
 
 /* ─── NAVBAR ─────────────────────────────────────────────── */
-.starqe-navbar{height:var(--nav-h);background:var(--ink);border-bottom:1px solid var(--ink-line);position:fixed;top:0;left:0;right:0;z-index:1040;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
-.navbar-brand{font-family:var(--font-h);font-size:1.35rem;font-weight:700;color:#fff!important;display:flex;align-items:center;gap:.4rem;letter-spacing:-.01em}
-.navbar-brand i{color:var(--accent)}
-.navbar-brand span{color:var(--accent)}
+/* White nav on a hairline border, per the reference — the brand mark
+   and the primary CTA are the only colored elements. */
+.starqe-navbar{height:var(--nav-h);background:var(--card);border-bottom:1px solid var(--border);position:fixed;top:0;left:0;right:0;z-index:1040;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
+.navbar-brand{font-family:var(--font-h);font-size:1.35rem;font-weight:600;color:var(--ink)!important;display:flex;align-items:center;gap:.4rem;letter-spacing:-.02em}
+.navbar-brand i{color:var(--blue)}
+.navbar-brand span{color:var(--blue)}
 .navbar-links{display:flex;align-items:center;gap:.2rem;margin-left:auto}
-.nav-link{color:rgba(255,255,255,.72)!important;padding:.38rem .8rem!important;border-radius:var(--r-sm);font-size:.875rem;font-weight:500;transition:background .2s,color .2s}
-.nav-link:hover{background:rgba(255,255,255,.08);color:#fff!important}
-.nav-link.active{background:rgba(255,255,255,.1);color:#fff!important}
-.btn-nav-cta{background:#fff!important;color:var(--ink)!important;padding:.38rem 1.1rem!important;border-radius:var(--r-pill);font-weight:600}
-.btn-nav-cta:hover{background:rgba(255,255,255,.88)!important;color:var(--ink)!important}
-.user-avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;overflow:hidden;cursor:pointer}
+.nav-link{color:var(--muted)!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
+.nav-link:hover{background:var(--hover-bg);color:var(--ink)!important}
+.nav-link.active{background:var(--blue-lite);color:var(--blue)!important}
+.btn-nav-cta{background:var(--blue)!important;color:#fff!important;padding:.42rem 1.2rem!important;border-radius:var(--r-pill);font-weight:500}
+.btn-nav-cta:hover{background:var(--blue-dark)!important;color:#fff!important}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;overflow:hidden;cursor:pointer}
+.sidebar-toggle-btn{color:var(--ink)}
 .user-avatar img{width:100%;height:100%;object-fit:cover}
 .flash-alert{position:fixed;top:calc(var(--nav-h)+.5rem);right:1rem;z-index:2000;max-width:360px;border-radius:var(--r);box-shadow:var(--sh)}
 
@@ -88,16 +94,15 @@ img{max-width:100%}
    profile) each get their own <aside class="sidebar"> but share this
    padding-left shell so one ruleset covers both. */
 .admin-wrap,.with-sidebar{padding-top:var(--nav-h);padding-left:var(--sidebar-w);min-height:100vh;transition:padding-left .2s}
-.sidebar{position:fixed;top:var(--nav-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--ink);border-right:1px solid var(--ink-line);overflow-y:auto;z-index:1030;padding:1rem 0;transition:width .18s}
-.sidebar-toggle-btn{display:none;background:none;border:none;color:#fff;font-size:1.3rem;padding:.3rem .6rem;cursor:pointer;line-height:1}
+.sidebar{position:fixed;top:var(--nav-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--card);border-right:1px solid var(--border);overflow-y:auto;z-index:1030;padding:1rem 0;transition:width .18s}
+.sidebar-toggle-btn{display:none;background:none;border:none;color:var(--ink);font-size:1.3rem;padding:.3rem .6rem;cursor:pointer;line-height:1}
 .sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1025}
 .sidebar-backdrop.open{display:block}
-.sidebar-label{font-size:.66rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.34);padding:.9rem 1.2rem .3rem;white-space:nowrap}
-.sidebar-link{display:flex;align-items:center;gap:.7rem;padding:.58rem 1.2rem;color:rgba(255,255,255,.68);font-size:.875rem;font-weight:500;transition:background .2s,color .2s;position:relative;white-space:nowrap}
-.sidebar-link:hover{background:rgba(255,255,255,.07);color:#fff}
-/* Green survives here as the single "you are here" cue — the one place
-   in the chrome where hue still carries meaning. */
-.sidebar-link.active{background:rgba(255,255,255,.08);color:var(--accent)}
+.sidebar-label{font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--light);padding:.9rem 1.2rem .3rem;white-space:nowrap}
+.sidebar-link{display:flex;align-items:center;gap:.7rem;padding:.6rem 1.2rem;color:var(--ink);font-size:.9rem;font-weight:500;transition:background .18s,color .18s;position:relative;white-space:nowrap}
+.sidebar-link:hover{background:var(--hover-bg);color:var(--ink)}
+/* Blue is the single "you are here" cue, Facebook-style. */
+.sidebar-link.active{background:var(--blue-lite);color:var(--blue)}
 
 /* Collapsed state (desktop only, toggled by the hamburger button): the
    rail shrinks to icon-only and hovering it temporarily expands back to
@@ -124,7 +129,7 @@ img{max-width:100%}
 .breadcrumbs .bc-sep{font-size:.65rem;color:var(--light)}
 .breadcrumbs .bc-current{color:var(--ink);font-weight:500}
 .breadcrumbs a:hover{color:var(--ink)}
-.sidebar-link.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);border-radius:0 2px 2px 0}
+.sidebar-link.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue);border-radius:0 2px 2px 0}
 .sidebar-link i{width:18px;text-align:center;font-size:.95rem}
 .sidebar-badge{margin-left:auto;background:var(--red);color:#fff;font-size:.65rem;font-weight:700;padding:.1rem .45rem;border-radius:99px;min-width:18px;text-align:center}
 
@@ -170,14 +175,15 @@ img{max-width:100%}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* ─── BUTTONS ────────────────────────────────────────────── */
-/* Primary action is ink, not green — matching both references, where
-   the main button is near-black and color is left to mean something.
-   Pill radius comes from Bonsai's auth form. */
-.btn-green{background:var(--ink);color:#fff;border:1px solid var(--ink);padding:.55rem 1.3rem;border-radius:var(--r-pill);font-weight:500;font-size:.875rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
-.btn-green:hover{background:var(--ink-soft);border-color:var(--ink-soft);color:#fff}
-.btn-outline-g{background:transparent;color:var(--ink);border:1px solid var(--border);padding:.55rem 1.2rem;border-radius:var(--r-pill);font-weight:500;font-size:.875rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
-.btn-outline-g:hover{background:var(--hover-bg);border-color:var(--light);color:var(--ink)}
-.btn-sm-g{padding:.3rem .8rem;font-size:.8rem}
+/* Primary action is the brand blue, in the reference's fully-pill
+   shape at a generous tap size. */
+.btn-green{background:var(--blue);color:#fff;border:1px solid var(--blue);padding:.6rem 1.5rem;border-radius:var(--r-pill);font-weight:500;font-size:.925rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-green:hover{background:var(--blue-dark);border-color:var(--blue-dark);color:#fff}
+.btn-outline-g{background:transparent;color:var(--blue);border:1px solid var(--border);padding:.6rem 1.4rem;border-radius:var(--r-pill);font-weight:500;font-size:.925rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-outline-g:hover{background:var(--blue-lite);border-color:var(--blue);color:var(--blue)}
+.btn-sm-g{padding:.3rem .85rem;font-size:.82rem}
+.btn-primary{background:var(--blue);border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
 /* Bootstrap buttons inherit the same pill language so mixed markup
    (.btn-outline-secondary etc.) doesn't look like a different kit. */
 .btn{border-radius:var(--r-pill)}
@@ -275,18 +281,18 @@ img{max-width:100%}
 }
 
 /* ─── HERO ───────────────────────────────────────────────── */
-/* Flat ink surface instead of a navy→blue→green gradient. One solid
-   field lets the headline and the live map carry the page. */
-.hero{background:var(--ink);min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding-top:var(--nav-h)}
-.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 65% 45%,rgba(40,199,131,.07) 0%,transparent 65%)}
-.hero-grid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
-.hero-eyebrow{display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:var(--r-pill);padding:.3rem .9rem;font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.8);margin-bottom:1.3rem}
-.hero-title{font-family:var(--font-h);font-size:clamp(2.3rem,5.2vw,3.9rem);font-weight:600;color:#fff;line-height:1.08;margin-bottom:1.1rem;letter-spacing:-.025em}
-.hero-title .hl{color:var(--accent);-webkit-text-fill-color:currentColor}
-.hero-sub{font-size:1.02rem;color:rgba(255,255,255,.62);max-width:500px;margin-bottom:1.8rem;line-height:1.7}
-/* On the dark hero the primary CTA inverts to white-on-ink. */
-.hero .btn-green{background:#fff;border-color:#fff;color:var(--ink)}
-.hero .btn-green:hover{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.88);color:var(--ink)}
+/* White hero on the shared section rhythm, matching the reference —
+   the product screenshot (here, the live map) carries the visual
+   weight rather than a saturated background. */
+.hero{background:var(--card);display:flex;align-items:center;position:relative;overflow:hidden;padding:calc(var(--nav-h) + var(--section-pad)) 0 var(--section-pad)}
+.hero-grid{display:none}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:.4rem;background:var(--blue-lite);border:1px solid rgba(24,119,242,.18);border-radius:var(--r-pill);padding:.32rem .9rem;font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:1.3rem}
+.hero-title{font-family:var(--font-h);font-size:clamp(2.2rem,4.8vw,3.5rem);font-weight:500;color:var(--ink);line-height:1.1;margin-bottom:1.1rem;letter-spacing:-.03em}
+.hero-title .hl{color:var(--blue);-webkit-text-fill-color:currentColor}
+.hero-sub{font-size:1.06rem;color:var(--muted);max-width:500px;margin-bottom:1.8rem;line-height:1.65}
+.hero-stat-val{font-family:var(--font-h);font-size:1.7rem;font-weight:600;color:var(--blue);letter-spacing:-.02em}
+.hero-stat-lbl{font-size:.8rem;color:var(--muted)}
+.hero-visual{border-radius:14px;overflow:hidden;border:1px solid var(--border);height:420px}
 
 /* ─── FOOTER ─────────────────────────────────────────────── */
 .site-footer{background:var(--ink);border-top:1px solid var(--ink-line);padding:3rem 0 1.5rem;color:rgba(255,255,255,.55);font-size:.875rem}

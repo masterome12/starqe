@@ -21,25 +21,25 @@ include 'includes/header.php';
         <h1 class="hero-title">Charge Up,<br><span class="hl">Drive Further</span></h1>
         <p class="hero-sub">Locate, book, and navigate to EV charging stations across the Philippines. Real-time availability, instant booking.</p>
         <div class="d-flex flex-wrap gap-3">
-          <a href="<?= BASE_URL ?>/map.php" class="btn-green btn btn-lg"><i class="bi bi-map-fill me-2"></i>Find Stations</a>
+          <a href="<?= BASE_URL ?>/map.php" class="btn-green btn"><i class="bi bi-map-fill me-2"></i>Find Stations</a>
           <?php if (!isLoggedIn()): ?>
-          <a href="<?= BASE_URL ?>/register.php" class="btn btn-outline-light btn-lg">Get Started</a>
-          <a href="<?= BASE_URL ?>/login.php?guest=1" class="btn btn-lg" style="color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.15)">Browse as Guest</a>
+          <a href="<?= BASE_URL ?>/register.php" class="btn-outline-g btn">Get Started</a>
+          <a href="<?= BASE_URL ?>/login.php?guest=1" class="btn" style="color:var(--muted)">Browse as Guest</a>
           <?php else: ?>
-          <a href="<?= BASE_URL ?>/dashboard.php" class="btn btn-outline-light btn-lg"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+          <a href="<?= BASE_URL ?>/dashboard.php" class="btn-outline-g btn"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
           <?php endif; ?>
         </div>
         <div class="d-flex gap-4 mt-4 pt-2">
           <?php foreach ([[$totalStations.'+','Stations'],[$availStations,'Available Now'],[$totalCities.'+','Cities']] as [$num,$lbl]): ?>
           <div>
-            <div style="font-family:var(--font-h);font-size:1.7rem;font-weight:800;color:var(--accent)"><?= $num ?></div>
-            <div style="font-size:.75rem;color:rgba(255,255,255,.45)"><?= $lbl ?></div>
+            <div class="hero-stat-val"><?= $num ?></div>
+            <div class="hero-stat-lbl"><?= $lbl ?></div>
           </div>
           <?php endforeach; ?>
         </div>
       </div>
       <div class="col-lg-6">
-        <div style="border-radius:20px;overflow:hidden;box-shadow:0 8px 40px rgba(0,192,112,.25);border:1px solid rgba(0,192,112,.2);height:420px">
+        <div class="hero-visual">
           <div id="hero-map" style="width:100%;height:100%"></div>
         </div>
       </div>
@@ -48,21 +48,21 @@ include 'includes/header.php';
 </section>
 
 <!-- FEATURES -->
-<section class="py-5" style="background:var(--bg)">
+<section class="section" style="background:var(--card);border-top:1px solid var(--border)">
   <div class="container">
     <div class="text-center mb-5">
-      <h2 style="font-size:2rem">Everything you need to stay charged</h2>
+      <h2 style="font-size:2.05rem">Everything you need to stay charged</h2>
       <p class="text-muted mt-2">Designed for Filipino EV drivers</p>
     </div>
     <div class="row g-4">
       <?php
       $feats = [
-        ['bi-map-fill','#00c070','Live Map','Leaflet map with color-coded markers, auto-refresh every 3 minutes, and marker clustering.'],
-        ['bi-calendar-check','#00c070','Easy Booking','Reserve your charging slot in seconds. Get a reference code instantly.'],
-        ['bi-geo-alt-fill','#0a1628','Navigation','Point-to-point routing, ETA, Google Maps and Waze integration.'],
-        ['bi-heart-fill','#00c070','Favorites','Pin your go-to stations for quick one-tap access.'],
-        ['bi-lightning-charge','#0a1628','AC & DC','AC Mobility, EVIDA, Shell Recharge, Meralco EV, NLEX and more.'],
-        ['bi-shield-check','#0a1628','Secure','PDO prepared statements, CSRF, secure sessions, role-based access.'],
+        ['bi-map-fill','#1877f2','Live Map','Leaflet map with color-coded markers, auto-refresh every 3 minutes, and marker clustering.'],
+        ['bi-calendar-check','#1877f2','Easy Booking','Reserve your charging slot in seconds. Get a reference code instantly.'],
+        ['bi-geo-alt-fill','#1877f2','Navigation','Point-to-point routing, ETA, Google Maps and Waze integration.'],
+        ['bi-heart-fill','#1877f2','Favorites','Pin your go-to stations for quick one-tap access.'],
+        ['bi-lightning-charge','#1877f2','AC & DC','AC Mobility, EVIDA, Shell Recharge, Meralco EV, NLEX and more.'],
+        ['bi-shield-check','#1877f2','Secure','PDO prepared statements, CSRF, secure sessions, role-based access.'],
       ];
       foreach ($feats as [$icon,$col,$title,$desc]): ?>
       <div class="col-md-6 col-lg-4">
@@ -80,10 +80,10 @@ include 'includes/header.php';
 </section>
 
 <!-- STATION PREVIEW -->
-<section class="py-5 bg-white">
+<section class="section" style="background:var(--bg)">
   <div class="container">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-      <h2 style="font-size:1.75rem;margin:0">Available Stations</h2>
+      <h2 style="font-size:1.8rem;margin:0">Available Stations</h2>
       <a href="<?= BASE_URL ?>/map.php" class="btn-outline-g btn">View All <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
     <div class="row g-3" id="station-preview"></div>
@@ -91,13 +91,13 @@ include 'includes/header.php';
 </section>
 
 <?php if (!isLoggedIn()): ?>
-<section class="py-5" style="background:linear-gradient(135deg,var(--navy),#0d2a4a)">
-  <div class="container text-center py-3">
-    <h2 style="color:#fff;font-size:2rem;margin-bottom:.75rem">Ready to go electric?</h2>
-    <p style="color:rgba(255,255,255,.55);max-width:460px;margin:0 auto 1.75rem">Join thousands of EV drivers across the Philippines using STARQE.</p>
+<section class="section" style="background:var(--blue)">
+  <div class="container text-center">
+    <h2 style="color:#fff;font-size:2.05rem;margin-bottom:.75rem">Ready to go electric?</h2>
+    <p style="color:rgba(255,255,255,.8);max-width:460px;margin:0 auto 1.75rem">Join thousands of EV drivers across the Philippines using STARQE.</p>
     <div class="d-flex gap-3 justify-content-center flex-wrap">
-      <a href="<?= BASE_URL ?>/register.php" class="btn-green btn btn-lg px-5">Create Free Account</a>
-      <a href="<?= BASE_URL ?>/map.php" class="btn btn-outline-light btn-lg">Explore Map</a>
+      <a href="<?= BASE_URL ?>/register.php" class="btn" style="background:#fff;color:var(--blue);border-radius:var(--r-pill);padding:.6rem 2rem;font-weight:500">Create Free Account</a>
+      <a href="<?= BASE_URL ?>/map.php" class="btn btn-outline-light">Explore Map</a>
     </div>
   </div>
 </section>
@@ -113,7 +113,7 @@ const BASE = '<?= BASE_URL ?>';
 const hmap = L.map('hero-map',{zoomControl:false,scrollWheelZoom:false,dragging:false,attributionControl:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(hmap);
 hmap.setView([14.5995,120.9842],10);
-const cols={available:'#00c070',busy:'#ff8c00',full:'#ff4444',maintenance:'#9e9e9e'};
+const cols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
 
 fetch(BASE+'/api/stations.php').then(r=>r.json()).then(res=>{
   if(!res.success) return;

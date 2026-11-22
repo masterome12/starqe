@@ -28,7 +28,7 @@ include '../includes/admin_sidebar.php';
   <div class="row g-3 mb-4" id="cov-metrics"></div>
 
   <div class="card-s mb-4">
-    <div class="card-hd"><i class="bi bi-bar-chart" style="color:var(--green)"></i><span>Stations per 10,000 residents (worst-covered 15)</span></div>
+    <div class="card-hd"><i class="bi bi-bar-chart" style="color:var(--blue)"></i><span>Stations per 10,000 residents (worst-covered 15)</span></div>
     <div class="card-bd"><div class="chart-wrap" style="height:300px"><canvas id="covC"></canvas></div></div>
   </div>
 
@@ -88,7 +88,7 @@ async function load(){
   if(covChart)covChart.destroy();
   covChart=new Chart(document.getElementById('covC'),{type:'bar',data:{
     labels:worst.map(b=>b.name+' ('+b.city+')'),
-    datasets:[{label:'Stations / 10k residents',data:worst.map(b=>+(b.stations_per_10k||0)),backgroundColor:worst.map(b=>+b.station_count===0?'#ff4444':'#ff8c00'),borderRadius:4}]
+    datasets:[{label:'Stations / 10k residents',data:worst.map(b=>+(b.stations_per_10k||0)),backgroundColor:worst.map(b=>+b.station_count===0?'#e41e3f':'#f7b928'),borderRadius:4}]
   },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0f0f0'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
 }
 load();

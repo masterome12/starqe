@@ -15,7 +15,7 @@ include 'includes/header.php';
 <meta name="csrf"     content="<?= csrf() ?>">
 <div class="auth-wrap">
   <div class="auth-card">
-    <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--green)"></i> STAR<span style="color:var(--green)">QE</span></div>
+    <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--blue)"></i> STAR<span style="color:var(--blue)">QE</span></div>
     <h4 class="text-center mb-1" style="font-size:1.2rem">Welcome back</h4>
     <p class="text-center text-muted mb-4" style="font-size:.85rem">Sign in to your account</p>
     <div id="login-alert" class="alert alert-danger d-none"></div>

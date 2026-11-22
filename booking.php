@@ -19,7 +19,7 @@ include 'includes/user_sidebar.php';
 <?php if($booking): ?>
   <!-- VIEW EXISTING BOOKING -->
   <div class="card-s">
-    <div class="card-hd"><i class="bi bi-receipt" style="color:var(--green)"></i><span>Booking Details</span>
+    <div class="card-hd"><i class="bi bi-receipt" style="color:var(--blue)"></i><span>Booking Details</span>
       <div class="ms-auto"><?= statusPill($booking['status']) ?></div>
     </div>
     <div class="card-bd">
@@ -101,7 +101,7 @@ include 'includes/user_sidebar.php';
     <!-- Booking form -->
     <div class="col-md-7">
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-calendar-plus" style="color:var(--green)"></i><span>Book This Station</span></div>
+        <div class="card-hd"><i class="bi bi-calendar-plus" style="color:var(--blue)"></i><span>Book This Station</span></div>
         <div class="card-bd">
           <?php if($station['status']==='maintenance'): ?>
           <div class="alert alert-warning"><i class="bi bi-tools me-2"></i>Under maintenance — cannot be booked.</div>
@@ -131,7 +131,7 @@ include 'includes/user_sidebar.php';
             <label class="lbl">Notes (optional)</label>
             <textarea class="inp" id="bnotes" rows="2" placeholder="Special requests…" style="resize:none"></textarea>
           </div>
-          <div class="p-3 mb-3 rounded" style="background:var(--green-lite);border:1px solid rgba(0,192,112,.2)">
+          <div class="p-3 mb-3 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2)">
             <div class="lbl mb-1">Estimated Cost</div>
             <div class="d-flex justify-content-between align-items-center">
               <div style="font-size:.82rem;color:var(--muted)"><?= $station['power_capacity'] ?>kW × ₱<?= number_format($station['price_per_kwh'],2) ?> × <span id="est-h">1</span>h</div>
