@@ -58,11 +58,11 @@ include 'includes/header.php';
       <?php
       $feats = [
         ['bi-map-fill','#00c070','Live Map','Leaflet map with color-coded markers, auto-refresh every 3 minutes, and marker clustering.'],
-        ['bi-calendar-check','#0d6efd','Easy Booking','Reserve your charging slot in seconds. Get a reference code instantly.'],
-        ['bi-geo-alt-fill','#ff8c00','Navigation','Point-to-point routing, ETA, Google Maps and Waze integration.'],
-        ['bi-heart-fill','#e91e63','Favorites','Pin your go-to stations for quick one-tap access.'],
-        ['bi-lightning-charge','#9c27b0','AC & DC','AC Mobility, EVIDA, Shell Recharge, Meralco EV, NLEX and more.'],
-        ['bi-shield-check','#00bcd4','Secure','PDO prepared statements, CSRF, secure sessions, role-based access.'],
+        ['bi-calendar-check','#00c070','Easy Booking','Reserve your charging slot in seconds. Get a reference code instantly.'],
+        ['bi-geo-alt-fill','#0a1628','Navigation','Point-to-point routing, ETA, Google Maps and Waze integration.'],
+        ['bi-heart-fill','#00c070','Favorites','Pin your go-to stations for quick one-tap access.'],
+        ['bi-lightning-charge','#0a1628','AC & DC','AC Mobility, EVIDA, Shell Recharge, Meralco EV, NLEX and more.'],
+        ['bi-shield-check','#0a1628','Secure','PDO prepared statements, CSRF, secure sessions, role-based access.'],
       ];
       foreach ($feats as [$icon,$col,$title,$desc]): ?>
       <div class="col-md-6 col-lg-4">
