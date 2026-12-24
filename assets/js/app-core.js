@@ -176,10 +176,9 @@ const APP = {
     gmaps(lat,lng,name) { window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); },
     waze(lat,lng)       { window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, '_blank'); },
     // Single source of truth for status colors. This object was previously
-    // copy-pasted verbatim into map.js, index.php, admin/dashboard.php,
-    // admin/analytics.php and admin/stations.php (twice), so a palette
-    // change had to be made in six places. Mirrors the --status-* tokens
-    // in style.css.
+    // copy-pasted verbatim into map.js, index.php, admin/dashboard.php and
+    // admin/stations.php (twice), so a palette change had to be made in
+    // several places. Mirrors the --status-* tokens in style.css.
     statusColors: {available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
 
     /* ── Tooltips on icon-only controls ──────────────────────────

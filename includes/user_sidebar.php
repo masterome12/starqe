@@ -48,9 +48,6 @@ $pendingReports = isAdmin() ? (int)(dbOne("SELECT COUNT(*) as c FROM reports WHE
         <?php endif; ?>
     </a>
     <div class="sidebar-label">ANALYTICS</div>
-    <a href="<?= BASE_URL ?>/admin/analytics.php" class="sidebar-link" title="Analytics">
-        <i class="bi bi-bar-chart-line"></i> <span class="lbl">Analytics</span>
-    </a>
     <a href="<?= BASE_URL ?>/admin/coverage.php" class="sidebar-link" title="Coverage Planner">
         <i class="bi bi-grid-3x3-gap"></i> <span class="lbl">Coverage Planner</span>
     </a>
