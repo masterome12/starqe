@@ -88,8 +88,16 @@ if ($method === 'POST') {
         if (!preg_match('/[0-9]/',$new)) jsonOut(false,'Password needs at least one number.');
         if ($new!==$conf) jsonOut(false,'Passwords do not match.');
         dbQuery('UPDATE users SET password_hash=? WHERE user_id=?',[password_hash($new,PASSWORD_BCRYPT,['cost'=>12]),currentUserId()]);
-        logHistory(currentUserId(),'PASSWORD_CHANGED','Password changed');
-        jsonOut(true,'Password updated successfully.');
+        // Revoke every remembered device. Changing a password is the usual
+        // response to a suspected compromise, and it would not actually
+        // lock anyone out if their remember-me token still signed them in.
+        // The current session survives; this browser is re-issued a token
+        // only if it had one.
+        $hadToken = !empty($_COOKIE[REMEMBER_COOKIE]);
+        clearRememberToken(currentUserId());
+        if ($hadToken) issueRememberToken(currentUserId());
+        logHistory(currentUserId(),'PASSWORD_CHANGED','Password changed; remembered devices signed out');
+        jsonOut(true,'Password updated. Other remembered devices have been signed out.');
     }
 
     // Upload profile picture

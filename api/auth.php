@@ -36,6 +36,9 @@ if ($action === 'login') {
     if (!password_verify($pw,$u['password_hash'])) jsonOut(false,'Incorrect email or password.');
     setSession($u);
     unset($_SESSION['rl_'.md5(getClientIP())]);
+    // Only on an explicit opt-in. Issued after the password check, so a
+    // failed attempt can never mint a token.
+    if (!empty($_POST['remember'])) issueRememberToken((int)$u['user_id']);
     logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());
     $redirect = $u['role']==='admin' ? BASE_URL.'/admin/dashboard.php' : BASE_URL.'/dashboard.php';
     jsonOut(true,'Login successful',['role'=>$u['role'],'redirect'=>$redirect]);

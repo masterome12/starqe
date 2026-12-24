@@ -179,6 +179,99 @@ function clearSession(): void {
     session_destroy();
 }
 
+// ── "Remember me" ───────────────────────────────────────────
+// Selector/validator scheme (see the auth_tokens migration). The cookie
+// holds "selector:validator"; the database holds the selector and only a
+// hash of the validator, so a dump of the table grants nobody a login.
+const REMEMBER_COOKIE = 'starqe_remember';
+const REMEMBER_DAYS   = 30;
+
+function rememberCookieParams(int $expires): array {
+    return [
+        'expires'  => $expires,
+        'path'     => '/',
+        'secure'   => !empty($_SERVER['HTTPS']),
+        'httponly' => true,          // never readable from JS
+        'samesite' => 'Lax',         // not sent on cross-site POSTs
+    ];
+}
+
+// Issues a fresh token and replaces the cookie. Called on an explicit
+// "remember me" login and again on every auto-login, so the secret half
+// is never reused.
+function issueRememberToken(int $userId): void {
+    $selector  = bin2hex(random_bytes(16));
+    $validator = bin2hex(random_bytes(32));
+    $expiresAt = time() + REMEMBER_DAYS * 86400;
+
+    dbQuery('INSERT INTO auth_tokens (user_id,selector,validator_hash,expires_at) VALUES (?,?,?,?)',
+        [$userId, $selector, hash('sha256', $validator), date('Y-m-d H:i:s', $expiresAt)]);
+
+    setcookie(REMEMBER_COOKIE, $selector . ':' . $validator, rememberCookieParams($expiresAt));
+}
+
+// Drops the caller's token (logout). Pass null to revoke every token a
+// user holds — used after a password change, where any device still
+// holding a token must be cut off.
+function clearRememberToken(?int $userId = null): void {
+    if ($userId !== null) {
+        dbQuery('DELETE FROM auth_tokens WHERE user_id=?', [$userId]);
+    } elseif (!empty($_COOKIE[REMEMBER_COOKIE])) {
+        [$selector] = array_pad(explode(':', $_COOKIE[REMEMBER_COOKIE], 2), 2, '');
+        if ($selector !== '') dbQuery('DELETE FROM auth_tokens WHERE selector=?', [$selector]);
+    }
+    if (isset($_COOKIE[REMEMBER_COOKIE])) {
+        unset($_COOKIE[REMEMBER_COOKIE]);
+        setcookie(REMEMBER_COOKIE, '', rememberCookieParams(time() - 42000));
+    }
+}
+
+// Attempts to restore a session from the cookie. Returns true on success.
+function tryRememberLogin(): bool {
+    if (isLoggedIn() || empty($_COOKIE[REMEMBER_COOKIE])) return false;
+
+    $parts = explode(':', $_COOKIE[REMEMBER_COOKIE], 2);
+    if (count($parts) !== 2) { clearRememberToken(); return false; }
+    [$selector, $validator] = $parts;
+    if ($selector === '' || $validator === '') { clearRememberToken(); return false; }
+
+    // Looked up by selector so the secret is never used as a search key;
+    // that keeps the comparison below constant-time.
+    $row = dbOne('SELECT token_id,user_id,validator_hash,expires_at FROM auth_tokens WHERE selector=?', [$selector]);
+    if (!$row) { clearRememberToken(); return false; }
+
+    if (strtotime($row['expires_at']) < time()) {
+        dbQuery('DELETE FROM auth_tokens WHERE token_id=?', [$row['token_id']]);
+        clearRememberToken();
+        return false;
+    }
+    if (!hash_equals($row['validator_hash'], hash('sha256', $validator))) {
+        // Right selector, wrong secret: either a forgery or a stale copy
+        // of a token that has since rotated. Drop every token this user
+        // holds and make them sign in again.
+        dbQuery('DELETE FROM auth_tokens WHERE user_id=?', [$row['user_id']]);
+        clearRememberToken();
+        return false;
+    }
+
+    // The account must still exist and be enabled — same gate a normal
+    // request goes through, so a disabled user can't walk back in.
+    $u = dbOne('SELECT * FROM users WHERE user_id=?', [(int)$row['user_id']]);
+    if (!$u || ($u['status'] ?? '') === 'disabled') {
+        dbQuery('DELETE FROM auth_tokens WHERE user_id=?', [$row['user_id']]);
+        clearRememberToken();
+        return false;
+    }
+
+    // Single-use: consume this token and issue a new one, so a copied
+    // cookie stops working the moment the real browser next calls in.
+    dbQuery('DELETE FROM auth_tokens WHERE token_id=?', [$row['token_id']]);
+    setSession($u);
+    issueRememberToken((int)$u['user_id']);
+    logHistory((int)$u['user_id'], 'LOGIN', 'Signed in automatically (remembered device)');
+    return true;
+}
+
 // ── CSRF ────────────────────────────────────────────────────
 function csrf(): string {
     if (empty($_SESSION['csrf'])) {
@@ -446,4 +539,9 @@ function enforceMaintenanceMode(): void {
        . '</div></body></html>';
     exit;
 }
+// Restore a remembered session before anything decides whether the
+// caller is signed in. Runs ahead of enforceMaintenanceMode() so a
+// remembered admin is still recognised as an admin during maintenance.
+tryRememberLogin();
+
 enforceMaintenanceMode();

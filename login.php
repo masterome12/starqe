@@ -31,6 +31,13 @@ include 'includes/header.php';
         <button type="button" aria-label="Show password" aria-pressed="false" onclick="let i=document.getElementById('lp');let p=i.type==='password';i.type=p?'text':'password';this.setAttribute('aria-pressed',p?'true':'false');this.setAttribute('aria-label',p?'Hide password':'Show password')" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;cursor:pointer;padding:0"><i class="bi bi-eye"></i></button>
       </div>
     </div>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1">
+      <label class="form-check-label" for="lr" style="font-size:.85rem;color:var(--muted)">
+        Keep me signed in
+        <span class="d-block" style="font-size:.75rem;color:var(--light)">For <?= REMEMBER_DAYS ?> days. Don't use on a shared device.</span>
+      </label>
+    </div>
     <button type="submit" class="btn-green btn w-100 py-2" id="login-btn"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
     </form>
     <div class="text-center mt-3" style="font-size:.85rem;color:var(--muted)">
@@ -58,7 +65,7 @@ async function doLogin(){
   if(!LOGIN_V.validateAll()){
     btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;return;
   }
-  const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value});
+  const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value,remember:document.getElementById('lr').checked?1:''});
   if(res.success){APP.toast('Login successful!','success');setTimeout(()=>window.location=res.data.redirect,700);}
   else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';}
 }
