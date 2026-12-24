@@ -272,6 +272,93 @@ function tryRememberLogin(): bool {
     return true;
 }
 
+// ── Login lockout ───────────────────────────────────────────
+// Seven consecutive failures on an address locks it for ten minutes.
+// State lives in login_attempts, not the session, so clearing cookies
+// between tries no longer resets the counter.
+const LOGIN_MAX_ATTEMPTS = 7;
+const LOGIN_LOCK_MINUTES = 10;
+// A run of failures older than this is treated as unrelated, so three
+// typos today and four next week don't add up to a lock.
+const LOGIN_ATTEMPT_WINDOW_MINUTES = 30;
+
+function loginKey(string $email): string {
+    return hash('sha256', mb_strtolower(trim($email)));
+}
+
+// Returns [locked, seconds_remaining, attempts_used]. Called for every
+// address, existing or not, so the caller can answer identically either
+// way and not leak which addresses are registered.
+function loginLockState(string $email): array {
+    $row = dbOne('SELECT attempts,locked_until,last_attempt FROM login_attempts WHERE email_hash=?', [loginKey($email)]);
+    if (!$row) return ['locked' => false, 'seconds' => 0, 'attempts' => 0];
+
+    if ($row['locked_until'] !== null) {
+        $left = strtotime($row['locked_until']) - time();
+        if ($left > 0) return ['locked' => true, 'seconds' => $left, 'attempts' => (int)$row['attempts']];
+    }
+    // Lock expired, or the streak went stale — either way, a clean slate.
+    $stale = strtotime($row['last_attempt']) < time() - LOGIN_ATTEMPT_WINDOW_MINUTES * 60;
+    return ['locked' => false, 'seconds' => 0, 'attempts' => $stale ? 0 : (int)$row['attempts']];
+}
+
+// Records one failure and locks the address once the limit is reached.
+// Returns the state after recording, so the caller can tell the user how
+// many tries remain.
+function recordLoginFailure(string $email): array {
+    $state    = loginLockState($email);          // normalises an expired lock / stale streak
+    $attempts = $state['attempts'] + 1;
+    $lockedAt = $attempts >= LOGIN_MAX_ATTEMPTS
+        ? date('Y-m-d H:i:s', time() + LOGIN_LOCK_MINUTES * 60)
+        : null;
+
+    dbQuery(
+        'INSERT INTO login_attempts (email_hash,attempts,locked_until,last_ip,last_attempt)
+         VALUES (?,?,?,?,NOW())
+         ON DUPLICATE KEY UPDATE attempts=VALUES(attempts), locked_until=VALUES(locked_until),
+                                 last_ip=VALUES(last_ip), last_attempt=NOW()',
+        [loginKey($email), $attempts, $lockedAt, getClientIP()]
+    );
+
+    return [
+        'locked'    => $lockedAt !== null,
+        'seconds'   => $lockedAt !== null ? LOGIN_LOCK_MINUTES * 60 : 0,
+        'attempts'  => $attempts,
+        'remaining' => max(0, LOGIN_MAX_ATTEMPTS - $attempts),
+    ];
+}
+
+function clearLoginFailures(string $email): void {
+    dbQuery('DELETE FROM login_attempts WHERE email_hash=?', [loginKey($email)]);
+}
+
+// Wording for a failed attempt. Identical for a registered and an
+// unregistered address — the count is kept for both — so it stays out of
+// the enumeration business the generic "Incorrect email or password."
+// was written to avoid. Warns only once the limit is close, rather than
+// advertising the budget from the first try.
+function loginFailMessage(array $f): string {
+    if (!empty($f['locked'])) {
+        return 'Too many failed attempts. This account is locked. Try again in '
+             . humanDuration($f['seconds']) . '.';
+    }
+    $left = $f['remaining'] ?? null;
+    if ($left !== null && $left <= 3) {
+        return 'Incorrect email or password. ' . $left . ' attempt'
+             . ($left === 1 ? '' : 's') . ' left before this account is locked for '
+             . LOGIN_LOCK_MINUTES . ' minutes.';
+    }
+    return 'Incorrect email or password.';
+}
+
+// "9 minutes" / "45 seconds" — a bare second count reads badly on a lock
+// measured in minutes.
+function humanDuration(int $seconds): string {
+    if ($seconds <= 60) return max(1,$seconds) . ' second' . ($seconds === 1 ? '' : 's');
+    $m = (int)ceil($seconds / 60);
+    return $m . ' minute' . ($m === 1 ? '' : 's');
+}
+
 // ── CSRF ────────────────────────────────────────────────────
 function csrf(): string {
     if (empty($_SESSION['csrf'])) {

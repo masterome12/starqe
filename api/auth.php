@@ -5,21 +5,25 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonOut(false,'POST only',null,405);
 
 $action = clean($_POST['action'] ?? '');
 
-// Rate limit login
-if ($action === 'login') {
-    $key = 'rl_' . md5(getClientIP());
-    if (!isset($_SESSION[$key])) $_SESSION[$key] = ['c'=>0,'t'=>time()];
-    if (time()-$_SESSION[$key]['t'] > 300) $_SESSION[$key] = ['c'=>0,'t'=>time()];
-    $_SESSION[$key]['c']++;
-    if ($_SESSION[$key]['c'] > 5) jsonOut(false,'Too many attempts. Wait 5 minutes.',null,429);
-}
-
 if ($action === 'login') {
     requireCsrf();
     $email = cleanEmail($_POST['email']??'');
     $pw    = $_POST['password']??'';
     if (!$email||!$pw) jsonOut(false,'Email and password are required.');
     if (!validEmail($email)) jsonOut(false,'Please enter a valid email address.');
+
+    // Checked before the password is looked at: a correct password must
+    // not be accepted during a lock, or the lock would mean nothing.
+    // Evaluated for unregistered addresses too, so the response is the
+    // same either way and can't be used to probe which accounts exist.
+    $lock = loginLockState($email);
+    if ($lock['locked']) {
+        jsonOut(false,
+            'Too many failed attempts. This account is locked. Try again in '
+            . humanDuration($lock['seconds']) . '.',
+            ['locked_for' => $lock['seconds']], 429);
+    }
+
     $u = dbOne('SELECT * FROM users WHERE email=?',[$email]);
     // One generic message for "no such account" and "wrong password". The
     // two distinct messages were a free oracle for enumerating which email
@@ -30,12 +34,23 @@ if ($action === 'login') {
         // time hashing as a hit and the response time does not reveal
         // whether the address exists.
         password_verify($pw, '$2y$12$R8jODCvtpj/EeSbkQrjdH.5xapv4ojDy54HaP/i4o4U4i.Om/7Nyy');
-        jsonOut(false,'Incorrect email or password.');
+        // Counted even though no such account exists, so an unregistered
+        // address behaves identically to a registered one.
+        jsonOut(false, loginFailMessage(recordLoginFailure($email)));
     }
     if ($u['status']==='disabled') jsonOut(false,'This account is inactive. Contact support.');
-    if (!password_verify($pw,$u['password_hash'])) jsonOut(false,'Incorrect email or password.');
+    if (!password_verify($pw,$u['password_hash'])) {
+        $f = recordLoginFailure($email);
+        if ($f['locked']) {
+            logHistory((int)$u['user_id'],'LOGIN_LOCKED',
+                'Account locked after '.LOGIN_MAX_ATTEMPTS.' failed attempts from '.getClientIP());
+        }
+        jsonOut(false, loginFailMessage($f), null, $f['locked'] ? 429 : 200);
+    }
     setSession($u);
-    unset($_SESSION['rl_'.md5(getClientIP())]);
+    // A successful sign-in clears the streak, so the counter only ever
+    // reflects *consecutive* failures.
+    clearLoginFailures($email);
     // Only on an explicit opt-in. Issued after the password check, so a
     // failed attempt can never mint a token.
     if (!empty($_POST['remember'])) issueRememberToken((int)$u['user_id']);
@@ -69,6 +84,10 @@ if ($action === 'register') {
 if ($action === 'logout') {
     requireCsrf();
     if (isLoggedIn()) logHistory(currentUserId(),'LOGOUT','User logged out');
+    // Mirrors logout.php — without this, signing out through the API left
+    // the remembered-device token live and the next request signed the
+    // browser straight back in.
+    clearRememberToken();
     clearSession();
     jsonOut(true,'Logged out',['redirect'=>BASE_URL.'/index.php']);
 }
