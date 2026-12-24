@@ -259,7 +259,12 @@ img{max-width:100%}
 
 /* ─── MAP ────────────────────────────────────────────────── */
 #starqe-map{width:100%;height:calc(100vh - var(--nav-h));height:calc(100dvh - var(--nav-h))}
-.map-panel{position:absolute;top:1rem;left:1rem;width:310px;z-index:900;display:flex;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 2rem);max-height:calc(100dvh - var(--nav-h) - 2rem);overflow-y:auto}
+/* top:1.5rem (was 1rem) so the filter card clears the navbar instead of
+   crowding it; the max-height subtraction tracks it to keep the panel
+   fully on screen. */
+.map-panel{position:absolute;top:1.5rem;left:1rem;width:310px;z-index:900;display:flex;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 3rem);max-height:calc(100dvh - var(--nav-h) - 3rem);overflow-y:auto}
+/* Extra breathing room above the first control inside the filter card. */
+.map-panel > .map-box:first-child{padding-top:1.1rem}
 /* Floating over the map, these still need real separation — a hairline
    border plus a soft shadow, rather than the heavier drop shadow the
    rest of the UI no longer uses. */

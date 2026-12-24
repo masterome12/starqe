@@ -51,12 +51,23 @@ const APP = {
     },
 
     /* ── Fetch helpers ───────────────────────────────────── */
-    async get(url, params={}) {
+    // A request with no timeout can leave a panel on "Loading…" forever if
+    // the server accepts the connection and then stalls — the UI has no way
+    // to tell that apart from "still working". Abort after 15s and surface
+    // it like any other failure. Non-JSON replies (a PHP fatal renders an
+    // HTML error page) also land in the catch rather than throwing.
+    async get(url, params={}, timeoutMs=15000) {
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctl ? setTimeout(()=>ctl.abort(), timeoutMs) : null;
         try {
             const qs  = new URLSearchParams(params).toString();
-            const res = await fetch(qs ? url+'?'+qs : url);
+            const res = await fetch(qs ? url+'?'+qs : url, ctl ? {signal:ctl.signal} : undefined);
             return await res.json();
-        } catch(e) { return {success:false,message:'Network error'}; }
+        } catch(e) {
+            return {success:false, message: e && e.name === 'AbortError'
+                ? 'The server took too long to respond.'
+                : 'Could not reach the server.'};
+        } finally { if (timer) clearTimeout(timer); }
     },
     async post(url, data={}) {
         try {

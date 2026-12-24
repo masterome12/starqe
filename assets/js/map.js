@@ -67,19 +67,37 @@ const SMAP = {
     },
 
     async load() {
-        if (!await this._fetch()) return;
-        this.renderMarkers();
-        this.renderBookingMarkers();
-        this.renderList();
+        // Any throw between the fetch and renderList() used to leave the
+        // panel showing "Loading…" indefinitely with nothing in the UI to
+        // say why — indistinguishable from a request still in flight.
+        // Surfacing it here turns a silent hang into a retryable message
+        // and puts the real error in the console.
+        try {
+            if (!await this._fetch()) return;
+            this.renderMarkers();
+            this.renderBookingMarkers();
+            this.renderList();
+        } catch (e) {
+            console.error('[STARQE] station load failed:', e);
+            this._listError('Something went wrong while drawing the map.');
+        }
     },
 
     async refresh() {
-        if (!await this._fetch()) return;
-        this.stations.forEach(s => { if(this.markers[s.station_id]) { this.markers[s.station_id].sData=s; this.markers[s.station_id].setIcon(this._stationIcon(s)); } });
-        this.renderBookingMarkers();
-        this.renderList();
-        const dot = document.getElementById('refresh-dot');
-        if (dot) { dot.style.background='var(--status-busy)'; setTimeout(()=>dot.style.background='var(--green)',1000); }
+        try {
+            if (!await this._fetch()) return;
+            // Rebuild rather than patch: the old loop only touched ids already
+            // in this.markers, so a station added since the last poll appeared
+            // in the list with no marker (clicking its row silently did
+            // nothing) and a deleted one kept its pin until a full reload.
+            this.renderMarkers();
+            this.renderBookingMarkers();
+            this.renderList();
+            const dot = document.getElementById('refresh-dot');
+            if (dot) { dot.style.background='var(--status-busy)'; setTimeout(()=>dot.style.background='var(--green)',1000); }
+        } catch (e) {
+            console.error('[STARQE] station refresh failed:', e);
+        }
     },
 
     // Toggles a favorite from anywhere on the map (popup or list) and updates
