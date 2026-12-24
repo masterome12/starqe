@@ -20,7 +20,7 @@ if ($booking && !isAdmin() && (int)$booking['user_id'] !== currentUserId()) {
 if ($booking && !$station) $station = dbOne('SELECT * FROM stations WHERE station_id=?',[(int)$booking['station_id']]);
 $isFav   = ($station && isUser()) ? isFavorite(currentUserId(),(int)$station['station_id']) : false;
 include 'includes/header.php';
-include 'includes/user_sidebar.php';
+include 'includes/sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:880px;margin:0 auto">

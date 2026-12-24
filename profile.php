@@ -4,7 +4,7 @@ requireLogin();
 $pageTitle='My Profile'; $activePage='profile'; $settings=getSettings();
 $user=dbOne('SELECT * FROM users WHERE user_id=?',[currentUserId()]);
 include 'includes/header.php';
-include 'includes/user_sidebar.php';
+include 'includes/sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:720px;margin:0 auto">

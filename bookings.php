@@ -7,7 +7,7 @@ $w = $filter ? 'AND b.status=?' : '';
 $p = $filter ? [currentUserId(),$filter] : [currentUserId()];
 $bookings = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? $w ORDER BY b.created_at DESC",$p);
 include 'includes/header.php';
-include 'includes/user_sidebar.php';
+include 'includes/sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:900px;margin:0 auto">

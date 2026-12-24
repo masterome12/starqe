@@ -16,7 +16,7 @@ $pendingReports = (int)(dbOne("SELECT COUNT(*) as c FROM reports WHERE status='p
     <a href="<?= BASE_URL ?>/admin/users.php" class="sidebar-link <?= ($activePage??'')==='users'?'active':'' ?>" title="Users">
         <i class="bi bi-people"></i> <span class="lbl">Users</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/bookings.php" class="sidebar-link <?= ($activePage??'')==='bookings'?'active':'' ?>" title="Bookings">
+    <a href="<?= BASE_URL ?>/admin/bookings.php" class="sidebar-link <?= ($activePage??'')==='admin-bookings'?'active':'' ?>" title="Bookings">
         <i class="bi bi-calendar-check"></i> <span class="lbl">Bookings</span>
     </a>
     <a href="<?= BASE_URL ?>/admin/reports.php" class="sidebar-link <?= ($activePage??'')==='reports'?'active':'' ?>" title="Reports">
@@ -29,14 +29,14 @@ $pendingReports = (int)(dbOne("SELECT COUNT(*) as c FROM reports WHERE status='p
     <a href="<?= BASE_URL ?>/admin/coverage.php" class="sidebar-link <?= ($activePage??'')==='coverage'?'active':'' ?>" title="Coverage Planner">
         <i class="bi bi-grid-3x3-gap"></i> <span class="lbl">Coverage Planner</span>
     </a>
-    <a href="<?= BASE_URL ?>/admin/history.php" class="sidebar-link <?= ($activePage??'')==='history'?'active':'' ?>" title="History Log">
+    <a href="<?= BASE_URL ?>/admin/history.php" class="sidebar-link <?= ($activePage??'')==='admin-history'?'active':'' ?>" title="History Log">
         <i class="bi bi-clock-history"></i> <span class="lbl">History Log</span>
     </a>
     <div class="sidebar-label">SYSTEM</div>
     <a href="<?= BASE_URL ?>/admin/settings.php" class="sidebar-link <?= ($activePage??'')==='settings'?'active':'' ?>" title="Settings">
         <i class="bi bi-gear"></i> <span class="lbl">Settings</span>
     </a>
-    <a href="<?= BASE_URL ?>/profile.php" class="sidebar-link" title="My Profile">
+    <a href="<?= BASE_URL ?>/profile.php" class="sidebar-link <?= ($activePage??'')==='profile'?'active':'' ?>" title="My Profile">
         <i class="bi bi-person-circle"></i> <span class="lbl">My Profile</span>
     </a>
     <a href="<?= BASE_URL ?>/logout.php" class="sidebar-link text-danger" title="Logout">

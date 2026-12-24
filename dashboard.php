@@ -10,7 +10,7 @@ $activeBooks = (int)(dbOne("SELECT COUNT(*) c FROM bookings WHERE user_id=? AND 
 $totalFavs   = (int)(dbOne('SELECT COUNT(*) c FROM favorites WHERE user_id=?',[$uid])['c']??0);
 $totalSpent  = (float)(dbOne("SELECT COALESCE(SUM(total_amount),0) r FROM bookings WHERE user_id=? AND status IN ('confirmed','completed')",[$uid])['r']??0);
 include 'includes/header.php';
-include 'includes/user_sidebar.php';
+include 'includes/sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>">
 <meta name="csrf"     content="<?= csrf() ?>">

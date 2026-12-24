@@ -4,7 +4,7 @@ requireLogin();
 $pageTitle='Activity History'; $activePage='history'; $settings=getSettings();
 $history=dbAll('SELECT * FROM history WHERE user_id=? ORDER BY created_at DESC LIMIT 100',[currentUserId()]);
 include 'includes/header.php';
-include 'includes/user_sidebar.php';
+include 'includes/sidebar.php';
 ?>
 <div class="with-sidebar"><div class="content" style="max-width:720px;margin:0 auto">
   <?= breadcrumbs([['label'=>'Activity History']]) ?>

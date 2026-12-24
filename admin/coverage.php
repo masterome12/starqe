@@ -3,7 +3,7 @@ require_once '../config/config.php';
 requireAdmin();
 $pageTitle='Coverage Planner'; $activePage='coverage'; $settings=getSettings();
 include '../includes/header.php';
-include '../includes/admin_sidebar.php';
+include '../includes/sidebar.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
