@@ -1,7 +1,7 @@
 <?php
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
-if (!isLoggedIn()) jsonOut(false,'Login required',null,401);
+requireApiLogin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -14,12 +14,15 @@ if ($method === 'GET') {
         $rows = dbAll('SELECT user_id,fullname,email,role,status,created_at FROM users ORDER BY created_at DESC');
         $out  = fopen('php://output','w');
         fputcsv($out,['ID','Full Name','Email','Role','Status','Registered']);
-        foreach ($rows as $r) fputcsv($out,array_values($r));
+        foreach ($rows as $r) csvRow($out,$r);
         fclose($out); exit;
     }
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
     $page = max(1,intVal($_GET['page']??1)); $per=20; $off=($page-1)*$per;
-    $q    = clean($_GET['q']??'');
+    // sanitize(), not clean(): clean() HTML-escapes, so searching for
+    // "O'Brien" became "O&#039;Brien" and matched no rows. The value is a
+    // bound parameter, so escaping buys nothing here anyway.
+    $q    = sanitize($_GET['q']??'');
     $w = $q ? "WHERE fullname LIKE ? OR email LIKE ?" : "";
     $p = $q ? ["%$q%","%$q%"] : [];
     $rows = dbAll("SELECT user_id,fullname,email,role,status,profile_picture,created_at FROM users $w ORDER BY created_at DESC LIMIT $per OFFSET $off",$p);
@@ -29,22 +32,43 @@ if ($method === 'GET') {
 
 /* ── POST ─────────────────────────────────────────────────── */
 if ($method === 'POST') {
+    // A body over post_max_size arrives with $_POST and $_FILES both empty,
+    // so requireCsrf() below would report "your session has expired" for
+    // what is really an oversized upload. CONTENT_LENGTH is still set.
+    if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        jsonOut(false,'That file is too large to upload. Please choose an image under 2MB.',null,413);
+    }
     requireCsrf();
     $action = clean($_POST['action']??'');
 
     // Profile update
     if ($action === 'update_profile') {
         $data=[]; $params=[];
-        if (!empty($_POST['fullname'])) { $data[]='fullname=?'; $params[]=sanitize($_POST['fullname']); }
+        if (!empty($_POST['fullname'])) {
+            $name = sanitize($_POST['fullname']);
+            // users.fullname is VARCHAR(120); without this the UPDATE threw
+            // "Data too long" and dumped the statement to the client.
+            if (mb_strlen($name) > 120) jsonOut(false,'Name is too long (max 120 characters).');
+            $data[]='fullname=?'; $params[]=$name;
+        }
         if (!empty($_POST['email'])) {
             if (!validEmail($_POST['email'])) jsonOut(false,'Invalid email.');
-            $data[]='email=?'; $params[]=cleanEmail($_POST['email']);
+            $email = cleanEmail($_POST['email']);
+            if (mb_strlen($email) > 180) jsonOut(false,'Email is too long (max 180 characters).');
+            // users.email is UNIQUE. Registration already checks this; the
+            // profile editor didn't, so saving an address that belonged to
+            // another account raised a duplicate-key exception instead of
+            // this message.
+            if (dbOne('SELECT 1 FROM users WHERE email=? AND user_id<>?',[$email,currentUserId()])) {
+                jsonOut(false,'That email is already registered to another account.');
+            }
+            $data[]='email=?'; $params[]=$email;
+            $_SESSION['email']=$email;
         }
-        if (!empty($data)) {
-            $params[]=currentUserId();
-            dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params);
-            if (!empty($_POST['fullname'])) $_SESSION['fullname']=sanitize($_POST['fullname']);
-        }
+        if (!$data) jsonOut(false,'Nothing to update.');
+        $params[]=currentUserId();
+        dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params);
+        if (!empty($_POST['fullname'])) $_SESSION['fullname']=sanitize($_POST['fullname']);
         logHistory(currentUserId(),'PROFILE_UPDATED','Profile updated');
         jsonOut(true,'Profile updated successfully.');
     }
@@ -55,6 +79,9 @@ if ($method === 'POST') {
         $new  = $_POST['new_password']??'';
         $conf = $_POST['confirm_password']??'';
         $u = dbOne('SELECT * FROM users WHERE user_id=?',[currentUserId()]);
+        // The row can be gone if the account was deleted mid-session; without
+        // this, $u['password_hash'] warns and password_verify() is handed null.
+        if (!$u) { clearSession(); jsonOut(false,'Your account is no longer available.',null,401); }
         if (!password_verify($cur,$u['password_hash'])) jsonOut(false,'Current password is incorrect.');
         if (strlen($new)<8) jsonOut(false,'New password must be at least 8 characters.');
         if (!preg_match('/[A-Z]/',$new)) jsonOut(false,'Password needs at least one uppercase letter.');
@@ -67,10 +94,18 @@ if ($method === 'POST') {
 
     // Upload profile picture
     if ($action === 'upload_picture') {
-        if (empty($_FILES['profile_picture'])) jsonOut(false,'No file uploaded.');
+        if (empty($_FILES['profile_picture'])) jsonOut(false,'Please choose an image to upload.');
         $f   = $_FILES['profile_picture'];
-        if ($f['error']!==UPLOAD_ERR_OK) jsonOut(false,'Upload error.');
-        if ($f['size']>2*1024*1024) jsonOut(false,'File too large. Max 2MB.');
+        // The browser sends an empty part with error=4 when nothing was
+        // picked, and INI_SIZE when the file beats upload_max_filesize —
+        // both used to collapse into a bare "Upload error."
+        if ($f['error'] === UPLOAD_ERR_NO_FILE)   jsonOut(false,'Please choose an image to upload.');
+        if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            jsonOut(false,'That file is too large. Please choose an image under 2MB.',null,413);
+        }
+        if ($f['error'] === UPLOAD_ERR_PARTIAL)   jsonOut(false,'The upload was interrupted. Please try again.');
+        if ($f['error'] !== UPLOAD_ERR_OK)        jsonOut(false,'The upload could not be completed. Please try again.');
+        if ($f['size'] > 2*1024*1024)             jsonOut(false,'That file is too large. Please choose an image under 2MB.',null,413);
         $fi   = finfo_open(FILEINFO_MIME_TYPE);
         $mime = finfo_file($fi,$f['tmp_name']); finfo_close($fi);
         $ext  = extFromMime($mime); // derived from the sniffed bytes, never the client-supplied filename
@@ -78,8 +113,17 @@ if ($method === 'POST') {
         $fn   = 'profile_'.currentUserId().'_'.time().'.'.$ext;
         $dir  = __DIR__.'/../assets/uploads/profiles/';
         if (!is_dir($dir)) mkdir($dir,0755,true);
-        if (!move_uploaded_file($f['tmp_name'],$dir.$fn)) jsonOut(false,'Failed to save file.');
+        if (!move_uploaded_file($f['tmp_name'],$dir.$fn)) jsonOut(false,'Could not save the image. Please try again.');
+        // Remove the file this one replaces, otherwise every re-upload left
+        // an orphan in assets/uploads/profiles/ and the directory grew
+        // without bound. basename() guards against a stored path escaping
+        // the uploads directory.
+        $prev = dbOne('SELECT profile_picture FROM users WHERE user_id=?',[currentUserId()]);
         dbQuery('UPDATE users SET profile_picture=? WHERE user_id=?',[$fn,currentUserId()]);
+        if (!empty($prev['profile_picture'])) {
+            $oldPath = $dir . basename($prev['profile_picture']);
+            if ($oldPath !== $dir.$fn && is_file($oldPath)) @unlink($oldPath);
+        }
         $_SESSION['pic']=$fn;
         jsonOut(true,'Profile picture updated.',['url'=>BASE_URL.'/assets/uploads/profiles/'.$fn]);
     }
@@ -94,10 +138,28 @@ if ($method === 'PUT') {
     requireCsrf($d);
     $id = intVal($d['user_id']??0);
     if (!$id) jsonOut(false,'user_id required.');
+    if (!dbOne('SELECT 1 FROM users WHERE user_id=?',[$id])) jsonOut(false,'User not found.',null,404);
     $data=[]; $params=[];
-    if (isset($d['status'])&&in_array($d['status'],['enabled','disabled'])) { $data[]='status=?'; $params[]=$d['status']; }
-    if (isset($d['role'])  &&in_array($d['role'],  ['admin','user']))       { $data[]='role=?';   $params[]=$d['role']; }
-    if (!empty($d['fullname'])) { $data[]='fullname=?'; $params[]=sanitize($d['fullname']); }
+    // An admin editing their own row could disable or demote themselves and
+    // be locked out of every admin page on the next request.
+    $isSelf = ($id === currentUserId());
+    if (isset($d['status'])&&in_array($d['status'],['enabled','disabled'])) {
+        if ($isSelf && $d['status']==='disabled') jsonOut(false,'You cannot disable your own account.');
+        $data[]='status=?'; $params[]=$d['status'];
+    }
+    if (isset($d['role'])  &&in_array($d['role'],  ['admin','user'])) {
+        if ($isSelf && $d['role']!=='admin') jsonOut(false,'You cannot remove your own admin role.');
+        // Never leave the system with no admin at all.
+        if ($d['role']!=='admin' && (int)dbOne("SELECT COUNT(*) c FROM users WHERE role='admin'")['c'] <= 1) {
+            jsonOut(false,'At least one admin account must remain.');
+        }
+        $data[]='role=?';   $params[]=$d['role'];
+    }
+    if (!empty($d['fullname'])) {
+        $nm = sanitize($d['fullname']);
+        if (mb_strlen($nm) > 120) jsonOut(false,'Name is too long (max 120 characters).');
+        $data[]='fullname=?'; $params[]=$nm;
+    }
     if (!empty($data)) { $params[]=$id; dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params); }
     logHistory(currentUserId(),'USER_UPDATED',"User #$id updated by admin");
     jsonOut(true,'User updated.');

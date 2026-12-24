@@ -16,7 +16,7 @@ if ($format === 'csv') {
     header('Content-Disposition: attachment; filename="starqe_stations.csv"');
     $out = fopen('php://output', 'w');
     fputcsv($out, array_keys($rows[0] ?? ['station_id'=>'','station_name'=>'','address'=>'','city'=>'','barangay'=>'','latitude'=>'','longitude'=>'','status'=>'','charging_type'=>'','power_capacity'=>'','available_ports'=>'','total_ports'=>'','price_per_kwh'=>'','operator'=>'']));
-    foreach ($rows as $r) fputcsv($out, $r);
+    foreach ($rows as $r) csvRow($out, $r);
     fclose($out);
     exit;
 }

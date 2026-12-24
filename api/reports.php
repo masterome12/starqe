@@ -1,7 +1,7 @@
 <?php
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
-if (!isLoggedIn()) jsonOut(false,'Login required',null,401);
+requireApiLogin();
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method==='GET') {
     // Map layer feed: pending reports plotted at their station's location,
@@ -30,6 +30,11 @@ if ($method==='POST') {
     $sid=intVal($_POST['station_id']??0); $type=clean($_POST['report_type']??''); $rem=sanitize($_POST['remarks']??'');
     if (!$sid||!$type) jsonOut(false,'station_id and report_type required.');
     if (!in_array($type,['full','offline','damaged','wrong_info','other'])) jsonOut(false,'Invalid type.');
+    // reports.fk_report_station is enforced, so an unknown id raised a
+    // constraint violation instead of a 404. api/favorites.php already
+    // checks this the same way.
+    if (!dbOne('SELECT 1 FROM stations WHERE station_id=?',[$sid])) jsonOut(false,'Station not found.',null,404);
+    if (mb_strlen($rem) > 500) jsonOut(false,'Remarks are too long (max 500 characters).');
     dbQuery('INSERT INTO reports (user_id,station_id,report_type,remarks) VALUES (?,?,?,?)',[currentUserId(),$sid,$type,$rem]);
     $rid=dbLastId(); logHistory(currentUserId(),'REPORT_SUBMITTED',"Report #$rid for station #$sid");
     jsonOut(true,'Report submitted. Thank you!',['report_id'=>$rid],201);

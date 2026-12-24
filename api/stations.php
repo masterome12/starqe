@@ -61,11 +61,15 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
-    if (!isAdmin()) jsonOut(false,'Admin only',null,403);
+    requireApiAdmin();
     requireCsrf();
     $d = $_POST;
     if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])||empty($d['longitude'])) jsonOut(false,'Required fields missing');
     if (!validLatLng((float)$d['latitude'],(float)$d['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
+    if (isset($d['status']) && !in_array($d['status'],STATION_STATUSES,true))            jsonOut(false,'Invalid status.');
+    if (isset($d['charging_type']) && !in_array($d['charging_type'],CHARGING_TYPES,true)) jsonOut(false,'Invalid charging type.');
+    if (intVal($d['available_ports']??2) > intVal($d['total_ports']??2)) jsonOut(false,'Available ports cannot exceed total ports.');
+    if (mb_strlen((string)($d['station_name']??'')) > 180) jsonOut(false,'Station name is too long (max 180 characters).');
     $city = sanitize($d['city']); $barangay = sanitize($d['barangay']??'');
     $barangayId = resolveBarangayId($city,$barangay);
     $new = ['station_name'=>sanitize($d['station_name']),'address'=>sanitize($d['address']??''),'city'=>$city,'barangay'=>$barangay,
@@ -82,21 +86,40 @@ if ($method === 'POST') {
 }
 
 if ($method === 'PUT') {
-    if (!isAdmin()) jsonOut(false,'Admin only',null,403);
+    requireApiAdmin();
     parse_str(file_get_contents('php://input'),$d);
     requireCsrf($d);
     $id = intVal($d['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
-    if (!validLatLng((float)($d['latitude']??0),(float)($d['longitude']??0))) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
     $before = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?',[$id]);
     if (!$before) jsonOut(false,'Station not found',null,404);
-    $city = sanitize($d['city']); $barangay = sanitize($d['barangay']??'');
+
+    // This is a full-row UPDATE, so every omitted key used to be written
+    // back as '' or 0 — a PUT carrying only station_id silently blanked
+    // the station's name, address, city, ports and price and still
+    // answered "Station updated". Missing keys now fall back to the
+    // stored value, and the fields that must be present are required.
+    foreach (['station_name','address','city','status','charging_type'] as $req) {
+        if (!isset($d[$req]) || trim((string)$d[$req]) === '') {
+            jsonOut(false, 'Missing required field: '.$req);
+        }
+    }
+    $val = fn(string $k) => $d[$k] ?? $before[$k];
+    if (!in_array($d['status'],STATION_STATUSES,true))      jsonOut(false,'Invalid status.');
+    if (!in_array($d['charging_type'],CHARGING_TYPES,true)) jsonOut(false,'Invalid charging type.');
+
+    $city = sanitize($val('city')); $barangay = sanitize($val('barangay'));
     $barangayId = resolveBarangayId($city,$barangay);
-    $after = ['station_name'=>sanitize($d['station_name']),'address'=>sanitize($d['address']),'city'=>$city,'barangay'=>$barangay,
-        'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>sanitize($d['status']),
-        'charging_type'=>sanitize($d['charging_type']),'power_capacity'=>floatVal($d['power_capacity']),
-        'available_ports'=>intVal($d['available_ports']),'total_ports'=>intVal($d['total_ports']),
-        'price_per_kwh'=>floatVal($d['price_per_kwh']),'operator'=>sanitize($d['operator'])];
+    $after = ['station_name'=>sanitize($val('station_name')),'address'=>sanitize($val('address')),'city'=>$city,'barangay'=>$barangay,
+        'latitude'=>floatVal($val('latitude')),'longitude'=>floatVal($val('longitude')),'status'=>sanitize($val('status')),
+        'charging_type'=>sanitize($val('charging_type')),'power_capacity'=>floatVal($val('power_capacity')),
+        'available_ports'=>intVal($val('available_ports')),'total_ports'=>intVal($val('total_ports')),
+        'price_per_kwh'=>floatVal($val('price_per_kwh')),'operator'=>sanitize($val('operator'))];
+    if (!validLatLng($after['latitude'],$after['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
+    if ($after['total_ports'] < 0 || $after['available_ports'] < 0) jsonOut(false,'Port counts cannot be negative.');
+    if ($after['total_ports'] > 255 || $after['available_ports'] > 255) jsonOut(false,'Port counts cannot exceed 255.');
+    if ($after['available_ports'] > $after['total_ports']) jsonOut(false,'Available ports cannot exceed total ports.');
+    if ($after['price_per_kwh'] < 0 || $after['power_capacity'] < 0) jsonOut(false,'Price and capacity cannot be negative.');
     dbQuery('UPDATE stations SET station_name=?,address=?,city=?,barangay=?,barangay_id=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
         [$after['station_name'],$after['address'],$after['city'],$after['barangay'],$barangayId,$after['latitude'],$after['longitude'],
          $after['status'],$after['charging_type'],$after['power_capacity'],$after['available_ports'],
@@ -107,7 +130,7 @@ if ($method === 'PUT') {
 }
 
 if ($method === 'DELETE') {
-    if (!isAdmin()) jsonOut(false,'Admin only',null,403);
+    requireApiAdmin();
     parse_str(file_get_contents('php://input'),$d);
     requireCsrf($d);
     $id = intVal($d['station_id']??$_GET['station_id']??0);

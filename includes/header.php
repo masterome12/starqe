@@ -29,12 +29,16 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
         <i class="bi bi-ev-station-fill"></i>STAR<span>QE</span>
     </a>
     <div class="navbar-links">
-        <a href="<?= BASE_URL ?>/map.php"       class="nav-link <?= ($activePage??'')==='map'?'active':'' ?>">
-            <i class="bi bi-map me-1"></i>Map
+        <?php /* data-primary survives the ≤768px nav collapse (icon-only).
+                 index.php and map.php have no sidebar, so without this a
+                 phone user on those pages had no route to Map or Dashboard
+                 at all — the hamburger is hidden when no sidebar exists. */ ?>
+        <a href="<?= BASE_URL ?>/map.php" data-primary title="Map" class="nav-link <?= ($activePage??'')==='map'?'active':'' ?>">
+            <i class="bi bi-map me-1" aria-hidden="true"></i><span>Map</span>
         </a>
         <?php if(isLoggedIn() && currentRole()!=='guest'): ?>
-            <a href="<?= BASE_URL ?>/dashboard.php"  class="nav-link <?= ($activePage??'')==='dashboard'?'active':'' ?>">
-                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            <a href="<?= BASE_URL ?>/dashboard.php" data-primary title="Dashboard" class="nav-link <?= ($activePage??'')==='dashboard'?'active':'' ?>">
+                <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i><span>Dashboard</span>
             </a>
             <a href="<?= BASE_URL ?>/bookings.php"   class="nav-link <?= ($activePage??'')==='bookings'?'active':'' ?>">
                 <i class="bi bi-calendar-check me-1"></i>Bookings
@@ -48,13 +52,13 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
             </a>
             <?php endif; ?>
             <div class="dropdown ms-2">
-                <div class="user-avatar" data-bs-toggle="dropdown" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <?= clean(currentName()) ?>" style="cursor:pointer">
+                <button type="button" class="user-avatar" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <?= clean(currentName()) ?>">
                     <?php if($userPic && file_exists(BASE_PATH.'/../assets/uploads/profiles/'.$userPic)): ?>
                         <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($userPic) ?>" alt="">
                     <?php else: ?>
                         <?= $userInitial ?>
                     <?php endif; ?>
-                </div>
+                </button>
                 <ul class="dropdown-menu dropdown-menu-end" style="min-width:200px">
                     <li class="px-3 py-2 border-bottom">
                         <div style="font-weight:700"><?= clean(currentName()) ?></div>

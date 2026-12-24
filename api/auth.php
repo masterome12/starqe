@@ -21,9 +21,19 @@ if ($action === 'login') {
     if (!$email||!$pw) jsonOut(false,'Email and password are required.');
     if (!validEmail($email)) jsonOut(false,'Please enter a valid email address.');
     $u = dbOne('SELECT * FROM users WHERE email=?',[$email]);
-    if (!$u) jsonOut(false,'No account found with this email.');
+    // One generic message for "no such account" and "wrong password". The
+    // two distinct messages were a free oracle for enumerating which email
+    // addresses are registered. The dummy verify keeps the timing of both
+    // branches comparable.
+    if (!$u) {
+        // A real bcrypt hash at the same cost, so a miss spends the same
+        // time hashing as a hit and the response time does not reveal
+        // whether the address exists.
+        password_verify($pw, '$2y$12$R8jODCvtpj/EeSbkQrjdH.5xapv4ojDy54HaP/i4o4U4i.Om/7Nyy');
+        jsonOut(false,'Incorrect email or password.');
+    }
     if ($u['status']==='disabled') jsonOut(false,'This account is inactive. Contact support.');
-    if (!password_verify($pw,$u['password_hash'])) jsonOut(false,'Incorrect password.');
+    if (!password_verify($pw,$u['password_hash'])) jsonOut(false,'Incorrect email or password.');
     setSession($u);
     unset($_SESSION['rl_'.md5(getClientIP())]);
     logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());

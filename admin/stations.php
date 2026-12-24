@@ -19,7 +19,7 @@ include '../includes/admin_sidebar.php';
   <!-- Filters -->
   <div class="card-s mb-4"><div class="card-bd p-3">
     <div class="row g-2 align-items-end">
-      <div class="col-md-4"><input type="text" class="inp" id="sq" placeholder="Search stations…" oninput="APP.debounce(load,350)()"></div>
+      <div class="col-md-4"><input type="text" class="inp" id="sq" placeholder="Search stations…" oninput="onSearch()"></div>
       <div class="col-md-2"><select class="inp" id="ss" onchange="load()">
         <option value="">All Status</option><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option>
       </select></div>
@@ -44,7 +44,7 @@ include '../includes/admin_sidebar.php';
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="sc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>Station</th><th>City</th><th>Barangay</th><th>Type</th><th>Status</th><th>Ports</th><th>Rate</th><th>Operator</th><th>Actions</th></tr></thead>
+      <thead><tr><th scope="col">Station</th><th scope="col">City</th><th scope="col">Barangay</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Ports</th><th scope="col">Rate</th><th scope="col">Operator</th><th scope="col">Actions</th></tr></thead>
       <tbody id="stbl"><tr><td colspan="9" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
     <div class="p-3 border-top d-flex justify-content-center">
@@ -59,24 +59,24 @@ include '../includes/admin_sidebar.php';
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title" id="sModalTitle">Add Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
-        <div id="sm-alert" class="alert alert-danger d-none"></div>
+        <div id="sm-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
         <input type="hidden" id="s-id">
         <div class="row g-3">
-          <div class="col-md-8"><label class="lbl">Station Name *</label><input type="text" class="inp" id="s-name" placeholder="e.g. AC Mobility - Mall Name"></div>
-          <div class="col-md-4"><label class="lbl">Status</label>
+          <div class="col-md-8"><label class="lbl" for="s-name">Station Name *</label><input type="text" class="inp" id="s-name" placeholder="e.g. AC Mobility - Mall Name"></div>
+          <div class="col-md-4"><label class="lbl" for="s-status">Status</label>
             <select class="inp" id="s-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
-          <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="s-addr" placeholder="Street address"></div>
-          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati" oninput="refreshBrgyDatalist()"></div>
-          <div class="col-md-4"><label class="lbl">Barangay</label><input type="text" class="inp" id="s-brgy" list="brgy-list" placeholder="e.g. Kapitolyo"><datalist id="brgy-list"></datalist></div>
-          <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="s-lat" placeholder="14.5547"></div>
-          <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="s-lng" placeholder="121.0244"></div>
-          <div class="col-md-3"><label class="lbl">Type</label>
+          <div class="col-12"><label class="lbl" for="s-addr">Address *</label><input type="text" class="inp" id="s-addr" placeholder="Street address"></div>
+          <div class="col-md-4"><label class="lbl" for="s-city">City *</label><input type="text" class="inp" id="s-city" placeholder="e.g. Makati" oninput="refreshBrgyDatalist()"></div>
+          <div class="col-md-4"><label class="lbl" for="s-brgy">Barangay</label><input type="text" class="inp" id="s-brgy" list="brgy-list" placeholder="e.g. Kapitolyo"><datalist id="brgy-list"></datalist></div>
+          <div class="col-md-4"><label class="lbl" for="s-lat">Latitude *</label><input type="number" step="any" class="inp" id="s-lat" placeholder="14.5547"></div>
+          <div class="col-md-4"><label class="lbl" for="s-lng">Longitude *</label><input type="number" step="any" class="inp" id="s-lng" placeholder="121.0244"></div>
+          <div class="col-md-3"><label class="lbl" for="s-type">Type</label>
             <select class="inp" id="s-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
-          <div class="col-md-3"><label class="lbl">Power (kW)</label><input type="number" step="0.01" class="inp" id="s-power" value="7.4"></div>
-          <div class="col-md-3"><label class="lbl">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="s-price" value="12.00"></div>
-          <div class="col-md-3"><label class="lbl">Operator</label><input type="text" class="inp" id="s-op" placeholder="e.g. AC Mobility"></div>
-          <div class="col-md-3"><label class="lbl">Available Ports</label><input type="number" class="inp" id="s-avail" value="2" min="0"></div>
-          <div class="col-md-3"><label class="lbl">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
+          <div class="col-md-3"><label class="lbl" for="s-power">Power (kW)</label><input type="number" step="0.01" class="inp" id="s-power" value="7.4"></div>
+          <div class="col-md-3"><label class="lbl" for="s-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="s-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl" for="s-op">Operator</label><input type="text" class="inp" id="s-op" placeholder="e.g. AC Mobility"></div>
+          <div class="col-md-3"><label class="lbl" for="s-avail">Available Ports</label><input type="number" class="inp" id="s-avail" value="2" min="0"></div>
+          <div class="col-md-3"><label class="lbl" for="s-total">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
         </div>
         <div class="mt-3 p-3 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2)">
           <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem"><i class="bi bi-info-circle me-1"></i>Click map to auto-fill coordinates</div>
@@ -106,13 +106,13 @@ function refreshBrgyDatalist(){
   const city=(document.getElementById('s-city').value||'').trim().toLowerCase();
   const dl=document.getElementById('brgy-list');
   const opts=brgyList.filter(b=>!city||b.city.toLowerCase()===city);
-  dl.innerHTML=opts.map(b=>`<option value="${b.name}">`).join('');
+  dl.innerHTML=opts.map(b=>`<option value="${APP.esc(b.name)}">`).join('');
 }
 
 async function load(page=1){
   curPage=page;
   const r=await APP.get(BASE+'/api/stations.php',{q:document.getElementById('sq').value,status:document.getElementById('ss').value,type:document.getElementById('st').value,page,per_page:PER_PAGE});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({tableId:'stbl',colspan:9,counters:['sc']},r.message,'load(curPage)');return;}
   const rows=r.data.rows, total=r.data.total, pages=r.data.pages;
   document.getElementById('sc').textContent=total+' station(s)';
   const cols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
@@ -131,7 +131,7 @@ async function load(page=1){
     <td style="font-size:.8rem">${APP.esc(s.operator)||'—'}</td>
     <td><div class="d-flex gap-1">
       <button class="btn btn-sm btn-outline-secondary" onclick="edit(${s.station_id})" title="Edit"><i class="bi bi-pencil"></i></button>
-      <button class="btn btn-sm btn-outline-danger" onclick="del(${s.station_id},'${APP.escJs(s.station_name)}')"><i class="bi bi-trash"></i></button>
+      <button class="btn btn-sm btn-outline-danger" onclick="del(${s.station_id},'${APP.escJs(s.station_name)}')" title="Delete station" aria-label="Delete ${APP.esc(s.station_name)}"><i class="bi bi-trash" aria-hidden="true"></i></button>
     </div></td>
   </tr>`).join('');
 }
@@ -240,6 +240,12 @@ async function toggleReportsLayer(){
 }
 
 loadBarangays();
+// Hoisted once. The input previously called APP.debounce(...)() inline,
+// which built a NEW debounced function per keystroke — so each one kept
+// its own timer and every keystroke fired a request. Typing "Makati"
+// sent six, and whichever response landed last won regardless of order.
+const onSearch = APP.debounce(()=>load(1), 350);
+
 load();
 setInterval(()=>load(curPage),180000);
 </script>

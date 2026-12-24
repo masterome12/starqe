@@ -1,7 +1,7 @@
 <?php
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
-if (!isAdmin()) jsonOut(false,'Admin only',null,403);
+requireApiAdmin();
 
 // Coverage-gap view for urban planning: every reference barangay, how
 // many stations/ports it has, and station density per 10,000 residents.

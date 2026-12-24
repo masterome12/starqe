@@ -18,7 +18,7 @@ include '../includes/admin_sidebar.php';
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="rc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>Reporter</th><th>Station</th><th>Type</th><th>Remarks</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <thead><tr><th scope="col">Reporter</th><th scope="col">Station</th><th scope="col">Type</th><th scope="col">Remarks</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Action</th></tr></thead>
       <tbody id="rtbl"><tr><td colspan="7" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
     <div class="p-3 border-top d-flex justify-content-center"><div id="rpager" class="pager"></div></div>
@@ -31,7 +31,7 @@ include '../includes/admin_sidebar.php';
     <div class="modal-header"><h5 class="modal-title">Review Report</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div id="rv-details" class="p-3 rounded mb-3" style="background:var(--bg)"></div>
-      <div><label class="lbl">Admin Note (optional)</label>
+      <div><label class="lbl" for="rv-note">Admin Note (optional)</label>
         <textarea class="inp" id="rv-note" rows="3" style="resize:none" placeholder="Add a note…"></textarea></div>
       <input type="hidden" id="rv-id">
     </div>
@@ -50,7 +50,7 @@ const TLBLS={full:'Full/No Ports',offline:'Offline',damaged:'Damaged',wrong_info
 async function load(page=1,status=curS){
   curP=page; curS=status;
   const r=await APP.get(BASE+'/api/reports.php',{page,status});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({tableId:'rtbl',colspan:7,counters:['rc']},r.message,'load(1)');return;}
   const{reports,total,pages}=r.data;
   document.getElementById('rc').textContent=total+' report(s)';
   const tbody=document.getElementById('rtbl');

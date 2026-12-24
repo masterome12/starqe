@@ -96,7 +96,7 @@ include 'includes/header.php';
     <h2 style="color:#fff;font-size:2.05rem;margin-bottom:.75rem">Ready to go electric?</h2>
     <p style="color:rgba(255,255,255,.8);max-width:460px;margin:0 auto 1.75rem">Join thousands of EV drivers across the Philippines using STARQE.</p>
     <div class="d-flex gap-3 justify-content-center flex-wrap">
-      <a href="<?= BASE_URL ?>/register.php" class="btn" style="background:#fff;color:var(--blue);border-radius:var(--r-pill);padding:.6rem 2rem;font-weight:500">Create Free Account</a>
+      <a href="<?= BASE_URL ?>/register.php" class="btn" style="background:#fff;color:var(--blue-text);border-radius:var(--r-pill);padding:.6rem 2rem;font-weight:500">Create Free Account</a>
       <a href="<?= BASE_URL ?>/map.php" class="btn btn-outline-light">Explore Map</a>
     </div>
   </div>
@@ -104,8 +104,10 @@ include 'includes/header.php';
 <?php endif; ?>
 
 <?php
-$extraScripts = '';
-include 'includes/footer.php';
+// Buffered into $extraScripts so footer.php emits this inside <body>, after
+// Leaflet and app-core.js. It used to be printed after the footer's
+// </html>, which worked by accident but is invalid markup.
+ob_start();
 ?>
 <script>
 const BASE = '<?= BASE_URL ?>';
@@ -113,39 +115,60 @@ const BASE = '<?= BASE_URL ?>';
 const hmap = L.map('hero-map',{zoomControl:false,scrollWheelZoom:false,dragging:false,attributionControl:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(hmap);
 hmap.setView([14.5995,120.9842],10);
-const cols={available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'};
+const cols = APP.statusColors;
 
-fetch(BASE+'/api/stations.php').then(r=>r.json()).then(res=>{
-  if(!res.success) return;
+(async () => {
   const prev = document.getElementById('station-preview');
-  let cnt=0;
-  res.data.forEach(s=>{
+  // APP.get() wraps fetch with a try/catch and a consistent envelope. The
+  // bare fetch().then() here had no .catch(), so a dropped connection or a
+  // non-JSON error page left this section permanently blank with an
+  // unhandled promise rejection and no message to the visitor.
+  const res = await APP.get(BASE+'/api/stations.php');
+  if (!res.success) {
+    prev.innerHTML = '<div class="col-12"><div class="empty"><i class="bi bi-wifi-off"></i>'
+      + '<h5>Could not load stations right now</h5>'
+      + '<p>Check your connection and refresh the page.</p></div></div>';
+    return;
+  }
+  let cnt = 0;
+  res.data.forEach(s => {
     L.circleMarker([+s.latitude,+s.longitude],{radius:7,fillColor:cols[s.status]||'#ccc',color:'#fff',weight:2,fillOpacity:.9})
-      .bindPopup('<b>'+s.station_name+'</b><br>'+s.city).addTo(hmap);
-    if(cnt<6&&s.status==='available'){
+      .bindPopup('<b>'+APP.esc(s.station_name)+'</b><br>'+APP.esc(s.city)).addTo(hmap);
+    if (cnt<6 && s.status==='available') {
       cnt++;
       prev.insertAdjacentHTML('beforeend',`
       <div class="col-md-6 col-lg-4">
         <div class="station-card">
           <div class="p-3">
             <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem"><i class="bi bi-lightning me-1"></i>${s.charging_type}</span>
+              <span class="pill type-${s.charging_type.toLowerCase().replace('/','')}" style="font-size:.7rem"><i class="bi bi-lightning me-1" aria-hidden="true"></i>${APP.esc(s.charging_type)}</span>
               <span class="pill pill-available">Available</span>
             </div>
-            <div style="font-weight:700;font-size:.95rem" class="text-truncate mb-1">${APP.esc(s.station_name)}</div>
-            <div style="font-size:.78rem;color:var(--muted)" class="text-truncate mb-2"><i class="bi bi-geo-alt me-1"></i>${APP.esc(s.address)}, ${APP.esc(s.city)}</div>
+            <div class="sc-title text-truncate mb-1">${APP.esc(s.station_name)}</div>
+            <div class="sc-addr text-truncate mb-2"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>${APP.esc(s.address)}, ${APP.esc(s.city)}</div>
             <div class="d-flex justify-content-between align-items-center mb-3">
-              <span style="font-size:.8rem;color:var(--muted)"><i class="bi bi-plug me-1"></i>${s.available_ports}/${s.total_ports} free</span>
-              <span style="font-size:.85rem;font-weight:700;color:var(--green)">₱${(+s.price_per_kwh).toFixed(2)}/kWh</span>
+              <span class="sc-ports"><i class="bi bi-plug me-1" aria-hidden="true"></i>${s.available_ports}/${s.total_ports} free</span>
+              <span class="sc-price">₱${(+s.price_per_kwh).toFixed(2)}/kWh</span>
             </div>
             <div class="d-flex gap-2">
-              <a href="${BASE}/map.php?sid=${s.station_id}" class="btn btn-outline-secondary btn-sm flex-fill"><i class="bi bi-map me-1"></i>View</a>
-              <a href="${BASE}/booking.php?station_id=${s.station_id}" class="btn-green btn btn-sm flex-fill"><i class="bi bi-calendar-plus me-1"></i>Book</a>
+              <a href="${BASE}/map.php?sid=${s.station_id}" class="btn btn-outline-secondary btn-sm flex-fill"><i class="bi bi-map me-1" aria-hidden="true"></i>Show on map</a>
+              <a href="${BASE}/booking.php?station_id=${s.station_id}" class="btn-green btn btn-sm flex-fill"><i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Book</a>
             </div>
           </div>
         </div>
       </div>`);
     }
   });
-});
+  // Every station could be busy/full/maintenance, in which case the loop
+  // above renders nothing — say so instead of showing an empty row.
+  if (!cnt) {
+    prev.innerHTML = '<div class="col-12"><div class="empty"><i class="bi bi-ev-station"></i>'
+      + '<h5>No stations are free right now</h5>'
+      + '<p>Open the live map to see busy and full stations near you.</p></div></div>';
+  }
+})();
 </script>
+<?php
+$extraScripts = ob_get_clean();
+include 'includes/footer.php';
+?>

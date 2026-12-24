@@ -36,7 +36,6 @@
 
 <!-- ── SCRIPTS ────────────────────────────────────────────── -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -46,7 +45,8 @@
 // Auto-dismiss flash alerts
 document.querySelectorAll('.flash-alert').forEach(el => setTimeout(()=>el.remove(),5000));
 // Tooltips
-document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el=>new bootstrap.Tooltip(el));
+/* No element in this project uses data-bs-toggle="tooltip"; the
+   title-attribute controls rely on the browser's native tooltip. */
 </script>
 </body>
 </html>

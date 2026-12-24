@@ -6,6 +6,17 @@ $sid     = intVal($_GET['station_id']??0);
 $ref     = clean($_GET['ref']??'');
 $station = $sid ? dbOne('SELECT * FROM stations WHERE station_id=?',[$sid]) : null;
 $booking = $ref ? dbOne('SELECT b.*,s.station_name,s.address,s.city,s.charging_type,s.power_capacity,s.price_per_kwh,s.operator,s.latitude,s.longitude FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.reference_no=?',[$ref]) : null;
+// A reference number is not a secret — it gets screenshotted, emailed and
+// pasted into chats — so looking one up has to be ownership-checked the
+// same way api/bookings.php?ref= already does. Without this, any signed-in
+// user could read another customer's station, schedule, amount and notes
+// just by putting their ref in the URL.
+if ($booking && !isAdmin() && (int)$booking['user_id'] !== currentUserId()) {
+    http_response_code(404);
+    $booking = null;
+    $ref     = '';
+    setFlash('error','That booking reference was not found in your account.');
+}
 if ($booking && !$station) $station = dbOne('SELECT * FROM stations WHERE station_id=?',[(int)$booking['station_id']]);
 $isFav   = ($station && isUser()) ? isFavorite(currentUserId(),(int)$station['station_id']) : false;
 include 'includes/header.php';
@@ -26,7 +37,7 @@ include 'includes/user_sidebar.php';
       <div class="row g-4">
         <div class="col-md-6">
           <div class="mb-3"><div class="lbl">Reference No.</div>
-            <div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green)"><?= clean($booking['reference_no']) ?></div></div>
+            <div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green-text)"><?= clean($booking['reference_no']) ?></div></div>
           <div class="mb-3"><div class="lbl">Station</div>
             <div style="font-weight:600"><?= clean($booking['station_name']) ?></div>
             <div style="font-size:.8rem;color:var(--muted)"><?= clean($booking['address']??'') ?>, <?= clean($booking['city']) ?></div></div>
@@ -38,7 +49,7 @@ include 'includes/user_sidebar.php';
           <div class="mb-3"><div class="lbl">Charging Type</div><div><?= $booking['charging_type'] ?> · <?= $booking['power_capacity'] ?>kW</div></div>
           <div class="mb-3"><div class="lbl">Operator</div><div><?= clean($booking['operator']??'—') ?></div></div>
           <div class="mb-3"><div class="lbl">Estimated Cost</div>
-            <div style="font-family:var(--font-h);font-size:1.5rem;font-weight:800;color:var(--green)">₱<?= number_format($booking['total_amount'],2) ?></div>
+            <div style="font-family:var(--font-h);font-size:1.5rem;font-weight:800;color:var(--green-text)">₱<?= number_format($booking['total_amount'],2) ?></div>
             <div style="font-size:.75rem;color:var(--muted)">₱<?= number_format($booking['price_per_kwh'],2) ?>/kWh × <?= $booking['power_capacity'] ?>kW × <?= $booking['duration_hours'] ?>h</div></div>
         </div>
       </div>
@@ -106,20 +117,20 @@ include 'includes/user_sidebar.php';
           <?php if($station['status']==='maintenance'): ?>
           <div class="alert alert-warning"><i class="bi bi-tools me-2"></i>Under maintenance — cannot be booked.</div>
           <?php else: ?>
-          <div id="book-alert" class="alert alert-danger d-none"></div>
+          <div id="book-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
           <div class="mb-3">
-            <label class="lbl">Date</label>
+            <label class="lbl" for="bdate">Date</label>
             <input type="date" class="inp" id="bdate" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d',strtotime('+'.$settings['booking_advance_days'].' days')) ?>" value="<?= date('Y-m-d') ?>">
           </div>
           <div class="row g-3 mb-3">
             <div class="col-7">
-              <label class="lbl">Time</label>
+              <label class="lbl" for="btime">Time</label>
               <select class="inp" id="btime">
                 <?php for($h=6;$h<=22;$h++) foreach(['00','30'] as $m) { $v=sprintf('%02d:%s:00',$h,$m); echo "<option value='$v'>".date('h:i A',strtotime($v))."</option>"; } ?>
               </select>
             </div>
             <div class="col-5">
-              <label class="lbl">Duration</label>
+              <label class="lbl" for="bdur">Duration</label>
               <select class="inp" id="bdur" onchange="updateCost()">
                 <?php for($i=1;$i<=$settings['max_booking_hours'];$i++): ?>
                 <option value="<?= $i ?>"><?= $i ?> Hour<?= $i>1?'s':'' ?></option>
@@ -128,14 +139,14 @@ include 'includes/user_sidebar.php';
             </div>
           </div>
           <div class="mb-3">
-            <label class="lbl">Notes (optional)</label>
+            <label class="lbl" for="bnotes">Notes (optional)</label>
             <textarea class="inp" id="bnotes" rows="2" placeholder="Special requests…" style="resize:none"></textarea>
           </div>
           <div class="p-3 mb-3 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2)">
             <div class="lbl mb-1">Estimated Cost</div>
             <div class="d-flex justify-content-between align-items-center">
               <div style="font-size:.82rem;color:var(--muted)"><?= $station['power_capacity'] ?>kW × ₱<?= number_format($station['price_per_kwh'],2) ?> × <span id="est-h">1</span>h</div>
-              <div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green)" id="est-cost">₱<?= number_format($station['power_capacity']*$station['price_per_kwh'],2) ?></div>
+              <div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green-text)" id="est-cost">₱<?= number_format($station['power_capacity']*$station['price_per_kwh'],2) ?></div>
             </div>
           </div>
           <button class="btn-green btn w-100 py-2" id="book-btn" onclick="doBook()"><i class="bi bi-calendar-check me-2"></i>Confirm Booking</button>
@@ -152,14 +163,24 @@ include 'includes/user_sidebar.php';
 </div></div>
 
 <!-- Report Modal -->
+<?php
+// These blocks call L.map() and APP.* at top level, so they must run
+// AFTER includes/footer.php loads Leaflet and app-core.js. Buffering
+// them into $extraScripts lets footer.php emit them in the right
+// place — previously they were printed before the footer, so the very
+// first statement threw "L is not defined" and aborted the block,
+// leaving doBook()/toggleFav()/submitReport() undefined and the
+// Confirm Booking button inert.
+$extraScripts = '';
+?>
 <?php if($station): ?>
 <div class="modal fade" id="reportModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h5 class="modal-title"><i class="bi bi-flag me-2 text-danger"></i>Report Station</h5>
       <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
-      <div id="rep-alert" class="alert alert-danger d-none"></div>
-      <div class="mb-3"><label class="lbl">Report Type</label>
+      <div id="rep-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
+      <div class="mb-3"><label class="lbl" for="rtype">Report Type</label>
         <select class="inp" id="rtype">
           <option value="full">Station Full / No Ports</option>
           <option value="offline">Station Offline</option>
@@ -168,7 +189,7 @@ include 'includes/user_sidebar.php';
           <option value="other">Other</option>
         </select>
       </div>
-      <div class="mb-3"><label class="lbl">Remarks</label>
+      <div class="mb-3"><label class="lbl" for="rremarks">Remarks</label>
         <textarea class="inp" id="rremarks" rows="3" placeholder="Describe the issue…" style="resize:none"></textarea>
       </div>
     </div>
@@ -178,15 +199,26 @@ include 'includes/user_sidebar.php';
     </div>
   </div></div>
 </div>
+<?php ob_start(); ?>
 <script>
 const KWH=<?= $station['power_capacity'] ?>, RATE=<?= $station['price_per_kwh'] ?>;
 function updateCost(){const h=+document.getElementById('bdur').value;document.getElementById('est-h').textContent=h;document.getElementById('est-cost').textContent='₱'+(KWH*RATE*h).toLocaleString('en-PH',{minimumFractionDigits:2});}
 
-// Mini map
-const mm=L.map('mini-map',{zoomControl:false,attributionControl:false,dragging:false});
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mm);
-mm.setView([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>],15);
-L.marker([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>]).addTo(mm).bindPopup(<?= json_encode($station['station_name'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>).openPopup();
+// Mini map — only the new-booking branch renders #mini-map, but this
+// script block also runs on the ?ref= detail view (where $station is
+// populated from the booking). Without this guard L.map() threw "Map
+// container not found" there on every load, aborting the rest of the
+// block — which is why the detail page's Report Station button did
+// nothing.
+// Non-interactive preview: with scroll-wheel zoom left on, scrolling the
+// page over this card zoomed a map that can't even be panned instead of
+// scrolling past it.
+if (document.getElementById('mini-map')) {
+  const mm=L.map('mini-map',{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,touchZoom:false,doubleClickZoom:false,keyboard:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mm);
+  mm.setView([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>],15);
+  L.marker([<?= $station['latitude'] ?>,<?= $station['longitude'] ?>]).addTo(mm).bindPopup(<?= json_encode($station['station_name'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>).openPopup();
+}
 
 async function doBook(){
   const btn=document.getElementById('book-btn'),alr=document.getElementById('book-alert');
@@ -206,8 +238,9 @@ async function submitReport(){
   else{document.getElementById('rep-alert').textContent=r.message;document.getElementById('rep-alert').classList.remove('d-none');}
 }
 </script>
-<?php endif; ?>
+<?php $extraScripts .= ob_get_clean(); endif; ?>
 <?php if($booking): ?>
+<?php ob_start(); ?>
 <script>
 async function cancelBook(id,ref){
   APP.confirm('Cancel booking <b>'+ref+'</b>? This cannot be undone.',async()=>{
@@ -216,5 +249,5 @@ async function cancelBook(id,ref){
   },'Cancel Booking');
 }
 </script>
-<?php endif; ?>
+<?php $extraScripts .= ob_get_clean(); endif; ?>
 <?php include 'includes/footer.php'; ?>

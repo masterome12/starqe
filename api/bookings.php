@@ -1,7 +1,7 @@
 <?php
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
-if (!isLoggedIn()) jsonOut(false,'Login required',null,401);
+requireApiLogin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -34,7 +34,7 @@ if ($method === 'GET') {
         $tot  = (int)(dbOne("SELECT COUNT(*) c FROM bookings b JOIN stations s ON b.station_id=s.station_id JOIN users u ON b.user_id=u.user_id $wc",$p)['c']??0);
         jsonOut(true,'ok',['bookings'=>$rows,'total'=>$tot,'pages'=>ceil($tot/$per)]);
     }
-    $status = clean($_GET['status']??'');
+    $status = sanitize($_GET['status']??'');
     $w = $status ? 'AND b.status=?' : '';
     $p = $status ? [currentUserId(),$status] : [currentUserId()];
     $rows = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type,s.latitude,s.longitude FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? $w ORDER BY b.created_at DESC",$p);
@@ -50,15 +50,46 @@ if ($method === 'POST') {
     $dur  = intVal($_POST['duration_hours']??1);
     $notes= sanitize($_POST['notes']??'');
     if (!$sid||!$date||!$time) jsonOut(false,'Station, date, and time are required.');
-    if (strtotime($date)<strtotime('today')) jsonOut(false,'Cannot book in the past.');
+
+    // Validate the shapes before anything reaches a DATE/TIME column —
+    // otherwise a value like "99:99" reaches the INSERT and MySQL raises
+    // an exception instead of this returning a usable message.
+    $dateObj = DateTime::createFromFormat('Y-m-d', $date);
+    if (!$dateObj || $dateObj->format('Y-m-d') !== $date) jsonOut(false,'Please choose a valid date.');
+    if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/',$time)) jsonOut(false,'Please choose a valid time.');
+    $time = substr($time,0,5) . ':00';
+
+    // Compare the full start datetime, not just the date: checking the
+    // date alone let someone book 00:30 today at 23:00 tonight.
+    $start = new DateTime("$date " . substr($time,0,5));
+    if ($start < new DateTime()) jsonOut(false,'That time has already passed. Choose a later slot.');
+
     $s = dbOne('SELECT * FROM stations WHERE station_id=?',[$sid]);
-    if (!$s) jsonOut(false,'Station not found.');
+    if (!$s) jsonOut(false,'Station not found.',null,404);
     if ($s['status']==='maintenance') jsonOut(false,'Station is under maintenance.');
     $cfg = getSettings();
     if ($dur<1||$dur>$cfg['max_booking_hours']) jsonOut(false,'Duration must be 1–'.$cfg['max_booking_hours'].' hours.');
-    // Slot check
-    $conflict = dbOne('SELECT 1 FROM bookings WHERE station_id=? AND booking_date=? AND booking_time=? AND status IN (\'pending\',\'confirmed\')',[$sid,$date,$time]);
-    if ($conflict) jsonOut(false,'This slot is already booked. Choose a different time.');
+
+    // The booking window was previously enforced only as the date input's
+    // `max` attribute, so a direct POST could reserve slots years out.
+    $advance = max(1,(int)$cfg['booking_advance_days']);
+    $limit   = (new DateTime('today'))->modify("+$advance days")->setTime(23,59,59);
+    if ($start > $limit) jsonOut(false,"You can only book up to $advance days ahead.");
+
+    // Overlap check across the whole requested interval. The old query
+    // matched an identical booking_time only, so a 4-hour booking at
+    // 10:00 and a 2-hour one at 11:00 were both accepted on the same
+    // port. A station serves `total_ports` cars at once, so the slot is
+    // only full once that many active bookings overlap the interval.
+    $ports    = max(1,(int)$s['total_ports']);
+    $overlaps = (int)(dbOne(
+        "SELECT COUNT(*) c FROM bookings
+          WHERE station_id=? AND booking_date=? AND status IN ('pending','confirmed')
+            AND booking_time < ADDTIME(?, SEC_TO_TIME(?*3600))
+            AND ADDTIME(booking_time, SEC_TO_TIME(duration_hours*3600)) > ?",
+        [$sid,$date,$time,$dur,$time]
+    )['c'] ?? 0);
+    if ($overlaps >= $ports) jsonOut(false,'All ports at this station are booked for that time. Choose a different slot.');
     $total = round($s['power_capacity']*$s['price_per_kwh']*$dur,2);
     $ref   = genRef('STQ');
     dbQuery('INSERT INTO bookings (user_id,station_id,booking_date,booking_time,duration_hours,total_amount,status,reference_no,notes) VALUES (?,?,?,?,?,?,\'pending\',?,?)',
@@ -77,11 +108,19 @@ if ($method === 'PUT') {
     if (!$id||!$status) jsonOut(false,'booking_id and status required.');
     $b = dbOne('SELECT * FROM bookings WHERE booking_id=?',[$id]);
     if (!$b) jsonOut(false,'Not found.',null,404);
+    if (!in_array($status,['pending','confirmed','cancelled','completed'])) jsonOut(false,'Invalid status.');
     if (!isAdmin()) {
         if ((int)$b['user_id']!==currentUserId()) jsonOut(false,'Forbidden',null,403);
         if ($status!=='cancelled') jsonOut(false,'Users may only cancel.');
+        // Only a still-active booking can be cancelled. Without this a
+        // user could PUT status=cancelled on their own *completed*
+        // booking, dropping it out of the revenue totals (which sum
+        // 'confirmed'+'completed') and erasing what they were billed.
+        if (!in_array($b['status'],['pending','confirmed'])) {
+            jsonOut(false,'This booking can no longer be cancelled.',null,409);
+        }
     }
-    if (!in_array($status,['pending','confirmed','cancelled','completed'])) jsonOut(false,'Invalid status.');
+    if ($b['status']===$status) jsonOut(true,'Booking already '.$status.'.');
     dbQuery('UPDATE bookings SET status=? WHERE booking_id=?',[$status,$id]);
     logHistory(currentUserId(),'BOOKING_STATUS',"Booking #$id → $status");
     jsonOut(true,'Booking updated.');

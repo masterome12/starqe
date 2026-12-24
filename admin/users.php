@@ -14,14 +14,14 @@ include '../includes/admin_sidebar.php';
   </div>
   <div class="card-s mb-4"><div class="card-bd p-3">
     <div class="row g-2">
-      <div class="col-md-6"><input type="text" class="inp" id="uq" placeholder="Search by name or email…" oninput="APP.debounce(()=>load(1),350)()"></div>
+      <div class="col-md-6"><input type="text" class="inp" id="uq" placeholder="Search by name or email…" oninput="onSearch()"></div>
       <div class="col-md-3"><button class="btn-green btn w-100" onclick="load(1)"><i class="bi bi-search me-1"></i>Search</button></div>
     </div>
   </div></div>
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="uc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+      <thead><tr><th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Registered</th><th scope="col">Actions</th></tr></thead>
       <tbody id="utbl"><tr><td colspan="6" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
     <div class="p-3 border-top d-flex justify-content-center"><div id="upager" class="pager"></div></div>
@@ -33,12 +33,12 @@ include '../includes/admin_sidebar.php';
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h5 class="modal-title">Edit User</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
-      <div id="eu-alert" class="alert alert-danger d-none"></div>
+      <div id="eu-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
       <input type="hidden" id="eu-id">
-      <div class="mb-3"><label class="lbl">Full Name</label><input type="text" class="inp" id="eu-name"></div>
-      <div class="mb-3"><label class="lbl">Role</label>
+      <div class="mb-3"><label class="lbl" for="eu-name">Full Name</label><input type="text" class="inp" id="eu-name"></div>
+      <div class="mb-3"><label class="lbl" for="eu-role">Role</label>
         <select class="inp" id="eu-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
-      <div class="mb-3"><label class="lbl">Status</label>
+      <div class="mb-3"><label class="lbl" for="eu-status">Status</label>
         <select class="inp" id="eu-status"><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></div>
     </div>
     <div class="modal-footer">
@@ -54,7 +54,7 @@ const BASE='<?= BASE_URL ?>'; let curPage=1;
 async function load(page=1){
   curPage=page;
   const r=await APP.get(BASE+'/api/users.php',{page,q:document.getElementById('uq').value});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({tableId:'utbl',colspan:6,counters:['uc']},r.message,'load(1)');return;}
   const {users,total,pages}=r.data;
   document.getElementById('uc').textContent=total+' user(s)';
   const tbody=document.getElementById('utbl');
@@ -120,5 +120,11 @@ function delUser(id,name){
     if(r.success){APP.toast('Deleted.','success');load(curPage);}else APP.toast(r.message,'error');
   },'Delete User');
 }
+// Hoisted once. The input previously called APP.debounce(...)() inline,
+// which built a NEW debounced function per keystroke — so each one kept
+// its own timer and every keystroke fired a request. Typing "Makati"
+// sent six, and whichever response landed last won regardless of order.
+const onSearch = APP.debounce(()=>load(1), 350);
+
 load();
 </script>

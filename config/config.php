@@ -4,6 +4,25 @@
 // Include this at the top of every page
 // ============================================================
 
+// ── Error display ───────────────────────────────────────────
+// Errors are logged, never printed: an uncaught PDOException would
+// otherwise dump the failing SQL, its bound parameters, and absolute
+// filesystem paths straight into the HTTP response. Flip DEBUG_MODE on
+// only on a local machine.
+const DEBUG_MODE = false;
+error_reporting(E_ALL);
+ini_set('display_errors', DEBUG_MODE ? '1' : '0');
+ini_set('log_errors', '1');
+
+// Session cookies are hidden from JavaScript and not sent on cross-site
+// requests, so a stray XSS or a forged form can't lift or ride the
+// session. Must be set before session_start() to take effect.
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => !empty($_SERVER['HTTPS']),
+    'path'     => '/',
+]);
 session_start();
 
 // ── Database ────────────────────────────────────────────────
@@ -52,6 +71,13 @@ function getDB(): PDO {
 // name instead of using SELECT *.
 const STATION_COLUMNS = 'station_id,station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator,created_at,updated_at';
 
+// Mirrors the ENUM definitions in database/starqe_db.sql. Validate against
+// these before writing, so a bad value is a clear 400 instead of a MySQL
+// strict-mode exception surfacing as a generic 500.
+const STATION_STATUSES = ['available','busy','maintenance','full'];
+const CHARGING_TYPES   = ['AC','DC','AC/DC'];
+const BOOKING_STATUSES = ['pending','confirmed','cancelled','completed'];
+
 // Resolves a free-text city/barangay pair to its barangays.barangay_id,
 // case-insensitively. Returns null rather than guessing when there's no
 // exact match, so dirty/unmapped input is left for manual review instead
@@ -87,11 +113,44 @@ function currentUserId(): int { return (int)($_SESSION['user_id'] ?? 0); }
 function currentRole(): string  { return $_SESSION['role']     ?? 'guest'; }
 function currentName(): string  { return $_SESSION['fullname'] ?? 'Guest'; }
 
+// Re-reads role/status from the database once per request and syncs the
+// session to it. Without this, status and role were only ever checked at
+// login: disabling an abusive account or demoting an admin had no effect
+// until that person happened to log out, so their open tab kept full
+// access indefinitely. Returns false if the account is gone or disabled.
+function revalidateSession(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!isLoggedIn()) return $ok = false;
+    $u = dbOne('SELECT role,status,fullname FROM users WHERE user_id=?', [currentUserId()]);
+    if (!$u || $u['status'] === 'disabled') {
+        clearSession();
+        return $ok = false;
+    }
+    $_SESSION['role']     = $u['role'];
+    $_SESSION['fullname'] = $u['fullname'];
+    return $ok = true;
+}
 function requireLogin(): void {
-    if (!isLoggedIn()) { redirect('login.php'); }
+    if (!isLoggedIn() || !revalidateSession()) {
+        if (isApiRequest()) jsonOut(false,'Your session has ended. Please sign in again.',null,401);
+        redirect('login.php?msg=session_ended');
+    }
 }
 function requireAdmin(): void {
+    requireLogin();
     if (!isAdmin())    { redirect('index.php?msg=unauthorized'); }
+}
+// JSON equivalent of requireLogin() for api/* endpoints, which answer with
+// a status code rather than a redirect.
+function requireApiLogin(): void {
+    if (!isLoggedIn() || !revalidateSession()) {
+        jsonOut(false,'Your session has ended. Please sign in again.',null,401);
+    }
+}
+function requireApiAdmin(): void {
+    requireApiLogin();
+    if (!isAdmin()) jsonOut(false,'Admin only',null,403);
 }
 
 function setSession(array $user): void {
@@ -104,6 +163,19 @@ function setSession(array $user): void {
 }
 function clearSession(): void {
     session_unset();
+    // Expire the cookie too — destroying the server-side store alone left
+    // the browser still presenting the same id on the next request.
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires'  => time() - 42000,
+            'path'     => $p['path'],
+            'domain'   => $p['domain'],
+            'secure'   => $p['secure'],
+            'httponly' => $p['httponly'],
+            'samesite' => $p['samesite'] ?: 'Lax',
+        ]);
+    }
     session_destroy();
 }
 
@@ -185,12 +257,36 @@ function statusPill(string $s): string {
         'completed'=>['pill-completed','Completed'],
         'enabled'  =>['pill-available','Enabled'],
         'disabled' =>['pill-cancelled','Disabled'],
+        // Roles — profile.php passes a role through here, which previously
+        // fell through to an empty class and rendered as bare text.
+        'admin'    =>['pill-confirmed','Admin'],
+        'user'     =>['pill-completed','User'],
+        'guest'    =>['pill-maintenance','Guest'],
     ];
-    [$cls,$lbl] = $map[$s] ?? ['',ucfirst($s)];
-    return "<span class='pill $cls'>$lbl</span>";
+    [$cls,$lbl] = $map[$s] ?? ['', ucfirst($s)];
+    // $lbl falls back to the raw input for unknown values, so escape it.
+    return "<span class='pill $cls'>" . clean($lbl) . "</span>";
 }
+// Only REMOTE_ADDR is trusted. The Client-IP / X-Forwarded-For headers are
+// attacker-supplied: preferring them let anyone stamp someone else's
+// address onto their own audit-log rows, or overflow history.ip_address
+// (VARCHAR(45)) with a long header value and break the INSERT. Behind a
+// real reverse proxy, resolve the forwarded header here against a
+// hardcoded list of trusted proxy addresses instead.
 function getClientIP(): string {
-    return $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+}
+// Excel/Sheets treat a leading = + - @ as a formula, so a user who names
+// themselves `=HYPERLINK(...)` gets code execution in the spreadsheet of
+// whichever admin opens the export. Prefixing a tab keeps the value
+// visible as text while stopping it being parsed as a formula.
+function csvSafe($v): string {
+    $s = (string)$v;
+    return preg_match('/^[=+\-@\t\r]/', $s) ? "\t" . $s : $s;
+}
+function csvRow($out, array $row): void {
+    fputcsv($out, array_map('csvSafe', array_values($row)));
 }
 function validLatLng(float $lat, float $lng): bool {
     return $lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180;
@@ -222,6 +318,21 @@ function diffFields(array $before, array $after): array {
         }
     }
     return $changed;
+}
+// Emits a value as a JS string literal safe to sit inside an HTML
+// attribute — use it in an echo tag inside onclick="f( ... )".
+// (Deliberately not spelling out the closing PHP tag here: a literal
+// "?" + ">" ends PHP mode even inside a // comment, which silently
+// turns the rest of this file into plain output.)
+//
+// clean() must NOT be used for this: it emits &#039; for an apostrophe,
+// and the HTML parser decodes entities in an attribute value *before*
+// the JS parser runs — so clean()'s output reopens the very string it
+// was meant to protect, turning "Robinson's" into a SyntaxError that
+// kills the handler. json_encode supplies the quotes and the JS-level
+// escaping; htmlspecialchars then makes it attribute-safe.
+function jsAttr($v): string {
+    return htmlspecialchars(json_encode((string)$v, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 }
 // Renders a breadcrumb trail. Always starts at Home; pass the chain of
 // crumbs after it, e.g. breadcrumbs([['label'=>'Admin','url'=>'...'],
@@ -262,3 +373,73 @@ function getFlash(): ?array {
     unset($_SESSION['flash']);
     return $f;
 }
+
+// ── Global error handling ───────────────────────────────────
+// Last line of defence. Any exception that escapes a handler — a
+// duplicate-key violation, a bad TIME value, a dropped DB connection —
+// lands here instead of printing a fatal-error page containing the SQL,
+// its parameters, and server paths. API requests still get well-formed
+// JSON so the client's res.json() doesn't choke on an HTML error blob.
+function isApiRequest(): bool {
+    return str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/');
+}
+set_exception_handler(function (Throwable $e): void {
+    error_log('[STARQE] Uncaught ' . get_class($e) . ': ' . $e->getMessage()
+        . ' in ' . $e->getFile() . ':' . $e->getLine());
+    $msg = DEBUG_MODE ? $e->getMessage() : 'Something went wrong. Please try again.';
+    if (isApiRequest()) {
+        jsonOut(false, $msg, null, 500);
+    }
+    http_response_code(500);
+    echo '<div style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:1.5rem;'
+       . 'border:1px solid #dddfe2;border-radius:8px"><h2 style="margin:0 0 .5rem;font-size:1.1rem">'
+       . 'Something went wrong</h2><p style="color:#65676b;font-size:.9rem">'
+       . htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') . '</p></div>';
+    exit;
+});
+// Note: warnings/notices are deliberately NOT promoted to exceptions.
+// With display_errors off they're logged instead of printed, so they can
+// no longer corrupt a JSON body — and promoting them would turn every
+// pre-existing "Undefined array key" in a template into a hard 500.
+
+// ── Maintenance mode ────────────────────────────────────────
+// The settings page has always been able to store and display this flag,
+// and the admin UI says "Only admins can access" — but nothing ever read
+// it, so flipping the switch did nothing and users kept writing to the
+// database through a migration. Enforced here, after the helpers are
+// defined, so every page and API that includes this file is covered.
+//
+// Login and the auth API stay reachable, otherwise an admin who toggles
+// this while logged out can't get back in to turn it off.
+function enforceMaintenanceMode(): void {
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (in_array($script, ['login.php', 'logout.php', 'auth.php'], true)) return;
+
+    try {
+        $on = (int)(getSettings()['maintenance_mode'] ?? 0) === 1;
+    } catch (Throwable $e) {
+        return; // never let a settings-read failure lock the whole site
+    }
+    if (!$on || isAdmin()) return;
+
+    if (isApiRequest()) {
+        jsonOut(false, 'STARQE is temporarily down for maintenance. Please try again shortly.', null, 503);
+    }
+    http_response_code(503);
+    header('Retry-After: 3600');
+    $site = 'STARQE';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+       . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+       . '<title>Under maintenance — ' . $site . '</title></head>'
+       . '<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;color:#050505">'
+       . '<div style="max-width:30rem;margin:18vh auto;padding:2rem;background:#fff;'
+       . 'border:1px solid #ced0d4;border-radius:10px;text-align:center">'
+       . '<div style="font-size:2.5rem;line-height:1">&#9889;</div>'
+       . '<h1 style="font-size:1.25rem;margin:.75rem 0 .5rem">Down for maintenance</h1>'
+       . '<p style="color:#65676b;font-size:.9rem;margin:0 0 1.25rem">'
+       . $site . ' is being updated right now. Please check back in a little while.</p>'
+       . '<a href="' . BASE_URL . '/login.php" style="color:#0b61d1;font-size:.875rem">Admin sign in</a>'
+       . '</div></body></html>';
+    exit;
+}
+enforceMaintenanceMode();

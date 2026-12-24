@@ -3,9 +3,11 @@ require_once '../config/config.php';
 requireAdmin();
 $pageTitle='History Log'; $activePage='history'; $settings=getSettings();
 
-$q      = clean($_GET['q']      ?? '');
+// Raw-but-stripped for the SQL LIKE; clean() is applied where it's echoed
+// back into the search box, not here (see the input's value attribute).
+$q      = sanitize($_GET['q']    ?? '');
 $action = clean($_GET['action'] ?? '');
-$status = clean($_GET['status'] ?? '');
+$status = sanitize($_GET['status'] ?? '');
 $from   = clean($_GET['from']   ?? '');
 $to     = clean($_GET['to']     ?? '');
 $page   = max(1,intVal($_GET['page']??1));
@@ -44,12 +46,12 @@ include '../includes/admin_sidebar.php';
   <div class="card-s mb-4"><div class="card-bd p-3">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-3">
-        <label class="lbl">Search</label>
-        <input type="text" name="q" class="inp" placeholder="User or description…" value="<?= clean($q) ?>">
+        <label class="lbl" for="h-q">Search</label>
+        <input type="text" id="h-q" name="q" class="inp" placeholder="User or description…" value="<?= clean($q) ?>">
       </div>
       <div class="col-md-2">
-        <label class="lbl">Action</label>
-        <select name="action" class="inp">
+        <label class="lbl" for="h-action">Action</label>
+        <select id="h-action" name="action" class="inp">
           <option value="">All Actions</option>
           <?php foreach($actionOptions as $a): ?>
           <option value="<?= $a ?>" <?= $action===$a?'selected':'' ?>><?= clean(str_replace('_',' ',$a)) ?></option>
@@ -57,8 +59,8 @@ include '../includes/admin_sidebar.php';
         </select>
       </div>
       <div class="col-md-2">
-        <label class="lbl">Status</label>
-        <select name="status" class="inp">
+        <label class="lbl" for="h-status">Status</label>
+        <select id="h-status" name="status" class="inp">
           <option value="">Any</option>
           <?php foreach(['pending','confirmed','cancelled','completed','approved','rejected','enabled','disabled'] as $s): ?>
           <option value="<?= $s ?>" <?= $status===$s?'selected':'' ?>><?= ucfirst($s) ?></option>
@@ -66,12 +68,12 @@ include '../includes/admin_sidebar.php';
         </select>
       </div>
       <div class="col-md-2">
-        <label class="lbl">From</label>
-        <input type="date" name="from" class="inp" value="<?= clean($from) ?>">
+        <label class="lbl" for="h-from">From</label>
+        <input type="date" id="h-from" name="from" class="inp" value="<?= clean($from) ?>">
       </div>
       <div class="col-md-2">
-        <label class="lbl">To</label>
-        <input type="date" name="to" class="inp" value="<?= clean($to) ?>">
+        <label class="lbl" for="h-to">To</label>
+        <input type="date" id="h-to" name="to" class="inp" value="<?= clean($to) ?>">
       </div>
       <div class="col-md-1 d-flex gap-1">
         <button type="submit" class="btn-green btn flex-fill" title="Search"><i class="bi bi-search"></i></button>
@@ -88,7 +90,7 @@ include '../includes/admin_sidebar.php';
     <div class="empty p-5"><i class="bi bi-clock-history"></i><h5>No matching history</h5><p style="font-size:.875rem">Try widening your search or clearing filters.</p></div>
     <?php else: ?>
     <div style="overflow-x:auto"><table class="tbl w-100">
-      <thead><tr><th>User</th><th>Action</th><th>Description</th><th>IP</th><th>Date &amp; Time</th></tr></thead>
+      <thead><tr><th scope="col">User</th><th scope="col">Action</th><th scope="col">Description</th><th scope="col">IP</th><th scope="col">Date &amp; Time</th></tr></thead>
       <tbody>
       <?php foreach($rows as $h): $ico=$icons[$h['action']]??'bi-activity text-muted'; ?>
       <tr>
@@ -98,7 +100,7 @@ include '../includes/admin_sidebar.php';
           <div class="text-truncate"><?= clean($h['description']) ?></div>
           <?php if (!empty($h['meta'])): $meta = json_decode($h['meta'], true); ?>
           <details style="margin-top:.2rem">
-            <summary style="cursor:pointer;font-size:.7rem;color:var(--green);list-style:none">View changes</summary>
+            <summary style="cursor:pointer;font-size:.7rem;color:var(--blue-text);list-style:none">View changes</summary>
             <pre style="font-size:.7rem;background:#f6f8f7;border-radius:4px;padding:.4rem .5rem;margin:.3rem 0 0;white-space:pre-wrap;max-width:260px"><?= clean(json_encode($meta, JSON_PRETTY_PRINT)) ?></pre>
           </details>
           <?php endif; ?>

@@ -29,6 +29,12 @@ const APP = {
             c = document.createElement('div');
             c.id = 'toast-box';
             c.style.cssText = 'position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem';
+            // Every success/error confirmation in the app surfaces here, and
+            // none of it was announced — a screen-reader user got no feedback
+            // that a booking saved or a save failed.
+            c.setAttribute('role','status');
+            c.setAttribute('aria-live','polite');
+            c.setAttribute('aria-atomic','false');
             document.body.appendChild(c);
         }
         const id   = 't' + Date.now();
@@ -37,7 +43,9 @@ const APP = {
         const el   = document.createElement('div');
         el.id      = id;
         el.style.cssText = 'background:#fff;border-left:4px solid '+colors[type]+';border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:.75rem 1rem;display:flex;align-items:center;gap:.6rem;max-width:340px;font-size:.875rem;animation:fadeIn .2s ease';
-        el.innerHTML = `<i class="bi ${icons[type]||icons.info}" style="color:${colors[type]};font-size:1rem;flex-shrink:0"></i><span style="flex:1">${msg}</span><button onclick="document.getElementById('${id}').remove()" style="background:none;border:none;cursor:pointer;color:#999;font-size:1rem;padding:0;line-height:1">×</button>`;
+        // msg is escaped here: callers pass API messages straight through, and
+        // those can contain values a user typed.
+        el.innerHTML = `<i class="bi ${icons[type]||icons.info}" style="color:${colors[type]};font-size:1rem;flex-shrink:0" aria-hidden="true"></i><span style="flex:1">${this.esc(msg)}</span><button onclick="document.getElementById('${id}').remove()" aria-label="Dismiss notification" style="background:none;border:none;cursor:pointer;color:#65676b;font-size:1rem;padding:0;line-height:1">×</button>`;
         c.appendChild(el);
         if (ms > 0) setTimeout(() => el.remove(), ms);
     },
@@ -89,12 +97,47 @@ const APP = {
     /* ── Confirm dialog ──────────────────────────────────── */
     confirm(msg, onYes, title='Confirm') {
         const id  = 'cf' + Date.now();
-        const html= `<div class="modal fade" id="${id}" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">${title}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-sm btn-danger" id="${id}ok">Confirm</button></div></div></div></div>`;
+        // This is the gate for every destructive action in the app, so it
+        // needs an accessible name (it announced only as "dialog") and the
+        // keyboard should land on the action rather than nowhere.
+        // NOTE: `msg` may contain intentional markup (callers pass <b>name</b>
+        // after running the name through APP.esc themselves) so it is not
+        // escaped here; `title` is.
+        const html= `<div class="modal fade" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}title"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${id}title">${this.esc(title)}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-sm btn-danger" id="${id}ok">Confirm</button></div></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', html);
-        const m = new bootstrap.Modal(document.getElementById(id));
+        const el = document.getElementById(id);
+        const m = new bootstrap.Modal(el);
         document.getElementById(id+'ok').onclick = ()=>{ m.hide(); onYes(); };
-        document.getElementById(id).addEventListener('hidden.bs.modal', ()=>document.getElementById(id).remove());
+        el.addEventListener('shown.bs.modal', ()=>document.getElementById(id+'ok').focus());
+        el.addEventListener('hidden.bs.modal', ()=>el.remove());
         m.show();
+    },
+
+    /* ── Error states ────────────────────────────────────── */
+    // APP.get/post turn a dropped connection into {success:false,
+    // message:'Network error'}. Callers used to answer that with a bare
+    // `return`, which left "Loading…" on screen forever — indistinguishable
+    // from "still loading" — and the admin dashboard's 3-minute poller
+    // retried silently behind it. Renders a message with a Retry instead.
+    //   targets: {tableId, colspan} for a <tbody>, or {boxId} for a div
+    errorState(target, msg, retry) {
+        const html = (pad) => `<div class="empty" style="padding:${pad}">`
+            + `<i class="bi bi-wifi-off"></i>`
+            + `<h5>Could not load this data</h5>`
+            + `<p style="font-size:.82rem">${this.esc(msg || 'Please check your connection.')}</p>`
+            + (retry ? `<button class="btn btn-sm btn-outline-secondary mt-2" onclick="${retry}">Retry</button>` : '')
+            + `</div>`;
+        if (target.tableId) {
+            const el = document.getElementById(target.tableId);
+            if (el) el.innerHTML = `<tr><td colspan="${target.colspan||8}">${html('2rem 1rem')}</td></tr>`;
+        } else if (target.boxId) {
+            const el = document.getElementById(target.boxId);
+            if (el) el.innerHTML = html('2rem 1rem');
+        }
+        (target.counters||[]).forEach(id => {
+            const c = document.getElementById(id);
+            if (c) c.textContent = '—';
+        });
     },
 
     /* ── Utilities ───────────────────────────────────────── */
@@ -121,6 +164,13 @@ const APP = {
     fmtETA(km)   { const m=Math.ceil(km/30*60); return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'; },
     gmaps(lat,lng,name) { window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); },
     waze(lat,lng)       { window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, '_blank'); },
+    // Single source of truth for status colors. This object was previously
+    // copy-pasted verbatim into map.js, index.php, admin/dashboard.php,
+    // admin/analytics.php and admin/stations.php (twice), so a palette
+    // change had to be made in six places. Mirrors the --status-* tokens
+    // in style.css.
+    statusColors: {available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
+
     statusPill(s) {
         const m={available:'pill-available',busy:'pill-busy',full:'pill-full',maintenance:'pill-maintenance',pending:'pill-pending',confirmed:'pill-confirmed',cancelled:'pill-cancelled',completed:'pill-completed'};
         return `<span class="pill ${m[s]||''}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;

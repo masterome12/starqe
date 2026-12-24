@@ -21,9 +21,9 @@ include 'includes/header.php';
     <!-- Search box -->
     <div class="map-box">
       <div class="d-flex align-items-center gap-2 mb-2">
-        <i class="bi bi-search" style="color:var(--muted)"></i>
-        <input type="text" id="map-q" placeholder="Search station, city, barangay, address..." style="border:none;outline:none;flex:1;font-size:.875rem;background:transparent" oninput="applyFilter()">
-        <button onclick="document.getElementById('map-q').value='';applyFilter()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0"><i class="bi bi-x-circle"></i></button>
+        <i class="bi bi-search" aria-hidden="true" style="color:var(--muted)"></i>
+        <input type="text" id="map-q" aria-label="Search stations by name, city, barangay or address" placeholder="Search station, city, barangay, address..." style="border:none;flex:1;font-size:.875rem;background:transparent" oninput="applyFilter()">
+        <button onclick="document.getElementById('map-q').value='';applyFilter()" aria-label="Clear search" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0"><i class="bi bi-x-circle"></i></button>
       </div>
       <div class="d-flex gap-2 mb-2 flex-wrap">
         <select id="map-status" class="form-select form-select-sm" style="font-size:.78rem;border-color:var(--border)" onchange="applyFilter()">
@@ -41,11 +41,11 @@ include 'includes/header.php';
         </select>
       </div>
       <div class="d-flex gap-2">
-        <button onclick="SMAP.locate()" class="btn btn-sm flex-fill" style="background:var(--green-lite);color:var(--green);border:none;border-radius:6px;font-size:.78rem"><i class="bi bi-crosshair me-1"></i>My Location</button>
+        <button onclick="SMAP.locate()" class="btn btn-sm flex-fill" style="background:var(--blue-lite);color:var(--blue-text);border:none;border-radius:var(--r-pill);font-size:.78rem"><i class="bi bi-crosshair me-1"></i>My Location</button>
       </div>
       <?php if (isAdmin()): ?>
       <div class="d-flex gap-2 mt-2">
-        <button id="add-station-btn" onclick="AddStation.start()" class="btn btn-sm flex-fill" style="background:var(--navy);color:#fff;border:none;border-radius:6px;font-size:.78rem"><i class="bi bi-plus-circle me-1"></i>Add Station (Admin)</button>
+        <button id="add-station-btn" onclick="AddStation.start()" class="btn btn-sm flex-fill" style="background:var(--blue-cta);color:#fff;border:none;border-radius:var(--r-pill);font-size:.78rem"><i class="bi bi-plus-circle me-1"></i>Add Station (Admin)</button>
       </div>
       <?php endif; ?>
     </div>
@@ -54,7 +54,11 @@ include 'includes/header.php';
     <div class="station-list">
       <div class="px-3 py-2 d-flex justify-content-between align-items-center" style="background:var(--bg);border-bottom:1px solid var(--border)">
         <span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Stations</span>
-        <span id="station-count" style="font-size:.75rem;color:var(--muted)">Loading…</span>
+        <div class="d-flex align-items-center gap-1">
+          <span id="station-count" role="status" aria-live="polite" style="font-size:.75rem;color:var(--muted)">Loading…</span>
+          <button type="button" class="map-panel-close" aria-label="Close station list"
+            onclick="document.getElementById('map-panel').classList.remove('open')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
       </div>
       <?php if (isUser()): ?>
       <div class="px-3 pt-2" id="booking-badge-row" style="display:none">
@@ -103,18 +107,18 @@ include 'includes/header.php';
   <!-- LEGEND -->
   <div class="map-legend">
     <div class="legend-title">Status</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#31a24c"></div>Available</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#f7b928"></div>Busy</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#e41e3f"></div>Full</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#8a8d91"></div>Maintenance</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--status-available)"></div>Available</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--status-busy)"></div>Busy</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--status-full)"></div>Full</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--status-maintenance)"></div>Maintenance</div>
     <div class="legend-title mt-2">Type</div>
-    <div class="legend-item"><span style="font-size:.68rem;font-weight:700;background:rgba(49,162,76,.12);color:#2b8c42;padding:.1rem .4rem;border-radius:4px">AC</span> Alternating</div>
-    <div class="legend-item"><span style="font-size:.68rem;font-weight:700;background:rgba(13,110,253,.12);color:#0d6efd;padding:.1rem .4rem;border-radius:4px">DC</span> Direct</div>
+    <div class="legend-item"><span class="pill type-ac" style="font-size:.68rem">AC</span> Alternating</div>
+    <div class="legend-item"><span class="pill type-dc" style="font-size:.68rem">DC</span> Direct</div>
   </div>
 
   <!-- Mobile panel toggle -->
   <button id="show-map-panel-btn" onclick="document.getElementById('map-panel').classList.toggle('open')"
-    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--green);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(49,162,76,.4);cursor:pointer">
+    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--blue-cta);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(13,107,221,.4);cursor:pointer">
     <i class="bi bi-list-ul"></i>
   </button>
 
@@ -135,9 +139,9 @@ include 'includes/header.php';
     <div class="modal-header"><h5 class="modal-title"><i class="bi bi-flag me-2 text-danger"></i>Report Station</h5>
       <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
-      <div id="mr-alert" class="alert alert-danger d-none"></div>
+      <div id="mr-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
       <div class="mb-2" style="font-weight:600" id="mr-station-name"></div>
-      <div class="mb-3"><label class="lbl">Report Type</label>
+      <div class="mb-3"><label class="lbl" for="mr-type">Report Type</label>
         <select class="inp" id="mr-type">
           <option value="full">Station Full / No Ports</option>
           <option value="offline">Station Offline</option>
@@ -146,7 +150,7 @@ include 'includes/header.php';
           <option value="other">Other</option>
         </select>
       </div>
-      <div class="mb-3"><label class="lbl">Remarks</label>
+      <div class="mb-3"><label class="lbl" for="mr-remarks">Remarks</label>
         <textarea class="inp" id="mr-remarks" rows="3" placeholder="Describe the issue…" style="resize:none"></textarea>
       </div>
     </div>
@@ -192,22 +196,22 @@ const MapReport = {
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:var(--blue)"></i>Add EV Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
-        <div id="as-alert" class="alert alert-danger d-none"></div>
+        <div id="as-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
         <div class="row g-3">
-          <div class="col-md-8"><label class="lbl">Station Name *</label><input type="text" class="inp" id="as-name" placeholder="e.g. AC Mobility - Mall Name"></div>
-          <div class="col-md-4"><label class="lbl">Status</label>
+          <div class="col-md-8"><label class="lbl" for="as-name">Station Name *</label><input type="text" class="inp" id="as-name" placeholder="e.g. AC Mobility - Mall Name"></div>
+          <div class="col-md-4"><label class="lbl" for="as-status">Status</label>
             <select class="inp" id="as-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
-          <div class="col-12"><label class="lbl">Address *</label><input type="text" class="inp" id="as-addr" placeholder="Street address"></div>
-          <div class="col-md-4"><label class="lbl">City *</label><input type="text" class="inp" id="as-city" placeholder="e.g. Makati"></div>
-          <div class="col-md-4"><label class="lbl">Latitude *</label><input type="number" step="any" class="inp" id="as-lat" placeholder="Click the map to set" readonly></div>
-          <div class="col-md-4"><label class="lbl">Longitude *</label><input type="number" step="any" class="inp" id="as-lng" placeholder="Click the map to set" readonly></div>
-          <div class="col-md-3"><label class="lbl">Type</label>
+          <div class="col-12"><label class="lbl" for="as-addr">Address *</label><input type="text" class="inp" id="as-addr" placeholder="Street address"></div>
+          <div class="col-md-4"><label class="lbl" for="as-city">City *</label><input type="text" class="inp" id="as-city" placeholder="e.g. Makati"></div>
+          <div class="col-md-4"><label class="lbl" for="as-lat">Latitude *</label><input type="number" step="any" class="inp" id="as-lat" placeholder="Click the map to set" readonly></div>
+          <div class="col-md-4"><label class="lbl" for="as-lng">Longitude *</label><input type="number" step="any" class="inp" id="as-lng" placeholder="Click the map to set" readonly></div>
+          <div class="col-md-3"><label class="lbl" for="as-type">Type</label>
             <select class="inp" id="as-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
-          <div class="col-md-3"><label class="lbl">Power (kW)</label><input type="number" step="0.01" class="inp" id="as-power" value="7.4"></div>
-          <div class="col-md-3"><label class="lbl">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="12.00"></div>
-          <div class="col-md-3"><label class="lbl">Operator</label><input type="text" class="inp" id="as-op" placeholder="e.g. AC Mobility"></div>
-          <div class="col-md-6"><label class="lbl">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
-          <div class="col-md-6"><label class="lbl">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
+          <div class="col-md-3"><label class="lbl" for="as-power">Power (kW)</label><input type="number" step="0.01" class="inp" id="as-power" value="7.4"></div>
+          <div class="col-md-3"><label class="lbl" for="as-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl" for="as-op">Operator</label><input type="text" class="inp" id="as-op" placeholder="e.g. AC Mobility"></div>
+          <div class="col-md-6"><label class="lbl" for="as-avail">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
+          <div class="col-md-6"><label class="lbl" for="as-total">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
         </div>
         <div class="mt-3 p-2 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2);font-size:.78rem;color:var(--muted)">
           <i class="bi bi-info-circle me-1"></i>Coordinates come from where you clicked on the map. Close this and click <b>Add Station</b> again to re-pick a spot.

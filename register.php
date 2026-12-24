@@ -12,28 +12,30 @@ include 'includes/header.php';
     <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--blue)"></i> STAR<span style="color:var(--blue)">QE</span></div>
     <h4 class="text-center mb-1" style="font-size:1.2rem">Create your account</h4>
     <p class="text-center text-muted mb-4" style="font-size:.85rem">Start finding and booking EV stations</p>
-    <div id="reg-alert" class="alert alert-danger d-none"></div>
+    <form id="reg-form" onsubmit="event.preventDefault();doRegister()">
+    <div id="reg-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
     <div class="mb-3">
-      <label class="lbl">Full Name</label>
-      <input type="text" class="inp" id="rn" placeholder="Juan dela Cruz">
+      <label class="lbl" for="rn">Full Name</label>
+      <input type="text" class="inp" id="rn" placeholder="Juan dela Cruz" maxlength="120" autocomplete="name" required>
     </div>
     <div class="mb-3">
-      <label class="lbl">Email</label>
-      <input type="email" class="inp" id="re" placeholder="you@example.com">
+      <label class="lbl" for="re">Email</label>
+      <input type="email" class="inp" id="re" placeholder="you@example.com" maxlength="180" autocomplete="email" required>
     </div>
     <div class="mb-3">
-      <label class="lbl">Password</label>
-      <input type="password" class="inp" id="rp" placeholder="Min. 8 chars, 1 uppercase, 1 number" oninput="pwStrength(this.value)">
+      <label class="lbl" for="rp">Password</label>
+      <input type="password" class="inp" id="rp" placeholder="Min. 8 chars, 1 uppercase, 1 number" autocomplete="new-password" minlength="8" required oninput="pwStrength(this.value)">
       <div style="margin-top:.4rem;height:4px;border-radius:99px;background:var(--border);overflow:hidden"><div id="pw-bar" style="height:100%;width:0;transition:width .3s,background .3s;border-radius:99px"></div></div>
       <div id="pw-lbl" style="font-size:.72rem;margin-top:.25rem;color:var(--muted)"></div>
     </div>
     <div class="mb-4">
-      <label class="lbl">Confirm Password</label>
-      <input type="password" class="inp" id="rc" placeholder="Repeat password">
+      <label class="lbl" for="rc">Confirm Password</label>
+      <input type="password" class="inp" id="rc" placeholder="Repeat password" autocomplete="new-password" required>
     </div>
-    <button class="btn-green btn w-100 py-2" id="reg-btn" onclick="doRegister()"><i class="bi bi-person-plus me-2"></i>Create Account</button>
+    <button type="submit" class="btn-green btn w-100 py-2" id="reg-btn"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create Account</button>
+    </form>
     <div class="text-center mt-3" style="font-size:.85rem;color:var(--muted)">
-      Have an account? <a href="<?= BASE_URL ?>/login.php" style="color:var(--green);font-weight:600">Sign in</a>
+      Have an account? <a href="<?= BASE_URL ?>/login.php" style="font-weight:600">Sign in</a>
     </div>
   </div>
 </div>
@@ -48,13 +50,29 @@ function pwStrength(pw){
   document.getElementById('pw-lbl').style.color=l.c;
   document.getElementById('pw-lbl').textContent=pw?l.t:'';
 }
+function regFail(alr, btn, msg, fieldId){
+  alr.textContent=msg; alr.classList.remove('d-none');
+  btn.disabled=false; btn.innerHTML='<i class="bi bi-person-plus me-2"></i>Create Account';
+  // Point at the field rather than leaving a banner above a four-field form.
+  document.querySelectorAll('#reg-form .inp').forEach(i=>i.classList.remove('is-invalid'));
+  if(fieldId){ const f=document.getElementById(fieldId); f?.classList.add('is-invalid'); f?.focus(); }
+}
 async function doRegister(){
   const btn=document.getElementById('reg-btn');
   const alr=document.getElementById('reg-alert');
+  if(btn.disabled) return;
   btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Creating account...';
   alr.classList.add('d-none');
+  const nm=document.getElementById('rn').value.trim(), em=document.getElementById('re').value.trim();
+  const pw=document.getElementById('rp').value, cf=document.getElementById('rc').value;
+  if(!nm)               return regFail(alr,btn,'Please enter your full name.','rn');
+  if(!em)               return regFail(alr,btn,'Please enter your email address.','re');
+  if(pw.length<8)       return regFail(alr,btn,'Password must be at least 8 characters.','rp');
+  if(!/[A-Z]/.test(pw)) return regFail(alr,btn,'Password needs at least one uppercase letter.','rp');
+  if(!/[0-9]/.test(pw)) return regFail(alr,btn,'Password needs at least one number.','rp');
+  if(pw!==cf)           return regFail(alr,btn,'Passwords do not match.','rc');
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'register',fullname:document.getElementById('rn').value,email:document.getElementById('re').value,password:document.getElementById('rp').value,confirm_password:document.getElementById('rc').value});
   if(res.success){APP.toast('Welcome to STARQE!','success');setTimeout(()=>window.location=res.data.redirect,800);}
-  else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-person-plus me-2"></i>Create Account';}
+  else regFail(alr,btn,res.message,res.message.toLowerCase().includes('email')?'re':res.message.toLowerCase().includes('password')?'rp':'rn');
 }
 </script>

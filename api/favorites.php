@@ -1,6 +1,7 @@
 <?php
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
+requireApiLogin();
 if (!isUser()) jsonOut(false,'Login required',null,401);
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method==='GET') {

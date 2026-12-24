@@ -35,7 +35,7 @@ include '../includes/admin_sidebar.php';
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="cov-count" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>City</th><th>Barangay</th><th>Population</th><th>Stations</th><th>Ports</th><th>Per 10k Residents</th><th>Status</th></tr></thead>
+      <thead><tr><th scope="col">City</th><th scope="col">Barangay</th><th scope="col">Population</th><th scope="col">Stations</th><th scope="col">Ports</th><th scope="col">Per 10k Residents</th><th scope="col">Status</th></tr></thead>
       <tbody id="covtbl"><tr><td colspan="7" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
   </div></div>
@@ -45,7 +45,7 @@ include '../includes/admin_sidebar.php';
 const BASE='<?= BASE_URL ?>'; let covChart=null;
 async function load(){
   const r=await APP.get(BASE+'/api/analytics.php',{coverage:1});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({tableId:'covtbl',colspan:7,counters:['cov-count']},r.message,'load()');APP.errorState({boxId:'cov-metrics'},r.message);return;}
   const rows=r.data.rows, scope=r.data.scope;
 
   // State the analysis boundary up front — otherwise "5 stations mapped"
@@ -53,7 +53,7 @@ async function load(){
   // stations that simply sit outside the tracked cities.
   const note=document.getElementById('cov-scope');
   if(note){
-    const cities=scope.cities.join(' & ');
+    const cities=APP.esc(scope.cities.join(' & '));
     const pending=scope.unassigned_in_city.reduce((a,b)=>a+(+b.cnt||0),0);
     note.innerHTML=`Covers <b>${cities}</b> only — <b>${scope.in_scope}</b> of ${scope.total_stations} stations fall inside these cities`
       +`; ${scope.outside_scope} are elsewhere and excluded from this analysis.`

@@ -48,7 +48,7 @@ include 'includes/user_sidebar.php';
     <div class="col-lg-7">
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-calendar-check text-success"></i><span>Recent Bookings</span>
-          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">View All</a>
+          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View All</a>
         </div>
         <?php if(empty($myBookings)): ?>
         <div class="empty"><i class="bi bi-calendar-x"></i><h5>No bookings yet</h5>
@@ -70,7 +70,7 @@ include 'includes/user_sidebar.php';
               </div>
               <div class="d-flex flex-column align-items-end gap-1">
                 <?= statusPill($b['status']) ?>
-                <span style="font-size:.85rem;font-weight:700;color:var(--green)">₱<?= number_format($b['total_amount'],2) ?></span>
+                <span style="font-size:.85rem;font-weight:700;color:var(--green-text)">₱<?= number_format($b['total_amount'],2) ?></span>
               </div>
             </div>
             <?php if(in_array($b['status'],['pending','confirmed'])): ?>
@@ -92,21 +92,24 @@ include 'includes/user_sidebar.php';
       <!-- Favorites -->
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-heart-fill" style="color:#e91e63"></i><span>Favorites</span>
-          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">View All</a>
+          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View All</a>
         </div>
         <?php if(empty($myFavs)): ?>
         <div class="empty" style="padding:1.5rem"><i class="bi bi-heart" style="font-size:1.5rem"></i><p style="font-size:.8rem">No favorites yet</p></div>
         <?php else: ?>
         <?php foreach($myFavs as $fav): ?>
-        <div class="s-item" onclick="window.location='<?= BASE_URL ?>/map.php?sid=<?= $fav['station_id'] ?>'">
-          <div class="d-flex align-items-center gap-2">
-            <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:<?= $fav['status']==='available'?'#31a24c':($fav['status']==='busy'?'#f7b928':'#e41e3f') ?>"></div>
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600;font-size:.875rem" class="text-truncate"><?= clean($fav['station_name']) ?></div>
-              <div style="font-size:.75rem;color:var(--muted)"><?= clean($fav['city']) ?> · <?= $fav['charging_type'] ?></div>
-            </div>
-            <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $fav['station_id'] ?>" class="btn-outline-g btn btn-sm" onclick="event.stopPropagation()">Book</a>
-          </div>
+        <?php /* Real <button>, mirroring the map's .s-item-main: the old
+                 div[onclick] had no keyboard path and no accessible name. */ ?>
+        <div class="s-item">
+          <button type="button" class="s-item-main" onclick="window.location='<?= BASE_URL ?>/map.php?sid=<?= $fav['station_id'] ?>'"
+                  aria-label="Show <?= clean($fav['station_name']) ?> on the map">
+            <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-<?= $fav['status']==='available'?'available':($fav['status']==='busy'?'busy':'full') ?>)"></span>
+            <span style="flex:1;min-width:0">
+              <span class="d-block text-truncate" style="font-weight:600;font-size:.875rem"><?= clean($fav['station_name']) ?></span>
+              <span class="d-block" style="font-size:.75rem;color:var(--muted)"><?= clean($fav['city']) ?> · <?= $fav['charging_type'] ?></span>
+            </span>
+          </button>
+          <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $fav['station_id'] ?>" class="btn-outline-g btn btn-sm">Book</a>
         </div>
         <?php endforeach; ?>
         <?php endif; ?>
@@ -114,7 +117,7 @@ include 'includes/user_sidebar.php';
       <!-- Nearby Stations -->
       <div class="card-s">
         <div class="card-hd"><i class="bi bi-geo-alt-fill" style="color:var(--orange)"></i><span>Nearby Stations</span>
-          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue)">Open Map</a>
+          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">Open Map</a>
         </div>
         <div id="nearby-body">
           <div class="empty" style="padding:1.5rem"><i class="bi bi-crosshair" style="font-size:1.5rem"></i>
@@ -168,15 +171,16 @@ function loadNearby(){
     const r = await APP.get('<?= BASE_URL ?>/api/stations.php', {nearby:1, lat, lng});
     if(!r.success || !r.data.length){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found within 50km.</p></div>'; return; }
     body.innerHTML = r.data.slice(0,5).map(s=>`
-      <div class="s-item" onclick="window.location='<?= BASE_URL ?>/map.php?sid=${s.station_id}'">
-        <div class="d-flex align-items-center gap-2">
-          <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${s.status==='available'?'#31a24c':s.status==='busy'?'#f7b928':'#e41e3f'}"></div>
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div>
-            <div style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${APP.esc(s.city)}</div>
-          </div>
-          <a href="<?= BASE_URL ?>/booking.php?station_id=${s.station_id}" class="btn-outline-g btn btn-sm" onclick="event.stopPropagation()">Book</a>
-        </div>
+      <div class="s-item">
+        <button type="button" class="s-item-main" onclick="window.location='<?= BASE_URL ?>/map.php?sid=${s.station_id}'"
+                aria-label="Show ${APP.esc(s.station_name)} on the map">
+          <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-${s.status==='available'?'available':s.status==='busy'?'busy':'full'})"></span>
+          <span style="flex:1;min-width:0">
+            <span class="d-block text-truncate" style="font-weight:600;font-size:.875rem">${APP.esc(s.station_name)}</span>
+            <span class="d-block" style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${APP.esc(s.city)}</span>
+          </span>
+        </button>
+        <a href="<?= BASE_URL ?>/booking.php?station_id=${s.station_id}" class="btn-outline-g btn btn-sm">Book</a>
       </div>`).join('');
   }, () => {
     body.innerHTML = '<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Location permission denied.</p><button class="btn btn-sm btn-outline-secondary" onclick="loadNearby()">Try Again</button></div>';

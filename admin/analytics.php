@@ -42,7 +42,7 @@ const BASE='<?= BASE_URL ?>'; let C={};
 async function loadAll(){
   const p=document.getElementById('period').value;
   const r=await APP.get(BASE+'/api/analytics.php',{period:p});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({boxId:'am-metrics'},r.message,'loadAll()');return;}
   const d=r.data;
   document.getElementById('am-metrics').innerHTML=[
     ['g','bi-people-fill',d.totals.users.toLocaleString(),'Users','+'+d.totals.new_users_month+' this month'],

@@ -18,21 +18,23 @@ include 'includes/header.php';
     <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--blue)"></i> STAR<span style="color:var(--blue)">QE</span></div>
     <h4 class="text-center mb-1" style="font-size:1.2rem">Welcome back</h4>
     <p class="text-center text-muted mb-4" style="font-size:.85rem">Sign in to your account</p>
-    <div id="login-alert" class="alert alert-danger d-none"></div>
+    <form id="login-form" onsubmit="event.preventDefault();doLogin()">
+    <div id="login-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
     <div class="mb-3">
-      <label class="lbl">Email</label>
-      <input type="email" class="inp" id="le" placeholder="you@example.com" value="admin@starqe.ph">
+      <label class="lbl" for="le">Email</label>
+      <input type="email" class="inp" id="le" placeholder="you@example.com" autocomplete="email">
     </div>
     <div class="mb-4">
-      <label class="lbl">Password</label>
+      <label class="lbl" for="lp">Password</label>
       <div class="position-relative">
-        <input type="password" class="inp" id="lp" placeholder="••••••••" value="password">
-        <button type="button" onclick="let i=document.getElementById('lp');i.type=i.type==='password'?'text':'password'" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;cursor:pointer;padding:0"><i class="bi bi-eye"></i></button>
+        <input type="password" class="inp" id="lp" placeholder="••••••••" autocomplete="current-password">
+        <button type="button" aria-label="Show password" aria-pressed="false" onclick="let i=document.getElementById('lp');let p=i.type==='password';i.type=p?'text':'password';this.setAttribute('aria-pressed',p?'true':'false');this.setAttribute('aria-label',p?'Hide password':'Show password')" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;cursor:pointer;padding:0"><i class="bi bi-eye"></i></button>
       </div>
     </div>
-    <button class="btn-green btn w-100 py-2" id="login-btn" onclick="doLogin()"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</button>
+    <button type="submit" class="btn-green btn w-100 py-2" id="login-btn"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
+    </form>
     <div class="text-center mt-3" style="font-size:.85rem;color:var(--muted)">
-      No account? <a href="<?= BASE_URL ?>/register.php" style="color:var(--green);font-weight:600">Register free</a>
+      No account? <a href="<?= BASE_URL ?>/register.php" style="font-weight:600">Register free</a>
     </div>
     <div class="text-center mt-2">
       <a href="<?= BASE_URL ?>/login.php?guest=1" style="font-size:.82rem;color:var(--muted)"><i class="bi bi-eye me-1"></i>Browse as Guest</a>
@@ -49,11 +51,16 @@ include 'includes/header.php';
 async function doLogin(){
   const btn=document.getElementById('login-btn');
   const alr=document.getElementById('login-alert');
+  if(btn.disabled) return;
   btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Signing in...';
   alr.classList.add('d-none');
+  if(!document.getElementById('le').value.trim()||!document.getElementById('lp').value){
+    alr.textContent='Please enter your email and password.';alr.classList.remove('d-none');
+    btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';return;
+  }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value});
   if(res.success){APP.toast('Login successful!','success');setTimeout(()=>window.location=res.data.redirect,700);}
   else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';}
 }
-document.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+// Enter is handled by the form below, scoped to its own fields.
 </script>

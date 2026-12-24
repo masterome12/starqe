@@ -15,12 +15,15 @@ include 'includes/user_sidebar.php';
       <div class="card-s text-center p-4">
         <div class="avatar-wrap mb-3">
           <?php if(!empty($user['profile_picture'])&&file_exists(__DIR__.'/assets/uploads/profiles/'.$user['profile_picture'])): ?>
-          <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($user['profile_picture']) ?>" class="avatar-img" id="av-img">
+          <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($user['profile_picture']) ?>" class="avatar-img" id="av-img" alt="">
           <?php else: ?>
-          <div class="avatar-placeholder" id="av-ph"><?= strtoupper(substr($user['fullname'],0,1)) ?></div>
+          <div class="avatar-placeholder" id="av-ph"><?= clean(mb_strtoupper(mb_substr($user['fullname'],0,1))) ?></div>
           <?php endif; ?>
-          <label for="pic-input" class="avatar-edit"><i class="bi bi-camera-fill"></i></label>
-          <input type="file" id="pic-input" accept="image/*" style="display:none" onchange="uploadPic(this)">
+          <button type="button" class="avatar-edit" aria-label="Change profile photo"
+                  onclick="document.getElementById('pic-input').click()"><i class="bi bi-camera-fill" aria-hidden="true"></i></button>
+          <!-- visually-hidden rather than display:none, so the input stays
+               programmatically reachable instead of leaving the tab order. -->
+          <input type="file" id="pic-input" class="visually-hidden" accept="image/*" onchange="uploadPic(this)">
         </div>
         <div style="font-weight:700"><?= clean($user['fullname']) ?></div>
         <div style="font-size:.82rem;color:var(--muted)"><?= clean($user['email']) ?></div>
@@ -33,8 +36,8 @@ include 'includes/user_sidebar.php';
         <div class="card-hd"><i class="bi bi-person" style="color:var(--blue)"></i><span>Personal Info</span></div>
         <div class="card-bd">
           <div id="prof-alert" class="alert d-none mb-3"></div>
-          <div class="mb-3"><label class="lbl">Full Name</label><input type="text" class="inp" id="pn" value="<?= clean($user['fullname']) ?>"></div>
-          <div class="mb-3"><label class="lbl">Email</label><input type="email" class="inp" id="pe" value="<?= clean($user['email']) ?>"></div>
+          <div class="mb-3"><label class="lbl" for="pn">Full Name</label><input type="text" class="inp" id="pn" value="<?= clean($user['fullname']) ?>"></div>
+          <div class="mb-3"><label class="lbl" for="pe">Email</label><input type="email" class="inp" id="pe" value="<?= clean($user['email']) ?>"></div>
           <button class="btn-green btn" onclick="saveProfile()"><i class="bi bi-check-lg me-1"></i>Save Changes</button>
         </div>
       </div>
@@ -42,9 +45,9 @@ include 'includes/user_sidebar.php';
         <div class="card-hd"><i class="bi bi-shield-lock" style="color:var(--blue)"></i><span>Change Password</span></div>
         <div class="card-bd">
           <div id="pw-alert" class="alert d-none mb-3"></div>
-          <div class="mb-3"><label class="lbl">Current Password</label><input type="password" class="inp" id="cp" placeholder="••••••••"></div>
-          <div class="mb-3"><label class="lbl">New Password</label><input type="password" class="inp" id="np" placeholder="Min. 8 chars"></div>
-          <div class="mb-3"><label class="lbl">Confirm New Password</label><input type="password" class="inp" id="cnp" placeholder="Repeat"></div>
+          <div class="mb-3"><label class="lbl" for="cp">Current Password</label><input type="password" class="inp" id="cp" placeholder="••••••••"></div>
+          <div class="mb-3"><label class="lbl" for="np">New Password</label><input type="password" class="inp" id="np" placeholder="Min. 8 chars"></div>
+          <div class="mb-3"><label class="lbl" for="cnp">Confirm New Password</label><input type="password" class="inp" id="cnp" placeholder="Repeat"></div>
           <button class="btn-outline-g btn" onclick="changePw()"><i class="bi bi-lock me-1"></i>Update Password</button>
         </div>
       </div>
@@ -84,7 +87,7 @@ async function uploadPic(inp){
   const fd=new FormData();fd.append('profile_picture',inp.files[0]);fd.append('action','upload_picture');fd.append('csrf','<?= csrf() ?>');
   const res=await fetch('<?= BASE_URL ?>/api/users.php',{method:'POST',body:fd});
   const d=await res.json();
-  if(d.success){APP.toast('Photo updated!','success');const old=document.getElementById('av-img')||document.getElementById('av-ph');if(old){const img=document.createElement('img');img.src=d.data.url+'?t='+Date.now();img.className='avatar-img';img.id='av-img';old.replaceWith(img);}}
+  if(d.success){APP.toast('Photo updated!','success');const old=document.getElementById('av-img')||document.getElementById('av-ph');if(old){const img=document.createElement('img');img.src=d.data.url+'?t='+Date.now();img.className='avatar-img';img.id='av-img';img.alt='';old.replaceWith(img);}}
   else APP.toast(d.message,'error');
 }
 </script>

@@ -3,7 +3,7 @@
 const SMAP = {
     map:null, cluster:null, bookingLayer:null, markers:{}, route:null,
     userLat:null, userLng:null, stations:[], activeBookings:[],
-    colors:{available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
+    get colors(){ return APP.statusColors; },  // single source of truth, see app-core.js
 
     init(el='starqe-map') {
         this.map = L.map(el,{center:[12.88,121.77],zoom:7,zoomControl:false});
@@ -22,7 +22,7 @@ const SMAP = {
                 iconCreateFunction: cl => {
                     const hasFav = cl.getAllChildMarkers().some(m=>m.sData?.is_favorite);
                     return L.divIcon({
-                        html:`<div style="position:relative;background:var(--green);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px rgba(49,162,76,.4)">${cl.getChildCount()}
+                        html:`<div style="position:relative;background:var(--blue-cta);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px rgba(13,107,221,.4)">${cl.getChildCount()}
                           ${hasFav?'<div style="position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#e91e63;border:2px solid #fff"></div>':''}
                         </div>`,
                         className:'', iconSize:[34,34]
@@ -37,34 +37,49 @@ const SMAP = {
         setInterval(()=>this.refresh(), 180000);
     },
 
-    async load() {
+    // Shared by load() and refresh(), which were byte-identical for their
+    // first nine lines — so a change to the bookings query had to be made
+    // twice. Returns false when the station fetch failed.
+    async _fetch() {
         const loggedIn = document.body?.dataset.loggedIn === '1';
         const [stationsRes, bookRes] = await Promise.all([
             APP.get(APP.baseUrl+'/api/stations.php'),
             loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending', mine:1}) : Promise.resolve({success:false,data:[]})
         ]);
-        if (!stationsRes.success) return;
+        if (!stationsRes.success) {
+            this._listError(stationsRes.message);
+            return false;
+        }
         this.stations = stationsRes.data;
         this.activeBookings = (bookRes.success && Array.isArray(bookRes.data)) ? bookRes.data : [];
+        return true;
+    },
+
+    // A failed load used to `return` silently, leaving "Loading…" on screen
+    // forever with no way to tell a dead server from an empty result.
+    _listError(msg) {
+        const list = document.getElementById('station-list');
+        if (list) list.innerHTML = '<div class="empty p-3"><i class="bi bi-wifi-off"></i>'
+            + '<p style="font-size:.8rem">' + APP.esc(msg||'Could not load stations.') + '</p>'
+            + '<button class="btn btn-sm btn-outline-secondary" onclick="SMAP.load()">Retry</button></div>';
+        const cnt = document.getElementById('station-count');
+        if (cnt) cnt.textContent = '—';
+    },
+
+    async load() {
+        if (!await this._fetch()) return;
         this.renderMarkers();
         this.renderBookingMarkers();
         this.renderList();
     },
 
     async refresh() {
-        const loggedIn = document.body?.dataset.loggedIn === '1';
-        const [stationsRes, bookRes] = await Promise.all([
-            APP.get(APP.baseUrl+'/api/stations.php'),
-            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending', mine:1}) : Promise.resolve({success:false,data:[]})
-        ]);
-        if (!stationsRes.success) return;
-        this.stations = stationsRes.data;
-        this.activeBookings = (bookRes.success && Array.isArray(bookRes.data)) ? bookRes.data : [];
+        if (!await this._fetch()) return;
         this.stations.forEach(s => { if(this.markers[s.station_id]) { this.markers[s.station_id].sData=s; this.markers[s.station_id].setIcon(this._stationIcon(s)); } });
         this.renderBookingMarkers();
         this.renderList();
         const dot = document.getElementById('refresh-dot');
-        if (dot) { dot.style.background='#ffd60a'; setTimeout(()=>dot.style.background='var(--green)',1000); }
+        if (dot) { dot.style.background='var(--status-busy)'; setTimeout(()=>dot.style.background='var(--green)',1000); }
     },
 
     // Toggles a favorite from anywhere on the map (popup or list) and updates
@@ -116,7 +131,7 @@ const SMAP = {
             });
             const dist = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude) : null;
             L.marker([+b.latitude,+b.longitude], {icon, zIndexOffset:1000})
-                .bindPopup(this._bookingPopup(b,dist), {maxWidth:290})
+                .bindPopup(this._bookingPopup(b,dist), {maxWidth:290, className:'popup-rich'})
                 .addTo(this.bookingLayer);
         });
         const badge = document.getElementById('active-booking-count');
@@ -153,7 +168,7 @@ const SMAP = {
             const icon = this._stationIcon(s);
             const m = L.marker([+s.latitude,+s.longitude],{icon});
             m.sData = s;
-            m.bindPopup(()=>this.popup(m.sData), {maxWidth:290});
+            m.bindPopup(()=>this.popup(m.sData), {maxWidth:290, className:'popup-rich'});
             m.on('click', ()=>{
                 if (typeof SROUTE!=='undefined' && SROUTE.active) { SROUTE.setDestination(m.sData); return; }
                 this.map.setView([+s.latitude,+s.longitude],16,{animate:true}); this.hilite(s.station_id);
@@ -211,27 +226,27 @@ const SMAP = {
             const col = this.colors[s.status]||'#8a8d91';
             const isBooked = bookedIds.has(String(s.station_id));
             return `<div class="s-item" id="li-${s.station_id}">
-              <div class="d-flex align-items-start gap-2" onclick="SMAP.focus(${s.station_id})" style="cursor:pointer;flex:1;min-width:0">
-                <div style="width:8px;height:8px;border-radius:50%;background:${col};margin-top:6px;flex-shrink:0"></div>
-                <div style="flex:1;min-width:0">
-                  <div class="d-flex align-items-center gap-1">
-                    <div style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</div>
+              <button type="button" class="s-item-main" onclick="SMAP.focus(${s.station_id})" aria-label="Show ${APP.esc(s.station_name)} on the map">
+                <span class="status-dot" style="background:${col};margin-top:6px"></span>
+                <span style="flex:1;min-width:0">
+                  <span class="d-flex align-items-center gap-1">
+                    <span style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</span>
                     ${isBooked?'<i class="bi bi-calendar-check-fill" style="color:#0d6efd;font-size:.68rem;flex-shrink:0" title="Your booking"></i>':''}
-                  </div>
-                  <div style="font-size:.75rem;color:var(--muted)">${APP.esc(s.city)} · ${s.charging_type} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh</div>
-                  <div class="d-flex gap-2 mt-1">
-                    <span style="font-size:.7rem;color:${+s.available_ports>0?'var(--green)':'var(--red)'};font-weight:600">${s.available_ports}/${s.total_ports} ports</span>
+                  </span>
+                  <span class="d-block" style="font-size:.75rem;color:var(--muted)">${APP.esc(s.city)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh</span>
+                  <span class="d-flex gap-2 mt-1">
+                    <span style="font-size:.7rem;color:${+s.available_ports>0?'var(--green-text)':'var(--red)'};font-weight:600">${s.available_ports}/${s.total_ports} ports</span>
                     ${d?`<span style="font-size:.7rem;color:var(--muted)">${d}</span>`:''}
-                  </div>
-                </div>
-              </div>
+                  </span>
+                </span>
+              </button>
               <button class="s-item-fav" onclick="event.stopPropagation();SMAP.toggleFavorite(${s.station_id})" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}">
                 <i class="bi bi-heart${s.is_favorite?'-fill':''}" style="color:${s.is_favorite?'#e91e63':'var(--light)'}"></i>
               </button>
             </div>`;
         }).join('');
         const cnt = document.getElementById('station-count');
-        if (cnt) cnt.textContent = arr.length + ' stations';
+        if (cnt) cnt.textContent = arr.length + (arr.length===1?' station':' stations');
     },
 
     focus(id) {
@@ -406,7 +421,7 @@ const SROUTE = {
     _drawRoutes() {
         this._clearLayers();
         this.routes.forEach(rt => {
-            const layer = L.geoJSON(rt.geometry, {style:{color:'#9fb3a8',weight:4,opacity:.55}});
+            const layer = L.geoJSON(rt.geometry, {style:{color:'#9ca3af',weight:4,opacity:.55}});
             layer.on('click', () => { const i=this.routeLayers.indexOf(layer); if(i>-1) this.selectRoute(i); });
             layer.addTo(this.map);
             this.routeLayers.push(layer);
@@ -417,7 +432,7 @@ const SROUTE = {
     _highlightLayers() {
         this.routeLayers.forEach((layer,i) => {
             const sel = i===this.selectedIdx;
-            layer.setStyle({color:sel?'#31a24c':'#9fb3a8', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
+            layer.setStyle({color:sel?'#1877f2':'#9ca3af', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
             if (sel) layer.bringToFront();
         });
     },
@@ -429,7 +444,7 @@ const SROUTE = {
             html:'<div style="width:20px;height:20px;border-radius:50%;background:#0d6efd;border:3px solid #fff;box-shadow:0 0 0 4px rgba(13,110,253,.3)"></div>'});
         if (this.startMarker) this.map.removeLayer(this.startMarker);
         this.startMarker = L.marker([this.start.lat,this.start.lng], {icon, draggable:true, zIndexOffset:500})
-            .addTo(this.map).bindPopup('<b>Start:</b> '+this.start.label);
+            .addTo(this.map).bindPopup('<b>Start:</b> '+APP.esc(this.start.label));
         this.startMarker.on('dragend', e => {
             const ll = e.target.getLatLng();
             this.start = {lat:ll.lat, lng:ll.lng, label:'Custom point'};
@@ -443,12 +458,18 @@ const SROUTE = {
             html:'<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--green);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>'});
         if (this.destMarker) this.map.removeLayer(this.destMarker);
         this.destMarker = L.marker([this.dest.lat,this.dest.lng], {icon, zIndexOffset:500})
-            .addTo(this.map).bindPopup('<b>Destination:</b> '+this.dest.label);
+            .addTo(this.map).bindPopup('<b>Destination:</b> '+APP.esc(this.dest.label));
     },
 
     /* ── internal: turn-by-turn text ───────────────────── */
     _describeStep(step) {
-        const t = step.maneuver.type, mod = step.maneuver.modifier, name = step.name || 'the road';
+        // `name` and `modifier` are road/turn labels from OSRM — a
+        // third-party, community-edited source — and the strings built below
+        // are interpolated into innerHTML at renderRoute(). Escape once here
+        // so every branch of the table below is safe.
+        const t = step.maneuver.type;
+        const mod  = APP.esc(step.maneuver.modifier || '');
+        const name = APP.esc(step.name || 'the road');
         const M = {
             depart:        ['bi-play-circle','Head out'+(mod?' '+mod:'')],
             arrive:        ['bi-flag-fill','Arrive at your destination'],

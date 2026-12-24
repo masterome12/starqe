@@ -2,7 +2,7 @@
 require_once 'config/config.php';
 requireLogin();
 $pageTitle='My Bookings'; $activePage='bookings'; $settings=getSettings();
-$filter = clean($_GET['status']??'');
+$filter = sanitize($_GET['status']??'');
 $w = $filter ? 'AND b.status=?' : '';
 $p = $filter ? [currentUserId(),$filter] : [currentUserId()];
 $bookings = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? $w ORDER BY b.created_at DESC",$p);
@@ -39,7 +39,7 @@ include 'includes/user_sidebar.php';
         <div style="font-size:.8rem;color:var(--muted)">
           <div><i class="bi bi-calendar3 me-1"></i><?= date('M d, Y',strtotime($b['booking_date'])) ?></div>
           <div><i class="bi bi-clock me-1"></i><?= date('h:i A',strtotime($b['booking_time'])) ?> · <?= $b['duration_hours'] ?>h</div>
-          <div style="font-weight:700;color:var(--green);margin-top:.2rem">₱<?= number_format($b['total_amount'],2) ?></div>
+          <div style="font-weight:700;color:var(--green-text);margin-top:.2rem">₱<?= number_format($b['total_amount'],2) ?></div>
         </div>
       </div>
       <div class="col-md-3 d-flex flex-column align-items-md-end gap-2">

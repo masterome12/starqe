@@ -16,11 +16,11 @@ include '../includes/admin_sidebar.php';
     <div class="card-hd"><i class="bi bi-gear" style="color:var(--blue)"></i><span>General Settings</span></div>
     <div class="card-bd">
       <div class="row g-3">
-        <div class="col-md-6"><label class="lbl">Site Name</label><input type="text" class="inp" id="sn" value="<?= clean($settings['site_name']) ?>"></div>
-        <div class="col-md-6"><label class="lbl">Contact Email</label><input type="email" class="inp" id="se" value="<?= clean($settings['contact_email']) ?>"></div>
-        <div class="col-md-4"><label class="lbl">Default Price / kWh (₱)</label><input type="number" step="0.01" class="inp" id="sp" value="<?= $settings['default_price'] ?>"></div>
-        <div class="col-md-4"><label class="lbl">Max Advance Days</label><input type="number" class="inp" id="sad" value="<?= $settings['booking_advance_days'] ?>" min="1" max="30"></div>
-        <div class="col-md-4"><label class="lbl">Max Booking Hours</label><input type="number" class="inp" id="smh" value="<?= $settings['max_booking_hours'] ?>" min="1" max="24"></div>
+        <div class="col-md-6"><label class="lbl" for="sn">Site Name</label><input type="text" class="inp" id="sn" value="<?= clean($settings['site_name']) ?>"></div>
+        <div class="col-md-6"><label class="lbl" for="se">Contact Email</label><input type="email" class="inp" id="se" value="<?= clean($settings['contact_email']) ?>"></div>
+        <div class="col-md-4"><label class="lbl" for="sp">Default Price / kWh (₱)</label><input type="number" step="0.01" class="inp" id="sp" value="<?= $settings['default_price'] ?>"></div>
+        <div class="col-md-4"><label class="lbl" for="sad">Max Advance Days</label><input type="number" class="inp" id="sad" value="<?= $settings['booking_advance_days'] ?>" min="1" max="30"></div>
+        <div class="col-md-4"><label class="lbl" for="smh">Max Booking Hours</label><input type="number" class="inp" id="smh" value="<?= $settings['max_booking_hours'] ?>" min="1" max="24"></div>
       </div>
     </div>
   </div>
@@ -29,13 +29,13 @@ include '../includes/admin_sidebar.php';
   <div class="card-s mb-4">
     <div class="card-hd"><i class="bi bi-tools" style="color:var(--orange)"></i><span>Maintenance Mode</span></div>
     <div class="card-bd">
-      <div class="d-flex align-items-center justify-content-between p-3 rounded" id="maint-banner" style="background:<?= $settings['maintenance_mode']?'#fff3e0':'var(--green-lite)' ?>;border:1px solid <?= $settings['maintenance_mode']?'rgba(247,185,40,.3)':'rgba(49,162,76,.2)' ?>">
+      <div class="d-flex align-items-center justify-content-between p-3 rounded" id="maint-banner" role="status" aria-live="polite" style="background:<?= $settings['maintenance_mode']?'#fff3e0':'var(--green-lite)' ?>;border:1px solid <?= $settings['maintenance_mode']?'rgba(247,185,40,.3)':'rgba(49,162,76,.2)' ?>">
         <div>
           <div id="maint-title" style="font-weight:600"><?= $settings['maintenance_mode']?'⚠️ Maintenance Mode is ON':'✅ Site is Live' ?></div>
           <div style="font-size:.82rem;color:var(--muted);margin-top:.2rem" id="maint-desc"><?= $settings['maintenance_mode']?'Only admins can access.':'All users can access normally.' ?></div>
         </div>
         <div class="form-check form-switch mb-0">
-          <input class="form-check-input" type="checkbox" id="mm" role="switch" style="width:3rem;height:1.5rem;cursor:pointer" <?= $settings['maintenance_mode']?'checked':'' ?>>
+          <input class="form-check-input" type="checkbox" id="mm" role="switch" aria-label="Maintenance mode" aria-describedby="maint-desc" style="width:3rem;height:1.5rem;cursor:pointer" <?= $settings['maintenance_mode']?'checked':'' ?>>
         </div>
       </div>
     </div>
@@ -47,9 +47,9 @@ include '../includes/admin_sidebar.php';
     <div class="card-bd">
       <div id="pw-alert" class="alert d-none mb-3"></div>
       <div class="row g-3">
-        <div class="col-md-4"><label class="lbl">Current Password</label><input type="password" class="inp" id="acp" placeholder="••••••••"></div>
-        <div class="col-md-4"><label class="lbl">New Password</label><input type="password" class="inp" id="anp" placeholder="Min 8 chars"></div>
-        <div class="col-md-4"><label class="lbl">Confirm</label><input type="password" class="inp" id="acnp" placeholder="Repeat"></div>
+        <div class="col-md-4"><label class="lbl" for="acp">Current Password</label><input type="password" class="inp" id="acp" placeholder="••••••••"></div>
+        <div class="col-md-4"><label class="lbl" for="anp">New Password</label><input type="password" class="inp" id="anp" placeholder="Min 8 chars"></div>
+        <div class="col-md-4"><label class="lbl" for="acnp">Confirm</label><input type="password" class="inp" id="acnp" placeholder="Repeat"></div>
       </div>
       <button class="btn-outline-g btn mt-3" onclick="changePw()"><i class="bi bi-lock me-1"></i>Update Password</button>
     </div>
@@ -69,7 +69,7 @@ include '../includes/admin_sidebar.php';
 
   <div class="d-flex justify-content-end gap-3">
     <button class="btn btn-outline-secondary" onclick="location.reload()"><i class="bi bi-arrow-clockwise me-1"></i>Reset</button>
-    <button class="btn-green btn px-4" onclick="saveSettings()"><i class="bi bi-check-lg me-1"></i>Save Settings</button>
+    <button class="btn-green btn px-4" id="save-settings-btn" onclick="saveSettings()"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save Settings</button>
   </div>
 </div></div>
 <?php include '../includes/footer.php'; ?>
@@ -84,13 +84,18 @@ document.getElementById('mm').addEventListener('change',function(){
   document.getElementById('maint-desc').textContent=on?'Only admins can access.':'All users can access normally.';
 });
 async function saveSettings(){
-  const btn=event.target; btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Saving…';
+  // Was `event.target`, which is the <i> icon whenever the click lands on
+  // it — so btn.disabled did nothing and the form could be double-submitted,
+  // maintenance-mode flag included. It also relied on the deprecated
+  // window.event global. APP.withLock handles disable/spinner/restore.
+  const btn=document.getElementById('save-settings-btn');
   const alr=document.getElementById('s-alert'); alr.className='alert d-none';
-  const res=await APP.post(BASE+'/api/settings.php',{site_name:document.getElementById('sn').value,contact_email:document.getElementById('se').value,default_price:document.getElementById('sp').value,booking_advance_days:document.getElementById('sad').value,max_booking_hours:document.getElementById('smh').value,maintenance_mode:document.getElementById('mm').checked?1:0});
-  alr.className='alert '+(res.success?'alert-success':'alert-danger');
-  alr.textContent=res.message; alr.classList.remove('d-none');
-  btn.disabled=false; btn.innerHTML='<i class="bi bi-check-lg me-1"></i>Save Settings';
-  setTimeout(()=>alr.classList.add('d-none'),4000);
+  await APP.withLock(btn, async () => {
+    const res=await APP.post(BASE+'/api/settings.php',{site_name:document.getElementById('sn').value,contact_email:document.getElementById('se').value,default_price:document.getElementById('sp').value,booking_advance_days:document.getElementById('sad').value,max_booking_hours:document.getElementById('smh').value,maintenance_mode:document.getElementById('mm').checked?1:0});
+    alr.className='alert '+(res.success?'alert-success':'alert-danger');
+    alr.textContent=res.message; alr.classList.remove('d-none');
+    setTimeout(()=>alr.classList.add('d-none'),4000);
+  }, 'Saving…');
 }
 async function changePw(){
   const alr=document.getElementById('pw-alert'); alr.className='alert d-none';

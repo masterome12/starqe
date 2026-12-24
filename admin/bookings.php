@@ -11,7 +11,7 @@ include '../includes/admin_sidebar.php';
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Manage Bookings</h1>
   <div class="card-s mb-4"><div class="card-bd p-3">
     <div class="row g-2">
-      <div class="col-md-5"><input type="text" class="inp" id="bq" placeholder="Search reference, user, station…" oninput="APP.debounce(()=>load(1),350)()"></div>
+      <div class="col-md-5"><input type="text" class="inp" id="bq" placeholder="Search reference, user, station…" oninput="onSearch()"></div>
       <div class="col-md-3"><select class="inp" id="bst" onchange="load(1)">
         <option value="">All Status</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
       </select></div>
@@ -21,7 +21,7 @@ include '../includes/admin_sidebar.php';
   <div class="card-s"><div style="overflow-x:auto">
     <div class="px-3 py-2 border-bottom"><span id="bc" style="font-size:.875rem;font-weight:600">Loading…</span></div>
     <table class="tbl w-100">
-      <thead><tr><th>Reference</th><th>User</th><th>Station</th><th>Date & Time</th><th>Dur.</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+      <thead><tr><th scope="col">Reference</th><th scope="col">User</th><th scope="col">Station</th><th scope="col">Date & Time</th><th scope="col">Dur.</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
       <tbody id="btbl"><tr><td colspan="8" class="text-center py-4">Loading…</td></tr></tbody>
     </table>
     <div class="p-3 border-top d-flex justify-content-center"><div id="bpager" class="pager"></div></div>
@@ -44,18 +44,18 @@ const SCLS={pending:'pill-pending',confirmed:'pill-confirmed',completed:'pill-co
 async function load(page=1){
   curP=page;
   const r=await APP.get(BASE+'/api/bookings.php',{page,q:document.getElementById('bq').value,status:document.getElementById('bst').value});
-  if(!r.success)return;
+  if(!r.success){APP.errorState({tableId:'btbl',colspan:8,counters:['bc']},r.message,'load(1)');return;}
   const{bookings,total,pages}=r.data;
   document.getElementById('bc').textContent=total+' booking(s)';
   const tbody=document.getElementById('btbl');
   if(!bookings.length){tbody.innerHTML='<tr><td colspan="8"><div class="empty p-4"><i class="bi bi-calendar-x"></i><p>No bookings found</p></div></td></tr>';return;}
   tbody.innerHTML=bookings.map(b=>`<tr>
-    <td><span style="font-family:var(--font-h);font-size:.82rem;font-weight:700;color:var(--green)">${b.reference_no}</span></td>
+    <td><span style="font-family:var(--font-h);font-size:.82rem;font-weight:700;color:var(--green-text)">${b.reference_no}</span></td>
     <td><div style="font-weight:600;font-size:.875rem">${APP.esc(b.fullname)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(b.email)}</div></td>
     <td><div style="font-weight:600;font-size:.875rem">${APP.esc(b.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(b.city)}</div></td>
     <td style="font-size:.82rem">${APP.formatDate(b.booking_date)}<br><span style="color:var(--muted)">${b.booking_time}</span></td>
     <td style="font-size:.875rem">${b.duration_hours}h</td>
-    <td style="font-weight:700;color:var(--green)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
+    <td style="font-weight:700;color:var(--green-text)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
     <td><span class="pill ${SCLS[b.status]||''}">${b.status}</span></td>
     <td><div class="d-flex gap-1">
       <button class="btn btn-sm btn-outline-secondary" onclick="viewB(${b.booking_id})" aria-label="View booking ${b.reference_no}"><i class="bi bi-eye"></i></button>
@@ -68,18 +68,18 @@ async function load(page=1){
 }
 async function viewB(id){
   const r=await APP.get(BASE+'/api/bookings.php',{id});
-  if(!r.success)return;
+  if(!r.success){APP.toast(r.message||'Could not load that booking.','error');return;}
   const b=r.data;
   document.getElementById('bv-body').innerHTML=`
     <div class="row g-3">
-      <div class="col-sm-6"><div class="lbl">Reference</div><div style="font-family:var(--font-h);font-size:1.1rem;font-weight:800;color:var(--green)">${b.reference_no}</div></div>
+      <div class="col-sm-6"><div class="lbl">Reference</div><div style="font-family:var(--font-h);font-size:1.1rem;font-weight:800;color:var(--green-text)">${b.reference_no}</div></div>
       <div class="col-sm-6"><div class="lbl">Status</div><span class="pill ${SCLS[b.status]||''}">${b.status}</span></div>
       <div class="col-sm-6"><div class="lbl">Station</div><div style="font-weight:600">${APP.esc(b.station_name)}</div><div style="font-size:.8rem;color:var(--muted)">${APP.esc(b.city)}</div></div>
       <div class="col-sm-6"><div class="lbl">Charging</div><div>${b.charging_type} · ${b.power_capacity}kW</div></div>
       <div class="col-sm-4"><div class="lbl">Date</div>${APP.formatDate(b.booking_date)}</div>
       <div class="col-sm-4"><div class="lbl">Time</div>${b.booking_time}</div>
       <div class="col-sm-4"><div class="lbl">Duration</div>${b.duration_hours}h</div>
-      <div class="col-12"><div class="lbl">Total Amount</div><div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</div></div>
+      <div class="col-12"><div class="lbl">Total Amount</div><div style="font-family:var(--font-h);font-size:1.3rem;font-weight:800;color:var(--green-text)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</div></div>
       <div class="col-12"><div class="lbl">Booked At</div>${APP.formatDT(b.created_at)}</div>
     </div>`;
   document.getElementById('bv-actions').innerHTML=`<button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
@@ -98,6 +98,12 @@ async function setStatus(id,status,btn){
   };
   btn ? await APP.withLock(btn,run) : await run();
 }
+// Hoisted once. The input previously called APP.debounce(...)() inline,
+// which built a NEW debounced function per keystroke — so each one kept
+// its own timer and every keystroke fired a request. Typing "Makati"
+// sent six, and whichever response landed last won regardless of order.
+const onSearch = APP.debounce(()=>load(1), 350);
+
 load();
 setInterval(()=>load(curP),180000);
 </script>

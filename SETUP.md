@@ -50,6 +50,23 @@ Demo accounts (seeded by `starqe_db.sql`, password `password` for both):
 
 **Change or remove these before any real deployment.**
 
+## 5. Run the checks
+
+```bash
+bash tools/check.sh
+```
+
+Verifies PHP syntax, the syntax of the **inline** `<script>` blocks inside
+the `.php` pages (these never show up in `php -l`, and one bad escape
+silently kills a whole page's JavaScript), unescaped interpolation into
+`innerHTML`/`bindPopup`, `clean()` leaking into SQL, and form-label
+associations. On Windows, point it at your PHP binary if `php` isn't on
+PATH:
+
+```bash
+PHP_BIN=/c/wamp64/bin/php/php8.2.29/php.exe bash tools/check.sh
+```
+
 ## Notes
 
 - `assets/uploads/profiles/` is where user-uploaded profile pictures are
@@ -58,6 +75,15 @@ Demo accounts (seeded by `starqe_db.sql`, password `password` for both):
   loaded from public CDNs in `includes/header.php` / `includes/footer.php`.
 - See `database/migrations/*.sql` for inline notes on what each migration
   changes and why.
+- **All migrations are required**, not optional. The application code
+  depends on columns they add — `history.meta` (written by every
+  `logHistory()` call, so login itself fails without it), and
+  `stations.barangay` / `barangay_id` / `geo_point`. Running only
+  `starqe_db.sql` leaves a database the app cannot use.
+- `config/config.php` has a `DEBUG_MODE` constant at the top. Leave it
+  `false` anywhere other than your own machine: with it on, error messages
+  (including SQL and file paths) are shown in the response instead of only
+  being written to the PHP error log.
 - Two empty, oddly-named folders (`{admin,api,config,...}`) sit at the
   project root — leftovers from a broken `mkdir -p {a,b,c}`-style command
   run before this repo's history starts (Windows shells don't expand
