@@ -185,6 +185,13 @@ img{max-width:100%}
 .pill-cancelled{background:#ffe8e8;color:#c62828}
 .pill-completed{background:#e3f2fd;color:#1565c0}
 
+/* ─── FIELD VALIDATION ───────────────────────────────────────
+   Paired with APP.forms. The message carries the meaning; the red
+   border is a reinforcement, never the only signal. */
+.field-err{display:none;font-size:.78rem;color:var(--red);margin-top:.3rem;line-height:1.35}
+.inp.is-invalid,.form-control.is-invalid,.form-select.is-invalid{border-color:var(--red)}
+.inp.is-invalid:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(228,30,63,.12)}
+
 /* ─── TOOLTIPS ───────────────────────────────────────────────
    Bootstrap's default is near-black at 0.875rem; this matches the
    app's ink surface and sits a size down, since a tooltip is a hint

@@ -183,11 +183,7 @@ function save(){
 }
 async function doSave(id){
   document.getElementById('sm-alert').classList.add('d-none');
-  if(!document.getElementById('s-name').value.trim()||!document.getElementById('s-addr').value.trim()||!document.getElementById('s-city').value.trim()){
-    document.getElementById('sm-alert').textContent='Station name, address, and city are required.';
-    document.getElementById('sm-alert').classList.remove('d-none');
-    return;
-  }
+  if(!STATION_V.validateAll()) return;
   const data={station_id:id,station_name:document.getElementById('s-name').value,status:document.getElementById('s-status').value,address:document.getElementById('s-addr').value,city:document.getElementById('s-city').value,barangay:document.getElementById('s-brgy').value,latitude:document.getElementById('s-lat').value,longitude:document.getElementById('s-lng').value,charging_type:document.getElementById('s-type').value,power_capacity:document.getElementById('s-power').value,price_per_kwh:document.getElementById('s-price').value,operator:document.getElementById('s-op').value,available_ports:document.getElementById('s-avail').value,total_ports:document.getElementById('s-total').value};
   const btn=document.querySelector('#sModal .modal-footer .btn-green');
   await APP.withLock(btn, async()=>{
@@ -248,4 +244,23 @@ const onSearch = APP.debounce(()=>load(1), 350);
 
 load();
 setInterval(()=>load(curPage),180000);
+
+// Mirrors every check api/stations.php applies on POST/PUT, including
+// the two it enforces that no single field can express on its own:
+// available ports never exceeding total, and lat/lng bounds. The server
+// still re-validates — this just surfaces it before a round trip.
+const R = APP.rules;
+const STATION_V = APP.forms.attach({
+  's-name':  [R.required('Station name'), R.maxLen(180,'Station name')],
+  's-addr':  [R.required('Address'), R.maxLen(255,'Address')],
+  's-city':  [R.required('City'), R.maxLen(100,'City')],
+  's-brgy':  [R.maxLen(100,'Barangay')],
+  's-lat':   [R.required('Latitude'), R.latitude()],
+  's-lng':   [R.required('Longitude'), R.longitude()],
+  's-power': [R.required('Power'), R.range(0,9999,'Power')],
+  's-price': [R.required('Price'), R.range(0,9999,'Price')],
+  's-avail': [R.required('Available ports'), R.range(0,255,'Available ports'), R.notMoreThan('s-total','Available ports','total ports')],
+  's-total': [R.required('Total ports'), R.range(1,255,'Total ports')],
+  's-op':    [R.maxLen(150,'Operator')],
+});
 </script>

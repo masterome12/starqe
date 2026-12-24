@@ -54,13 +54,22 @@ async function doLogin(){
   if(btn.disabled) return;
   btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Signing in...';
   alr.classList.add('d-none');
-  if(!document.getElementById('le').value.trim()||!document.getElementById('lp').value){
-    alr.textContent='Please enter your email and password.';alr.classList.remove('d-none');
-    btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';return;
+  // Per-field inline errors instead of one combined banner.
+  if(!LOGIN_V.validateAll()){
+    btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;return;
   }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value});
   if(res.success){APP.toast('Login successful!','success');setTimeout(()=>window.location=res.data.redirect,700);}
   else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';}
 }
 // Enter is handled by the form below, scoped to its own fields.
+
+// Login only checks shape, never credential strength: telling someone
+// their password "looks too short" before submitting leaks the policy
+// and is wrong for existing accounts predating it.
+const LOGIN_BTN_LABEL = document.getElementById('login-btn').innerHTML;
+const LOGIN_V = APP.forms.attach({
+  le: [APP.rules.required('Email'), APP.rules.email()],
+  lp: [APP.rules.required('Password')],
+});
 </script>

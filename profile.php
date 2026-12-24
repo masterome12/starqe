@@ -59,7 +59,7 @@ include 'includes/sidebar.php';
 async function saveProfile(){
   const a=document.getElementById('prof-alert');a.className='alert d-none';
   const name=document.getElementById('pn').value.trim(), email=document.getElementById('pe').value.trim();
-  if(!name||!email){a.className='alert alert-danger';a.textContent='Full name and email are required.';a.classList.remove('d-none');return;}
+  if(!PROF_V.validateAll()) return;
   await APP.withLock(document.querySelector('#pn').closest('.card-bd').querySelector('.btn-green'), async()=>{
     const r=await APP.post('<?= BASE_URL ?>/api/users.php',{action:'update_profile',fullname:name,email:email});
     a.className='alert '+(r.success?'alert-success':'alert-danger');a.textContent=r.message;a.classList.remove('d-none');
@@ -90,4 +90,18 @@ async function uploadPic(inp){
   if(d.success){APP.toast('Photo updated!','success');const old=document.getElementById('av-img')||document.getElementById('av-ph');if(old){const img=document.createElement('img');img.src=d.data.url+'?t='+Date.now();img.className='avatar-img';img.id='av-img';img.alt='';old.replaceWith(img);}}
   else APP.toast(d.message,'error');
 }
+
+// Mirrors api/users.php: update_profile validates name/email, and
+// change_password enforces the same length/uppercase/digit rules as
+// registration.
+const R = APP.rules;
+const PROF_V = APP.forms.attach({
+  pn: [R.required('Full name'), R.minLen(2,'Full name'), R.maxLen(100,'Full name')],
+  pe: [R.required('Email'), R.email()],
+});
+const PW_V = APP.forms.attach({
+  cp:  [R.required('Current password')],
+  np:  [R.required('New password'), R.minLen(8,'Password'), R.upper(), R.digit()],
+  cnp: [R.required('Confirmation'), R.matches('np','Passwords')],
+});
 </script>

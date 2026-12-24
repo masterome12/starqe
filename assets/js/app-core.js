@@ -199,6 +199,145 @@ const APP = {
          New nodes need wiring, and tooltips whose trigger has been
          removed must be disposed or they hang on screen forever
          pointing at nothing. */
+    /* ── Form validation ─────────────────────────────────────────
+       Every form previously hand-rolled its own checks inside its
+       submit handler, so rules drifted between pages and nothing was
+       validated until submit — a user filled four fields, pressed the
+       button, and only then learned field one was wrong.
+
+       APP.rules are the shared predicates; APP.forms.attach() wires
+       them to blur/input/submit. The rules deliberately mirror the
+       server checks in api/*.php: the server stays the authority and
+       re-validates everything, this is purely so the user finds out
+       sooner. Fields are marked aria-invalid and tied to their message
+       with aria-describedby, so the error is announced and not just
+       coloured. */
+    rules: {
+        required: (label='This field') => v => v.trim() ? null : `${label} is required.`,
+        email:    () => v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : 'Enter a valid email address.',
+        minLen:   (n,label='This') => v => v.length >= n ? null : `${label} must be at least ${n} characters.`,
+        maxLen:   (n,label='This') => v => v.length <= n ? null : `${label} must be ${n} characters or fewer.`,
+        upper:    () => v => /[A-Z]/.test(v) ? null : 'Include at least one uppercase letter.',
+        digit:    () => v => /[0-9]/.test(v) ? null : 'Include at least one number.',
+        matches:  (otherId,label='Values') => v => {
+            const o = document.getElementById(otherId);
+            return (o && v === o.value) ? null : `${label} do not match.`;
+        },
+        num:      (label='This') => v => v !== '' && !isNaN(+v) ? null : `${label} must be a number.`,
+        range:    (min,max,label='This') => v => {
+            if (v === '') return null;                 // pair with required() when mandatory
+            const n = +v;
+            if (isNaN(n))  return `${label} must be a number.`;
+            if (n < min)   return `${label} cannot be less than ${min}.`;
+            if (n > max)   return `${label} cannot be more than ${max}.`;
+            return null;
+        },
+        // Guards the one invariant api/stations.php enforces server-side
+        // that isn't expressible on a single field.
+        notMoreThan: (otherId,label='This',otherLabel='the total') => v => {
+            const o = document.getElementById(otherId);
+            if (!o || v === '' || o.value === '') return null;
+            return (+v <= +o.value) ? null : `${label} cannot exceed ${otherLabel}.`;
+        },
+        latitude:  () => v => (v!=='' && +v>=-90  && +v<=90 ) ? null : 'Latitude must be between -90 and 90.',
+        longitude: () => v => (v!=='' && +v>=-180 && +v<=180) ? null : 'Longitude must be between -180 and 180.',
+    },
+
+    forms: {
+        _msgEl(input) {
+            let el = document.getElementById(input.id + '-err');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = input.id + '-err';
+                el.className = 'field-err';
+                el.setAttribute('aria-live','polite');
+                input.insertAdjacentElement('afterend', el);
+            }
+            return el;
+        },
+
+        // Returns the first failing rule's message, or null.
+        checkField(input, checks) {
+            for (const fn of checks) {
+                const msg = fn(input.value, input);
+                if (msg) return msg;
+            }
+            return null;
+        },
+
+        showError(input, msg) {
+            const el = this._msgEl(input);
+            if (msg) {
+                el.textContent = msg;
+                el.style.display = 'block';
+                input.classList.add('is-invalid');
+                input.setAttribute('aria-invalid','true');
+                input.setAttribute('aria-describedby', el.id);
+            } else {
+                el.textContent = '';
+                el.style.display = 'none';
+                input.classList.remove('is-invalid');
+                input.removeAttribute('aria-invalid');
+                if (input.getAttribute('aria-describedby') === el.id) input.removeAttribute('aria-describedby');
+            }
+        },
+
+        /* spec: { fieldId: [APP.rules.required(), ...], ... }
+           Validates on blur, and once a field has failed, re-validates
+           as it is typed so the error clears the moment it is fixed —
+           rather than nagging on every keystroke before the user has
+           had a chance to finish. */
+        attach(spec, opts={}) {
+            const api = {
+                spec,
+                validateAll: () => {
+                    let firstBad = null;
+                    for (const [id, checks] of Object.entries(spec)) {
+                        const input = document.getElementById(id);
+                        // Deliberately NOT an offsetParent visibility test: that
+                        // reads null for anything inside a display:none ancestor
+                        // (and in any unlaid-out context), which made validateAll
+                        // skip every field and silently return true. A form with
+                        // conditionally-shown fields should attach its own
+                        // validator per section instead.
+                        if (!input || input.disabled) continue;
+                        const msg = api.checkField(input, checks);
+                        api.showError(input, msg);
+                        if (msg && !firstBad) firstBad = input;
+                    }
+                    if (firstBad) { firstBad.focus(); return false; }
+                    return true;
+                },
+                checkField: this.checkField.bind(this),
+                showError:  this.showError.bind(this),
+                clear: () => Object.keys(spec).forEach(id => {
+                    const i = document.getElementById(id);
+                    if (i) api.showError(i, null);
+                }),
+            };
+
+            Object.entries(spec).forEach(([id, checks]) => {
+                const input = document.getElementById(id);
+                if (!input || input.dataset.vWired) return;
+                input.dataset.vWired = '1';
+                input.addEventListener('blur', () => api.showError(input, api.checkField(input, checks)));
+                input.addEventListener('input', () => {
+                    if (input.classList.contains('is-invalid')) {
+                        api.showError(input, api.checkField(input, checks));
+                    }
+                });
+            });
+
+            if (opts.form) {
+                const f = typeof opts.form === 'string' ? document.getElementById(opts.form) : opts.form;
+                if (f) f.addEventListener('submit', e => {
+                    if (!api.validateAll()) { e.preventDefault(); e.stopPropagation(); }
+                }, true);
+            }
+            return api;
+        }
+    },
+
     tooltips: {
         _opts: {placement:'top', trigger:'hover focus', container:'body',
                 delay:{show:350, hide:0}},

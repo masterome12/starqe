@@ -63,16 +63,22 @@ async function doRegister(){
   if(btn.disabled) return;
   btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Creating account...';
   alr.classList.add('d-none');
-  const nm=document.getElementById('rn').value.trim(), em=document.getElementById('re').value.trim();
-  const pw=document.getElementById('rp').value, cf=document.getElementById('rc').value;
-  if(!nm)               return regFail(alr,btn,'Please enter your full name.','rn');
-  if(!em)               return regFail(alr,btn,'Please enter your email address.','re');
-  if(pw.length<8)       return regFail(alr,btn,'Password must be at least 8 characters.','rp');
-  if(!/[A-Z]/.test(pw)) return regFail(alr,btn,'Password needs at least one uppercase letter.','rp');
-  if(!/[0-9]/.test(pw)) return regFail(alr,btn,'Password needs at least one number.','rp');
-  if(pw!==cf)           return regFail(alr,btn,'Passwords do not match.','rc');
+  // Inline, per-field errors (see REG_V below) rather than one banner
+  // naming a single problem at a time.
+  if(!REG_V.validateAll()){ btn.disabled=false; btn.innerHTML=REG_BTN_LABEL; return; }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'register',fullname:document.getElementById('rn').value,email:document.getElementById('re').value,password:document.getElementById('rp').value,confirm_password:document.getElementById('rc').value});
   if(res.success){APP.toast('Welcome to STARQE!','success');setTimeout(()=>window.location=res.data.redirect,800);}
   else regFail(alr,btn,res.message,res.message.toLowerCase().includes('email')?'re':res.message.toLowerCase().includes('password')?'rp':'rn');
 }
+
+// Rules mirror api/auth.php's register branch, so the client can't let
+// through anything the server would reject (and vice versa).
+const REG_BTN_LABEL = document.getElementById('reg-btn').innerHTML;
+const R = APP.rules;
+const REG_V = APP.forms.attach({
+  rn: [R.required('Full name'), R.minLen(2,'Full name'), R.maxLen(100,'Full name')],
+  re: [R.required('Email'), R.email()],
+  rp: [R.required('Password'), R.minLen(8,'Password'), R.upper(), R.digit()],
+  rc: [R.required('Confirm password'), R.matches('rp','Passwords')],
+});
 </script>

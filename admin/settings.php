@@ -84,6 +84,7 @@ document.getElementById('mm').addEventListener('change',function(){
   document.getElementById('maint-desc').textContent=on?'Only admins can access.':'All users can access normally.';
 });
 async function saveSettings(){
+  if(!SET_V.validateAll()) return;
   // Was `event.target`, which is the <i> icon whenever the click lands on
   // it — so btn.disabled did nothing and the form could be double-submitted,
   // maintenance-mode flag included. It also relied on the deprecated
@@ -104,4 +105,16 @@ async function changePw(){
   alr.textContent=res.message; alr.classList.remove('d-none');
   if(res.success){document.getElementById('acp').value='';document.getElementById('anp').value='';document.getElementById('acnp').value='';}
 }
+
+// Mirrors api/settings.php. The two booking limits are the ones worth
+// catching early: the server clamps them, so an out-of-range value was
+// silently accepted and then changed.
+const R = APP.rules;
+const SET_V = APP.forms.attach({
+  sn:  [R.required('Site name'), R.maxLen(100,'Site name')],
+  se:  [R.required('Contact email'), R.email()],
+  sp:  [R.required('Default price'), R.range(0,9999,'Default price')],
+  sad: [R.required('Advance days'), R.range(1,30,'Advance days')],
+  smh: [R.required('Max booking hours'), R.range(1,24,'Max booking hours')],
+});
 </script>

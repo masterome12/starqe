@@ -87,11 +87,7 @@ function openEdit(u){
   new bootstrap.Modal(document.getElementById('euModal')).show();
 }
 function saveUser(){
-  if(!document.getElementById('eu-name').value.trim()){
-    document.getElementById('eu-alert').textContent='Full name is required.';
-    document.getElementById('eu-alert').classList.remove('d-none');
-    return;
-  }
+  if(!USER_V.validateAll()) return;
   APP.confirm('Save changes to this user?',doSaveUser,'Confirm Update');
 }
 async function doSaveUser(){
@@ -127,4 +123,9 @@ function delUser(id,name){
 const onSearch = APP.debounce(()=>load(1), 350);
 
 load();
+
+// api/users.php PUT accepts a name/role/status change from an admin.
+const USER_V = APP.forms.attach({
+  'eu-name': [APP.rules.required('Full name'), APP.rules.minLen(2,'Full name'), APP.rules.maxLen(100,'Full name')],
+});
 </script>
