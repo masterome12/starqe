@@ -149,7 +149,7 @@ const SMAP = {
             });
             const dist = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude) : null;
             L.marker([+b.latitude,+b.longitude], {icon, zIndexOffset:1000})
-                .bindPopup(this._bookingPopup(b,dist), {maxWidth:290, className:'popup-rich'})
+                .bindPopup(this._bookingPopup(b,dist), {maxWidth:320, className:'popup-rich'})
                 .addTo(this.bookingLayer);
         });
         const badge = document.getElementById('active-booking-count');
@@ -160,7 +160,7 @@ const SMAP = {
 
     _bookingPopup(b, dist) {
         return `<div>
-          <div style="background:#0d6efd;padding:.55rem 1rem;display:flex;align-items:center;justify-content:space-between">
+          <div class="popup-head" style="background:var(--blue-cta)">
             <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">Your Booking</span>
             <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${b.status}</span>
           </div>
@@ -173,8 +173,8 @@ const SMAP = {
               ${dist!=null?`<div class="popup-stat" style="grid-column:1/-1"><div class="popup-stat-lbl">Distance · ETA</div><div class="popup-stat-val">${APP.fmtDist(dist)} · ${APP.fmtETA(dist)}</div></div>`:''}
             </div>
             <div class="popup-actions">
-              <a href="${APP.baseUrl}/booking.php?ref=${b.reference_no}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt me-1"></i>Details</a>
-              <button class="btn btn-sm btn-green" onclick="SROUTE.openById(${b.station_id})"><i class="bi bi-signpost-2 me-1"></i>Navigate</button>
+              <a href="${APP.baseUrl}/booking.php?ref=${b.reference_no}" class="btn btn-sm btn-outline-secondary popup-cta"><i class="bi bi-receipt me-1"></i>Details</a>
+              <button class="btn btn-sm btn-green popup-cta" onclick="SROUTE.openById(${b.station_id})"><i class="bi bi-signpost-2 me-1"></i>Navigate</button>
             </div>
           </div></div>`;
     },
@@ -186,7 +186,7 @@ const SMAP = {
             const icon = this._stationIcon(s);
             const m = L.marker([+s.latitude,+s.longitude],{icon});
             m.sData = s;
-            m.bindPopup(()=>this.popup(m.sData), {maxWidth:290, className:'popup-rich'});
+            m.bindPopup(()=>this.popup(m.sData), {maxWidth:320, className:'popup-rich'});
             m.on('click', ()=>{
                 if (typeof SROUTE!=='undefined' && SROUTE.active) { SROUTE.setDestination(m.sData); return; }
                 this.map.setView([+s.latitude,+s.longitude],16,{animate:true}); this.hilite(s.station_id);
@@ -201,7 +201,7 @@ const SMAP = {
         const d = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude) : null;
         const col = this.colors[s.status]||'#8a8d91';
         return `<div>
-          <div style="background:${col};padding:.55rem 1rem;display:flex;align-items:center;justify-content:space-between">
+          <div class="popup-head" style="background:${col}">
             <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">${APP.esc(s.operator)||'EV Station'}</span>
             <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${s.status}</span>
           </div>
@@ -215,12 +215,12 @@ const SMAP = {
               ${d?`<div class="popup-stat"><div class="popup-stat-lbl">Distance</div><div class="popup-stat-val">${APP.fmtDist(d)} · ${APP.fmtETA(d)}</div></div>`:''}
             </div>
             <div class="popup-actions">
-              <a href="${APP.baseUrl}/booking.php?station_id=${s.station_id}" class="btn btn-sm btn-green"><i class="bi bi-calendar-check me-1"></i>Book</a>
-              <button class="btn btn-sm ${s.is_favorite?'btn-warning':'btn-outline-secondary'}" onclick="SMAP.toggleFavorite(${s.station_id},this)" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}"><i class="bi bi-heart${s.is_favorite?'-fill':''}"></i></button>
-              <button class="btn btn-sm btn-outline-secondary" onclick="SROUTE.openById(${s.station_id})" title="Directions" aria-label="Get directions"><i class="bi bi-signpost-2"></i></button>
-              <button class="btn btn-sm btn-outline-secondary" onclick="APP.gmaps(${s.latitude},${s.longitude})" title="Google Maps" aria-label="Open in Google Maps"><i class="bi bi-map"></i></button>
-              <button class="btn btn-sm btn-outline-secondary" onclick="APP.waze(${s.latitude},${s.longitude})" title="Waze" aria-label="Open in Waze"><i class="bi bi-geo-alt"></i></button>
-              ${document.body?.dataset.loggedIn==='1'?`<button class="btn btn-sm btn-outline-danger" onclick="MapReport.open(${s.station_id},'${APP.escJs(s.station_name)}')" title="Report an issue" aria-label="Report an issue"><i class="bi bi-flag"></i></button>`:''}
+              <a href="${APP.baseUrl}/booking.php?station_id=${s.station_id}" class="btn btn-sm btn-green popup-cta"><i class="bi bi-calendar-check me-1"></i>Book</a>
+              <button class="btn btn-sm popup-icon ${s.is_favorite?'btn-warning':'btn-outline-secondary'}" onclick="SMAP.toggleFavorite(${s.station_id},this)" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}"><i class="bi bi-heart${s.is_favorite?'-fill':''}"></i></button>
+              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="SROUTE.openById(${s.station_id})" title="Directions" aria-label="Get directions"><i class="bi bi-signpost-2"></i></button>
+              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="APP.gmaps(${s.latitude},${s.longitude})" title="Google Maps" aria-label="Open in Google Maps"><i class="bi bi-map"></i></button>
+              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="APP.waze(${s.latitude},${s.longitude})" title="Waze" aria-label="Open in Waze"><i class="bi bi-geo-alt"></i></button>
+              ${document.body?.dataset.loggedIn==='1'?`<button class="btn btn-sm btn-outline-danger popup-icon" onclick="MapReport.open(${s.station_id},'${APP.escJs(s.station_name)}')" title="Report an issue" aria-label="Report an issue"><i class="bi bi-flag"></i></button>`:''}
             </div>
           </div></div>`;
     },

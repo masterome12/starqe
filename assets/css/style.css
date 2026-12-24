@@ -303,10 +303,21 @@ img{max-width:100%}
 .leaflet-popup-content b{font-weight:600}
 
 .popup-rich .leaflet-popup-content-wrapper{padding:0}
-.popup-rich .leaflet-popup-content{width:275px!important;max-width:275px}
+.popup-rich .leaflet-popup-content{width:300px!important;max-width:300px}
 /* The rich popup's colored header runs to the edge, so a white tip
    under it reads as a stray artifact — hidden there, kept elsewhere. */
 .popup-rich .leaflet-popup-tip-container{display:none}
+/* Leaflet's default close button is small dark-grey text, which all but
+   disappears on the saturated header and offered a ~12px hit area.
+   White on a soft scrim, 28px square, and clear of the status pill. */
+.popup-rich .leaflet-popup-close-button{
+  top:7px;right:7px;width:28px;height:28px;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff!important;font:400 18px/1 Tahoma,sans-serif;
+  border-radius:50%;background:rgba(0,0,0,.22);transition:background .15s;
+}
+.popup-rich .leaflet-popup-close-button:hover{background:rgba(0,0,0,.4);color:#fff!important}
+.popup-rich .leaflet-popup-close-button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .popup-inner{padding:1rem}
 .popup-title{font-family:var(--font-h);font-size:.95rem;font-weight:700;margin-bottom:.2rem}
 .popup-addr{font-size:.77rem;color:var(--muted);margin-bottom:.7rem}
@@ -314,8 +325,19 @@ img{max-width:100%}
 .popup-stat{background:var(--bg);border-radius:var(--r-sm);padding:.38rem .55rem}
 .popup-stat-lbl{font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .popup-stat-val{font-size:.82rem;font-weight:700;color:var(--navy)}
-.popup-actions{display:flex;gap:.4rem}
-.popup-actions .btn{flex:1;font-size:.78rem;padding:.4rem .4rem}
+/* Colored header strip. padding-right clears the close button, which is
+   absolutely positioned over this corner — without it the status pill
+   and the × overlapped. */
+.popup-head{padding:.55rem 2.6rem .55rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+
+/* Two button roles, because `flex:1` on all of them gave the labelled
+   Book button the same ~38px as the five icon-only ones and its text was
+   clipped by the wrapper's overflow:hidden. Icons are now fixed squares
+   and the labelled action takes the remaining width. */
+.popup-actions{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.popup-actions .btn{font-size:.78rem}
+.popup-actions .popup-cta{flex:1 1 auto;min-width:86px;padding:.42rem .75rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.popup-actions .popup-icon{flex:0 0 30px;width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 
 /* ─── ROUTE / DIRECTIONS PANEL ───────────────────────────── */
 .route-panel{position:absolute;top:1rem;right:1rem;width:320px;z-index:910;display:none;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 2rem);max-height:calc(100dvh - var(--nav-h) - 2rem)}
@@ -496,6 +518,8 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,input:focus-visible,sele
     min-width:44px;min-height:44px;
     display:inline-flex;align-items:center;justify-content:center}
   .tbl td .d-flex.gap-1{gap:.5rem!important}
-  /* six actions in a 275px popup is ~40px each — let them wrap instead */
-  .popup-actions{flex-wrap:wrap}
+  /* The icon squares are 30px on desktop; on touch they take the full
+     44px target from the rule above, so override the fixed basis too or
+     flex would keep them at 30 and the min-width would be ignored. */
+  .popup-actions .popup-icon{flex:0 0 44px;width:44px;height:44px}
 }
