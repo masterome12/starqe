@@ -20,6 +20,7 @@ mysql -u root starqe_db < database/migrations/2026_08_16_luzon_station_update.sq
 mysql -u root starqe_db < database/migrations/2026_10_20_barangay_and_geospatial.sql
 mysql -u root starqe_db < database/migrations/2026_10_20_barangays_reference_and_audit.sql
 mysql -u root starqe_db < database/migrations/2026_11_22_barangay_centroids_and_assignment.sql
+mysql -u root starqe_db < database/migrations/2026_12_25_pasig_manila_station_refresh.sql
 ```
 
 `starqe_db.sql` creates the database and seeds it with demo users, sample
