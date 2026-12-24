@@ -182,6 +182,78 @@ const APP = {
     // in style.css.
     statusColors: {available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
 
+    /* ── Tooltips on icon-only controls ──────────────────────────
+       Icon-only buttons previously relied on the browser's native
+       title tooltip: ~1s delay, unstyled, and suppressed entirely
+       inside some containers. These are Bootstrap tooltips instead.
+
+       Only controls with no visible text of their own qualify — a
+       button that already reads "Add Station" doesn't need a label
+       repeated on hover, and tooltips on everything is noise.
+
+       Two details this app specifically needs:
+       - container:'body', because the station list scrolls and the
+         Leaflet popup wrapper is overflow:hidden; a tooltip rendered
+         in place would be clipped by both.
+       - a MutationObserver, because the station list, every admin
+         table and the map popups are all re-rendered via innerHTML.
+         New nodes need wiring, and tooltips whose trigger has been
+         removed must be disposed or they hang on screen forever
+         pointing at nothing. */
+    tooltips: {
+        _opts: {placement:'top', trigger:'hover focus', container:'body',
+                delay:{show:350, hide:0}},
+
+        _eligible(el) {
+            if (!el.matches || !el.matches('button,a,[role="button"],label,summary')) return false;
+            if (el.classList.contains('no-tip')) return false;
+            if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return false;
+            if (bootstrap.Tooltip.getInstance(el)) return false;
+            if (el.textContent.trim() !== '') return false;      // has a visible label already
+            return !!el.querySelector('i,svg,img');              // and is genuinely an icon
+        },
+
+        _wire(el) {
+            const label = (el.getAttribute('title') || el.getAttribute('aria-label') || '').trim();
+            if (!label) return;
+            el.setAttribute('title', label);
+            // Icon-only controls announce as unnamed without this.
+            if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', label);
+            const tip = new bootstrap.Tooltip(el, this._opts);
+            // Bootstrap leaves a tooltip visible after the control is
+            // clicked (most noticeable on touch, where hover never ends).
+            el.addEventListener('click', () => tip.hide());
+        },
+
+        scan(root) {
+            const scope = root && root.querySelectorAll ? root : document;
+            if (scope.matches && this._eligible(scope)) this._wire(scope);
+            scope.querySelectorAll('button,a,[role="button"],label,summary')
+                 .forEach(el => { if (this._eligible(el)) this._wire(el); });
+        },
+
+        // A tooltip outlives its trigger unless explicitly disposed.
+        _dispose(node) {
+            if (!node.querySelectorAll) return;
+            if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+            const kill = el => { const t = bootstrap.Tooltip.getInstance(el); if (t) t.dispose(); };
+            kill(node);
+            node.querySelectorAll('[data-bs-original-title],[title]').forEach(kill);
+        },
+
+        init() {
+            if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+            this.scan(document);
+            let queued = false;
+            new MutationObserver(records => {
+                records.forEach(r => r.removedNodes.forEach(n => this._dispose(n)));
+                if (queued) return;          // coalesce bursts from innerHTML re-renders
+                queued = true;
+                requestAnimationFrame(() => { queued = false; this.scan(document); });
+            }).observe(document.body, {childList:true, subtree:true});
+        }
+    },
+
     statusPill(s) {
         const m={available:'pill-available',busy:'pill-busy',full:'pill-full',maintenance:'pill-maintenance',pending:'pill-pending',confirmed:'pill-confirmed',cancelled:'pill-cancelled',completed:'pill-completed'};
         return `<span class="pill ${m[s]||''}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;

@@ -117,7 +117,7 @@ include 'includes/header.php';
   </div>
 
   <!-- Mobile panel toggle -->
-  <button id="show-map-panel-btn" onclick="document.getElementById('map-panel').classList.toggle('open')"
+  <button id="show-map-panel-btn" title="Show station list" aria-label="Show station list" onclick="document.getElementById('map-panel').classList.toggle('open')"
     style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--blue-cta);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(13,107,221,.4);cursor:pointer">
     <i class="bi bi-list-ul"></i>
   </button>

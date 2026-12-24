@@ -185,6 +185,15 @@ img{max-width:100%}
 .pill-cancelled{background:#ffe8e8;color:#c62828}
 .pill-completed{background:#e3f2fd;color:#1565c0}
 
+/* ─── TOOLTIPS ───────────────────────────────────────────────
+   Bootstrap's default is near-black at 0.875rem; this matches the
+   app's ink surface and sits a size down, since a tooltip is a hint
+   rather than content. */
+.tooltip{--bs-tooltip-bg:var(--ink);--bs-tooltip-color:#fff;--bs-tooltip-opacity:1;
+  --bs-tooltip-border-radius:var(--r-sm);--bs-tooltip-font-size:.78rem;
+  --bs-tooltip-padding-x:.6rem;--bs-tooltip-padding-y:.32rem}
+.tooltip .tooltip-inner{font-weight:500;letter-spacing:.005em;max-width:220px}
+
 /* ─── MODALS (bottom-anchored) ───────────────────────────────
    Every dialog sits toward the lower part of the viewport rather than
    dead-centre, so it opens nearer the thumb on a phone and doesn't

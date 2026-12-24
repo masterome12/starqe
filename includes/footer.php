@@ -44,9 +44,11 @@
 <script>
 // Auto-dismiss flash alerts
 document.querySelectorAll('.flash-alert').forEach(el => setTimeout(()=>el.remove(),5000));
-// Tooltips
-/* No element in this project uses data-bs-toggle="tooltip"; the
-   title-attribute controls rely on the browser's native tooltip. */
+// Tooltips on every icon-only control (see APP.tooltips in app-core.js).
+// Self-wiring from title/aria-label, so no markup needs data-bs-toggle,
+// and it re-scans as the station list, admin tables and map popups
+// re-render.
+APP.tooltips.init();
 </script>
 </body>
 </html>

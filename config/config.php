@@ -339,12 +339,16 @@ function jsAttr($v): string {
 // ['label'=>'Stations']]) — omit 'url' on the last one since it's the
 // current page and shouldn't be a link.
 function breadcrumbs(array $items): string {
-    $html = '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="'.BASE_URL.'/index.php"><i class="bi bi-house-door"></i></a>';
+    // The home crumb is icon-only: without title/aria-label it announced
+    // as an unnamed link on every page, and had no hover label either.
+    $html = '<nav class="breadcrumbs" aria-label="Breadcrumb">'
+          . '<a href="'.BASE_URL.'/index.php" title="Home" aria-label="Home">'
+          . '<i class="bi bi-house-door" aria-hidden="true"></i></a>';
     foreach ($items as $it) {
-        $html .= '<i class="bi bi-chevron-right bc-sep"></i>';
+        $html .= '<i class="bi bi-chevron-right bc-sep" aria-hidden="true"></i>';
         $html .= !empty($it['url'])
             ? '<a href="'.clean($it['url']).'">'.clean($it['label']).'</a>'
-            : '<span class="bc-current">'.clean($it['label']).'</span>';
+            : '<span class="bc-current" aria-current="page">'.clean($it['label']).'</span>';
     }
     return $html.'</nav>';
 }
