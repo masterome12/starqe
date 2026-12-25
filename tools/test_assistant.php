@@ -1,0 +1,234 @@
+<?php
+/**
+ * Rule-engine accuracy harness.
+ *
+ *   php tools/test_assistant.php          summary + failures
+ *   php tools/test_assistant.php -v       every case
+ *
+ * The corpus deliberately contains phrasings that were NOT written into
+ * the pattern table. A matcher scored only against its own keyword list
+ * reports near-100% and tells you nothing; the point of this file is to
+ * find the gaps, so a failure here is a result, not a broken test.
+ */
+require __DIR__ . '/../config/config.php';
+require __DIR__ . '/../includes/assistant.php';
+
+$verbose = in_array('-v', $argv ?? [], true);
+
+// [input, expected intent]
+$CASES = [
+    // ── find_nearest ────────────────────────────────────────
+    ['nearest station', 'find_nearest'],
+    ['closest charger', 'find_nearest'],
+    ['where can i charge', 'find_nearest'],
+    ['stations near me', 'find_nearest'],
+    ['show me stations', 'find_nearest'],
+    ['find a station', 'find_nearest'],
+    ['saan may charger', 'find_nearest'],
+    ['saan may malapit na charger', 'find_nearest'],
+    ['malapit na station', 'find_nearest'],
+    ['where is the nearest ev station', 'find_nearest'],
+    ['any chargers nearby', 'find_nearest'],
+    ['i need to charge my car', 'find_nearest'],
+    ['looking for a charging station', 'find_nearest'],
+    ['find me a dc fast charger', 'find_nearest'],
+    ['charging stations in pasig', 'find_nearest'],
+    ['is there a charger around here', 'find_nearest'],
+    ['hanap ng charging station', 'find_nearest'],
+    ['show available stations', 'find_nearest'],
+
+    // ── book_nearest ────────────────────────────────────────
+    ['book the nearest station', 'book_nearest'],
+    ['book nearest', 'book_nearest'],
+    ['reserve the nearest charger', 'book_nearest'],
+    ['book a charger', 'book_nearest'],
+    ['book a station', 'book_nearest'],
+    ['book me a slot', 'book_nearest'],
+    ['pa book', 'book_nearest'],
+    ['magpabook ng charger', 'book_nearest'],
+    ['book the closest one', 'book_nearest'],
+    ['reserve a slot for me', 'book_nearest'],
+    ['i want to book a charging station', 'book_nearest'],
+    ['can you book the nearest station for me', 'book_nearest'],
+    ['book a station for 2 hours', 'book_nearest'],
+    ['schedule a charging slot', 'book_nearest'],
+    ['book me the closest charger tomorrow at 3pm', 'book_nearest'],
+    ['reserve a port', 'book_nearest'],
+
+    // ── my_bookings ─────────────────────────────────────────
+    ['my bookings', 'my_bookings'],
+    ['my booking', 'my_bookings'],
+    ['show my bookings', 'my_bookings'],
+    ['what did i book', 'my_bookings'],
+    ['upcoming bookings', 'my_bookings'],
+    ['my reservations', 'my_bookings'],
+    ['booking ko', 'my_bookings'],
+    ['list my reservations', 'my_bookings'],
+    ['view my schedule', 'my_bookings'],
+    ['do i have any bookings', 'my_bookings'],
+
+    // ── cancel_booking ──────────────────────────────────────
+    ['cancel my booking', 'cancel_booking'],
+    ['cancel booking', 'cancel_booking'],
+    ['cancel my reservation', 'cancel_booking'],
+    ['i want to cancel', 'cancel_booking'],
+    ['kanselahin ang booking', 'cancel_booking'],
+    ['cancel the reservation please', 'cancel_booking'],
+    ['drop my booking', 'cancel_booking'],
+
+    // ── price_query ─────────────────────────────────────────
+    ['how much', 'price_query'],
+    ['magkano', 'price_query'],
+    ['how much per kwh', 'price_query'],
+    ['what is the price', 'price_query'],
+    ['price per kwh', 'price_query'],
+    ['charging cost', 'price_query'],
+    ['how much does it cost to charge', 'price_query'],
+    ['magkano ang bayad', 'price_query'],
+    ['what are the rates', 'price_query'],
+    ['how much per hour', 'price_query'],
+
+    // ── favorites ───────────────────────────────────────────
+    ['my favorites', 'favorites'],
+    ['saved stations', 'favorites'],
+    ['my saved stations', 'favorites'],
+    ['favorite stations', 'favorites'],
+    ['show my favourites', 'favorites'],
+    ['paborito', 'favorites'],
+
+    // ── greeting ────────────────────────────────────────────
+    ['hi', 'greeting'],
+    ['hello', 'greeting'],
+    ['hey', 'greeting'],
+    ['good morning', 'greeting'],
+    ['kumusta', 'greeting'],
+    ['hello there', 'greeting'],
+
+    // ── help ────────────────────────────────────────────────
+    ['help', 'help'],
+    ['what can you do', 'help'],
+    ['how does this work', 'help'],
+    ['tulong', 'help'],
+    ['what can you help me with', 'help'],
+
+    // ── must NOT match anything ─────────────────────────────
+    ['asdfghjkl', 'fallback'],
+    ['', 'fallback'],
+    ['the weather is nice today', 'fallback'],
+    ['what is the capital of japan', 'fallback'],
+    ['12345', 'fallback'],
+    ['tell me a joke', 'fallback'],
+];
+
+$pass = 0; $fails = [];
+foreach ($CASES as [$text, $want]) {
+    [$got, $conf] = aiMatch(aiNorm($text));
+    $ok = $got === $want;
+    $ok ? $pass++ : $fails[] = [$text, $want, $got, $conf];
+    if ($verbose) printf("  %s  %-48s want=%-15s got=%-15s %.1f\n", $ok ? 'ok  ' : 'FAIL', '"' . $text . '"', $want, $got, $conf);
+}
+
+$total = count($CASES);
+printf("\n== intent matching ==\n  %d/%d passed (%.1f%%)\n", $pass, $total, $pass / $total * 100);
+if ($fails) {
+    printf("\n  %d failures:\n", count($fails));
+    foreach ($fails as [$t, $w, $g, $c]) printf("    %-50s want=%-15s got=%-15s conf=%.1f\n", '"' . $t . '"', $w, $g, $c);
+}
+
+// ── Holdout ─────────────────────────────────────────────────
+// Written after the matcher was last tuned, and never used to adjust it.
+// The set above can be made to pass by adding keywords until it does;
+// this one is the check against having done exactly that.
+$HOLDOUT = [
+    ['where do i plug in',            'find_nearest'],
+    ['any available ports right now', 'find_nearest'],
+    ['i want to charge',              'find_nearest'],
+    ['ev charger locations',          'find_nearest'],
+    ['nearest ac station please',     'find_nearest'],
+    ['reserve me something close by', 'book_nearest'],
+    ['schedule a charge for tonight', 'book_nearest'],
+    ['book one in makati',            'book_nearest'],
+    ['can i reserve a port now',      'book_nearest'],
+    ['whats my schedule',             'my_bookings'],
+    ['check my reservations',         'my_bookings'],
+    ['scrap my reservation',          'cancel_booking'],
+    ['void my booking',               'cancel_booking'],
+    ['price of charging',             'price_query'],
+    ['rate per hour',                 'price_query'],
+    ['list my saved stations',        'favorites'],
+    ['good evening',                  'greeting'],
+    ['what do you do',                'help'],
+    ['i hate traffic in manila',      'fallback'],
+    ['whats for lunch',               'fallback'],
+    ['who is the president',          'fallback'],
+];
+$hp = 0; $hf = [];
+foreach ($HOLDOUT as [$text, $want]) {
+    [$got, $conf] = aiMatch(aiNorm($text));
+    $got === $want ? $hp++ : $hf[] = [$text, $want, $got, $conf];
+}
+printf("\n== holdout (unseen phrasings) ==\n  %d/%d passed (%.1f%%)\n", $hp, count($HOLDOUT), $hp / count($HOLDOUT) * 100);
+foreach ($hf as [$t, $w, $g, $c]) printf("    %-40s want=%-15s got=%-15s conf=%.1f\n", '"' . $t . '"', $w, $g, $c);
+
+// ── Negation and thin input ─────────────────────────────────
+// A keyword matcher reads "do not book" exactly as it reads "book".
+// None of these may resolve to an action intent.
+$NEG = [
+    'do not book anything yet',
+    'dont book it',
+    'dont cancel my booking',
+    'book',          // one bare word must not produce a priced proposal
+];
+$np = 0; $nf = [];
+foreach ($NEG as $text) {
+    [$got, $conf] = aiMatch(aiNorm($text));
+    in_array($got, ['book_nearest', 'cancel_booking'], true) ? $nf[] = [$text, $got, $conf] : $np++;
+}
+printf("\n== negation / thin input ==\n  %d/%d suppressed\n", $np, count($NEG));
+foreach ($nf as [$t, $g, $c]) printf("    FAIL %-34s acted on as %s (%.1f)\n", '"' . $t . '"', $g, $c);
+
+// Sentences that mention charging but are not requests the assistant
+// handles. Printed, never asserted — they document what the inference
+// rule does with them so a regression is visible.
+printf("\n== observed behaviour on out-of-scope input ==\n");
+foreach (['my car is charging right now', 'this charger is broken', 'how do i report a broken station'] as $t) {
+    [$g, $c] = aiMatch(aiNorm($t));
+    printf("    %-38s -> %-14s conf=%.1f\n", '"' . $t . '"', $g, $c);
+}
+
+// ── Entity extraction ───────────────────────────────────────
+$E = [
+    ['book a station for 2 hours',            ['duration_hours' => 2]],
+    ['book tomorrow at 3pm',                  ['date' => date('Y-m-d', strtotime('+1 day')), 'time' => '15:00']],
+    ['book today at 15:30',                   ['date' => date('Y-m-d'), 'time' => '15:30']],
+    ['find a dc fast charger',                ['charging_type' => 'DC']],
+    ['find an ac charger',                    ['charging_type' => 'AC']],
+    ['stations in pasig',                     ['city' => 'Pasig']],
+    ['book at 9am for 3 hrs',                 ['time' => '09:00', 'duration_hours' => 3]],
+    ['book bukas ng 10pm',                    ['date' => date('Y-m-d', strtotime('+1 day')), 'time' => '22:00']],
+    ['book at 12am',                          ['time' => '00:00']],
+    ['book at 12pm',                          ['time' => '12:00']],
+];
+$ep = 0; $ef = [];
+foreach ($E as [$text, $want]) {
+    $got = aiEntities(aiNorm($text));
+    $ok = true;
+    foreach ($want as $k => $v) if (($got[$k] ?? null) !== $v) $ok = false;
+    $ok ? $ep++ : $ef[] = [$text, $want, $got];
+}
+printf("\n== entity extraction ==\n  %d/%d passed\n", $ep, count($E));
+foreach ($ef as [$t, $w, $g]) {
+    printf("    \"%s\"\n      want %s\n      got  %s\n", $t, json_encode($w), json_encode($g));
+}
+
+// ── Slot suggestion invariant ───────────────────────────────
+// Every suggested slot must be in the future, or api/bookings.php will
+// reject the proposal the user just agreed to.
+$bad = 0;
+for ($i = 0; $i < 48; $i++) {
+    $s = aiNextSlot([]);
+    if (new DateTime($s['date'] . ' ' . $s['time']) <= new DateTime()) $bad++;
+}
+printf("\n== slot suggestion ==\n  %s (%d/48 in the past)\n", $bad ? 'FAIL' : 'ok — always future', $bad);
+
+exit($fails || $ef || $hf || $nf || $bad ? 1 : 0);

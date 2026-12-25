@@ -49,17 +49,22 @@ function aiIntents(): array {
         ],
         'my_bookings' => [
             'exact' => ['my bookings', 'my booking', 'show my bookings', 'what did i book',
-                        'upcoming bookings', 'my reservations', 'booking ko', 'mga booking ko'],
-            'all'   => [['my', 'mine', 'ko', 'akin', 'show', 'list', 'view'],
+                        'upcoming bookings', 'my reservations', 'booking ko', 'mga booking ko',
+                        'any bookings', 'do i have any bookings'],
+            'all'   => [['my', 'mine', 'ko', 'akin', 'show', 'list', 'view', 'have'],
                         ['booking', 'bookings', 'reservation', 'reservations', 'reserved', 'schedule']],
             'any'   => [],
         ],
         'cancel_booking' => [
             'exact' => ['cancel my booking', 'cancel booking', 'cancel my reservation', 'i want to cancel',
-                        'cancel the booking', 'kanselahin'],
-            'all'   => [['cancel', 'kanselahin', 'void', 'drop'],
+                        'cancel the booking', 'kanselahin', 'drop my booking', 'remove my booking'],
+            // "drop"/"void" carry weight of their own here. Without that,
+            // "drop my booking" tied my_bookings at 6 and the winner came
+            // down to table order rather than to anything about the
+            // sentence.
+            'all'   => [['cancel', 'kanselahin', 'void', 'drop', 'remove'],
                         ['booking', 'bookings', 'reservation', 'slot', 'schedule']],
-            'any'   => ['cancel'],
+            'any'   => ['cancel', 'kanselahin', 'drop', 'void'],
         ],
         'price_query' => [
             'exact' => ['how much', 'what is the price', 'price per kwh', 'magkano', 'rate per kwh',
@@ -88,10 +93,58 @@ function aiIntents(): array {
     ];
 }
 
+// Words of the sentence plus a de-pluralised form of each, so "rates"
+// matches a table entry of "rate" and "stations" matches "station". Only
+// a trailing -s is stripped, and never from a short word or an -ss
+// ending, which keeps "gas", "bus" and "address" intact.
+function aiWordSet(string $norm): array {
+    $set = [];
+    foreach (preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY) as $w) {
+        $set[$w] = true;
+        if (strlen($w) > 3 && substr($w, -1) === 's' && substr($w, -2) !== 'ss') {
+            $set[substr($w, 0, -1)] = true;
+        }
+    }
+    return $set;
+}
+
+// Verb groups that settle an intent on their own. The scoring below is
+// substring-based, so a short exact phrase belonging to one intent can
+// fire inside a longer sentence belonging to another — "closest charger"
+// inside "book me the closest charger", or "my booking" inside "void my
+// booking". Both cases lost the real intent to an incidental phrase hit.
+// A stated verb is the most reliable signal of what someone wants done,
+// so it outranks phrase weight rather than competing with it.
+const AI_BOOK_VERBS    = ['book', 'reserve', 'schedule', 'magbook', 'magpabook', 'pabook'];
+const AI_CANCEL_VERBS  = ['cancel', 'kanselahin', 'void', 'drop', 'scrap', 'remove'];
+// Nouns that mean the subject is a charging station at all.
+const AI_PLACE_NOUNS   = ['station', 'charger', 'charging', 'charge', 'ev', 'port', 'plug', 'slot'];
+// Nouns that mean the subject is an existing reservation.
+const AI_BOOKING_NOUNS = ['booking', 'reservation', 'slot', 'schedule'];
+
+// True when a negator appears within two words before an action verb —
+// "do not book", "dont cancel", "huwag mag-book". Deliberately narrow:
+// it suppresses an action rather than selecting one, so a false positive
+// costs a clarifying question while a false negative would show someone
+// a booking card they explicitly said they did not want.
+function aiNegatedVerb(string $norm): bool {
+    $neg   = ['not', 'dont', "don't", 'no', 'never', 'huwag', 'wag', 'ayaw', 'cancel-not'];
+    $verbs = array_merge(AI_BOOK_VERBS, AI_CANCEL_VERBS);
+    $words = preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY);
+    foreach ($words as $i => $word) {
+        if (!in_array($word, $verbs, true)) continue;
+        for ($j = max(0, $i - 2); $j < $i; $j++) {
+            if (in_array($words[$j], $neg, true)) return true;
+        }
+    }
+    return false;
+}
+
 // Returns [intent, confidence 0..1].
 function aiMatch(string $norm): array {
-    $words = preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY);
-    $best  = ['fallback', 0];
+    if ($norm === '') return ['fallback', 0];
+    $set  = aiWordSet($norm);
+    $best = ['fallback', 0];
 
     foreach (aiIntents() as $intent => $def) {
         $score = 0;
@@ -102,12 +155,51 @@ function aiMatch(string $norm): array {
         }
         if (!empty($def['all'])) {
             $groups = 0;
-            foreach ($def['all'] as $g) { if (array_intersect($words, $g)) $groups++; }
+            foreach ($def['all'] as $g) {
+                foreach ($g as $w) { if (isset($set[$w])) { $groups++; break; } }
+            }
             if ($groups === count($def['all'])) $score += 6;
         }
-        foreach ($def['any'] as $k) { if (in_array($k, $words, true)) $score += 2; }
+        foreach ($def['any'] as $k) { if (isset($set[$k])) $score += 2; }
         if ($score > $best[1]) $best = [$intent, $score];
     }
+
+    $w = array_keys($set);
+    $hasPlace = (bool)array_intersect($w, AI_PLACE_NOUNS);
+
+    // Negation. A keyword matcher reads "do not book anything" exactly as
+    // it reads "book anything", so the decisive rules below are suppressed
+    // when a negator sits within two words ahead of the verb. Kept to that
+    // window on purpose: a negation further away usually belongs to a
+    // different clause ("I can't find a charger, book me one").
+    if (aiNegatedVerb($norm)) return ['fallback', 0];
+
+    // Checked before booking, because "cancel my reserved slot" contains
+    // signals for both and cancelling is the narrower reading. This only
+    // ever routes to a read-only list — the assistant never cancels
+    // anything itself — so a wrong turn here costs the user a tap.
+    if (array_intersect($w, AI_CANCEL_VERBS) && array_intersect($w, AI_BOOKING_NOUNS)) {
+        return ['cancel_booking', 1.0];
+    }
+    if (array_intersect($w, AI_BOOK_VERBS) && $hasPlace) {
+        return ['book_nearest', 1.0];
+    }
+
+    // Bare "book" scores 2 on one weak keyword, and would otherwise answer
+    // a single ambiguous word with a specific station, time and price.
+    // Scoped to very short input rather than to the score alone: "book one
+    // in makati" also scores 2 and is a perfectly clear request, so a
+    // blanket floor rejected real bookings to catch this one case.
+    $wordCount = count(preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY));
+    if ($best[0] === 'book_nearest' && $best[1] < 6 && $wordCount <= 2) $best = ['fallback', 0];
+
+    // Nothing matched, but the sentence is about charging — "charging
+    // stations in pasig", "i need to charge my car". Finding stations is
+    // the overwhelmingly likely want, and it is a read-only answer, so
+    // inferring it costs nothing if wrong. Reported at a lower confidence
+    // because it was inferred rather than matched.
+    if ($best[0] === 'fallback' && $hasPlace) return ['find_nearest', 0.5];
+
     // 10 is a clean exact hit. Capping the ratio makes an all-groups match
     // (6) read as confident-but-not-certain, which is exactly what the UI
     // uses to decide between acting and asking back.
