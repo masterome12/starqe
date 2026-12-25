@@ -11,15 +11,27 @@ const APP = {
     esc(v) {
         return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     },
-    // For a value embedded in a single-quoted JS string literal that sits
-    // inside a double-quoted onclick="..." attribute, e.g.
-    // `onclick="del(${id},'${APP.escJs(name)}')"`. Two layers are needed:
-    // backslash/quote-escape so the JS string literal doesn't terminate
-    // early, then &/" escape so the surrounding HTML attribute doesn't
-    // either (the browser decodes the latter before handing source to
-    // the JS parser, so order here matters).
-    escJs(v) {
-        return String(v ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    /* ── Events ───────────────────────────────────────────────
+       Markup names what should happen; pages register how:
+
+         <button data-click="edit" data-args="[12]">
+         <form data-submit="saveProfile">
+         APP.on({ edit(id) {...}, saveProfile() {...} });
+
+       data-click, data-input, data-change and data-submit are handled by
+       one listener each on document, so rows and popups drawn later work
+       without wiring. `this` inside a handler is the element. Values in
+       data-args are data, never code: build them with APP.args(). */
+    _handlers: {},
+    on(map) { Object.assign(this._handlers, map); },
+    args(...values) { return this.esc(JSON.stringify(values)); },
+    _run(el, name, event) {
+        const fn = this._handlers[name];
+        if (!fn) { console.error('[STARQE] no handler registered for "' + name + '"'); return; }
+        let args = [];
+        try { args = JSON.parse(el.dataset.args || '[]'); }
+        catch (e) { console.error('[STARQE] bad data-args on', el); return; }
+        return fn.apply(el, [...args, event]);
     },
 
     /* ── Toast ───────────────────────────────────────────── */
@@ -28,7 +40,6 @@ const APP = {
         if (!c) {
             c = document.createElement('div');
             c.id = 'toast-box';
-            c.style.cssText = 'position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem';
             // Every success/error confirmation in the app surfaces here, and
             // none of it was announced — a screen-reader user got no feedback
             // that a booking saved or a save failed.
@@ -37,15 +48,15 @@ const APP = {
             c.setAttribute('aria-atomic','false');
             document.body.appendChild(c);
         }
-        const id   = 't' + Date.now();
-        const colors= {success:'#31a24c',error:'#e41e3f',warn:'#ffd60a',info:'#0d6efd'};
-        const icons = {success:'bi-check-circle-fill',error:'bi-x-circle-fill',warn:'bi-exclamation-triangle-fill',info:'bi-info-circle-fill'};
-        const el   = document.createElement('div');
-        el.id      = id;
-        el.style.cssText = 'background:#fff;border-left:4px solid '+colors[type]+';border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:.75rem 1rem;display:flex;align-items:center;gap:.6rem;max-width:340px;font-size:.875rem;animation:fadeIn .2s ease';
+        const tones = {success:'var(--green)',error:'var(--red)',warn:'var(--orange)',info:'var(--blue)'};
+        const icons = {success:'bi-check-circle',error:'bi-exclamation-circle',warn:'bi-exclamation-triangle-fill',info:'bi-info-circle'};
+        const el    = document.createElement('div');
+        el.className = 'toast-msg';
+        el.style.setProperty('--tone', tones[type] || tones.info);
         // msg is escaped here: callers pass API messages straight through, and
         // those can contain values a user typed.
-        el.innerHTML = `<i class="bi ${icons[type]||icons.info}" style="color:${colors[type]};font-size:1rem;flex-shrink:0" aria-hidden="true"></i><span style="flex:1">${this.esc(msg)}</span><button onclick="document.getElementById('${id}').remove()" aria-label="Dismiss notification" style="background:none;border:none;cursor:pointer;color:#65676b;font-size:1rem;padding:0;line-height:1">×</button>`;
+        el.innerHTML = `<i class="bi ${icons[type]||icons.info}" aria-hidden="true"></i><span>${this.esc(msg)}</span><button type="button" class="no-tip" aria-label="Dismiss notification"><i class="bi bi-x-lg" aria-hidden="true"></i></button>`;
+        el.querySelector('button').addEventListener('click', () => el.remove());
         c.appendChild(el);
         if (ms > 0) setTimeout(() => el.remove(), ms);
     },
@@ -106,7 +117,9 @@ const APP = {
     },
 
     /* ── Confirm dialog ──────────────────────────────────── */
-    confirm(msg, onYes, title='Confirm') {
+    // ok: the button's label, naming the action. danger: red, for things
+    // that cannot be undone.
+    confirm(msg, onYes, title='Confirm', {ok='Confirm', danger=false}={}) {
         const id  = 'cf' + Date.now();
         // This is the gate for every destructive action in the app, so it
         // needs an accessible name (it announced only as "dialog") and the
@@ -114,7 +127,7 @@ const APP = {
         // NOTE: `msg` may contain intentional markup (callers pass <b>name</b>
         // after running the name through APP.esc themselves) so it is not
         // escaped here; `title` is.
-        const html= `<div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}title"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${id}title">${this.esc(title)}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-sm btn-danger" id="${id}ok">Confirm</button></div></div></div></div>`;
+        const html= `<div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}title"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${id}title">${this.esc(title)}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Go back</button><button type="button" class="btn btn-sm ${danger?'btn-danger':'btn-green'}" id="${id}ok">${this.esc(ok)}</button></div></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', html);
         const el = document.getElementById(id);
         const m = new bootstrap.Modal(el);
@@ -139,11 +152,11 @@ const APP = {
         const { type='info', title='', message='', okText='OK',
                 autoClose=0, onClose=null } = opts;
         const look = {
-            success: ['bi-check-circle-fill', 'var(--green-text)', 'var(--green-lite)', 'Success'],
-            error:   ['bi-x-circle-fill',     'var(--red)',        '#fbe9e9',           'Something went wrong'],
-            info:    ['bi-info-circle-fill',  'var(--blue-text)',  'var(--blue-lite)',  'Notice'],
-        }[type] || null;
-        const [icon, colour, tint, fallbackTitle] = look || ['bi-info-circle-fill','var(--blue-text)','var(--blue-lite)','Notice'];
+            success: ['bi-check-circle',       'var(--green-text)', 'Success'],
+            error:   ['bi-exclamation-circle', 'var(--red)',        'Something went wrong'],
+            info:    ['bi-info-circle',        'var(--blue-text)',  'Notice'],
+        };
+        const [icon, colour, fallbackTitle] = look[type] || look.info;
         const heading = title || fallbackTitle;
         const id = 'dlg' + Date.now() + Math.floor(Math.random()*1000);
 
@@ -151,15 +164,12 @@ const APP = {
 <div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}t">
   <div class="modal-dialog modal-dialog-centered modal-sm">
     <div class="modal-content">
-      <div class="modal-body text-center" style="padding:1.6rem 1.4rem 1.1rem">
-        <div style="width:54px;height:54px;border-radius:50%;background:${tint};display:flex;align-items:center;justify-content:center;margin:0 auto .9rem">
-          <i class="bi ${icon}" aria-hidden="true" style="font-size:1.55rem;color:${colour}"></i>
-        </div>
-        <h5 class="modal-title" id="${id}t" style="font-size:1.05rem;margin-bottom:.35rem">${this.esc(heading)}</h5>
-        <p class="mb-0" style="font-size:.88rem;color:var(--muted)">${this.esc(message)}</p>
+      <div class="modal-body">
+        <h5 class="modal-title" id="${id}t" style="margin-bottom:.35rem"><i class="bi ${icon} me-2" aria-hidden="true" style="color:${colour}"></i>${this.esc(heading)}</h5>
+        <p class="mb-0" style="font-size:.92rem">${this.esc(message)}</p>
       </div>
-      <div class="modal-footer" style="border-top:none;justify-content:center;padding-top:0;padding-bottom:1.3rem">
-        <button class="btn-green btn" id="${id}ok" style="min-width:120px">${this.esc(okText)}</button>
+      <div class="modal-footer">
+        <button type="button" class="btn-green btn btn-sm" id="${id}ok">${this.esc(okText)}</button>
       </div>
     </div>
   </div>
@@ -187,12 +197,13 @@ const APP = {
     // from "still loading" — and the admin dashboard's 3-minute poller
     // retried silently behind it. Renders a message with a Retry instead.
     //   targets: {tableId, colspan} for a <tbody>, or {boxId} for a div
+    //   retry:   name of a handler registered with APP.on()
     errorState(target, msg, retry) {
         const html = (pad) => `<div class="empty" style="padding:${pad}">`
             + `<i class="bi bi-wifi-off"></i>`
             + `<h5>Could not load this data</h5>`
             + `<p style="font-size:.82rem">${this.esc(msg || 'Please check your connection.')}</p>`
-            + (retry ? `<button class="btn btn-sm btn-outline-secondary mt-2" onclick="${retry}">Retry</button>` : '')
+            + (retry ? `<button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-click="${retry}">Retry</button>` : '')
             + `</div>`;
         if (target.tableId) {
             const el = document.getElementById(target.tableId);
@@ -215,6 +226,11 @@ const APP = {
     money(v) { return '₱' + parseFloat(v).toLocaleString('en-PH',{minimumFractionDigits:2}); },
     formatDate(s) { if(!s) return '—'; return new Date(s).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}); },
     formatDT(s)   { if(!s) return '—'; return new Date(s).toLocaleString('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); },
+    // '13:30:00' -> '1:30 PM'
+    formatTime(t) {
+        const [h,m] = String(t||'').split(':').map(Number);
+        return isNaN(h) || isNaN(m) ? '—' : `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;
+    },
     timeAgo(s) {
         const d = Math.floor((Date.now()-new Date(s))/1000);
         if(d<60)    return d+'s ago';
@@ -231,11 +247,47 @@ const APP = {
     fmtETA(km)   { const m=Math.ceil(km/30*60); return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'; },
     gmaps(lat,lng,name) { window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); },
     waze(lat,lng)       { window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, '_blank'); },
-    // Single source of truth for status colors. This object was previously
-    // copy-pasted verbatim into map.js, index.php, admin/dashboard.php and
-    // admin/stations.php (twice), so a palette change had to be made in
-    // several places. Mirrors the --status-* tokens in style.css.
-    statusColors: {available:'#31a24c',busy:'#f7b928',full:'#e41e3f',maintenance:'#8a8d91'},
+    // Colours come from the theme in style.css, so charts and pins match
+    // the page in light and dark. Read them when drawing, not once at load.
+    css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
+    get statusColors() {
+        return Object.fromEntries(['available','busy','full','maintenance'].map(s => [s, this.css('--status-'+s)]));
+    },
+
+    /* ── Theme ───────────────────────────────────────────── */
+    toggleTheme() {
+        const next = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.bsTheme = next;
+        try { localStorage.setItem('theme', next); } catch (e) { /* private mode: lasts for this page */ }
+        document.dispatchEvent(new CustomEvent('themechange'));
+    },
+
+    /* ── Pagination ──────────────────────────────────────── */
+    // First, last and the pages around the current one. `action` is a
+    // handler that takes a page number.
+    pager(page, pages, action='load') {
+        if (pages < 2) return '';
+        const btn = (n, label, extra='') => `<button type="button" data-click="${action}" data-args="[${n}]" ${extra}>${label}</button>`;
+        let html = btn(page-1, 'Previous', page<=1?'disabled':''), last = 0;
+        for (let n=1; n<=pages; n++) {
+            if (n!==1 && n!==pages && Math.abs(n-page)>1) continue;
+            if (n-last > 1) html += '<span class="gap">…</span>';
+            html += btn(n, n, n===page?'class="cur" aria-current="page"':`aria-label="Page ${n}"`);
+            last = n;
+        }
+        return html + btn(page+1, 'Next', page>=pages?'disabled':'');
+    },
+
+    // On phones each table row is drawn as a block; every cell then needs
+    // its column heading beside it (see style.css).
+    labelTables(root=document) {
+        root.querySelectorAll('table.tbl').forEach(t => {
+            const heads = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim());
+            t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td,i) => {
+                if (!td.dataset.label) td.dataset.label = heads[i] || '';
+            }));
+        });
+    },
 
     /* ── Tooltips on icon-only controls ──────────────────────────
        Icon-only buttons previously relied on the browser's native
@@ -269,16 +321,17 @@ const APP = {
        with aria-describedby, so the error is announced and not just
        coloured. */
     rules: {
-        required: (label='This field') => v => v.trim() ? null : `${label} is required.`,
+        required: (label='This field') => Object.assign(v => v.trim() ? null : `${label} is required.`, {isRequired:true}),
         email:    () => v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : 'Enter a valid email address.',
         minLen:   (n,label='This') => v => v.length >= n ? null : `${label} must be at least ${n} characters.`,
         maxLen:   (n,label='This') => v => v.length <= n ? null : `${label} must be ${n} characters or fewer.`,
         upper:    () => v => /[A-Z]/.test(v) ? null : 'Include at least one uppercase letter.',
         digit:    () => v => /[0-9]/.test(v) ? null : 'Include at least one number.',
-        matches:  (otherId,label='Values') => v => {
+        // `watch` names the other field, so editing that one re-checks this.
+        matches:  (otherId,label='Values') => Object.assign(v => {
             const o = document.getElementById(otherId);
             return (o && v === o.value) ? null : `${label} do not match.`;
-        },
+        }, {watch:otherId}),
         num:      (label='This') => v => v !== '' && !isNaN(+v) ? null : `${label} must be a number.`,
         range:    (min,max,label='This') => v => {
             if (v === '') return null;                 // pair with required() when mandatory
@@ -290,11 +343,21 @@ const APP = {
         },
         // Guards the one invariant api/stations.php enforces server-side
         // that isn't expressible on a single field.
-        notMoreThan: (otherId,label='This',otherLabel='the total') => v => {
+        whole:    (label='This') => v => v === '' || Number.isInteger(+v) ? null : `${label} must be a whole number.`,
+        dateBetween: (label='Date') => (v, el) => {
+            if (!v) return `${label} is required.`;
+            if (el.min && v < el.min) return `${label} cannot be before ${APP.formatDate(el.min)}.`;
+            if (el.max && v > el.max) return `${label} cannot be after ${APP.formatDate(el.max)}.`;
+            return null;
+        },
+        // Required only when another field has a certain value.
+        requiredIf: (otherId,value,msg) => Object.assign(v =>
+            document.getElementById(otherId)?.value === value && !v.trim() ? msg : null, {watch:otherId}),
+        notMoreThan: (otherId,label='This',otherLabel='the total') => Object.assign(v => {
             const o = document.getElementById(otherId);
             if (!o || v === '' || o.value === '') return null;
             return (+v <= +o.value) ? null : `${label} cannot exceed ${otherLabel}.`;
-        },
+        }, {watch:otherId}),
         latitude:  () => v => (v!=='' && +v>=-90  && +v<=90 ) ? null : 'Latitude must be between -90 and 90.',
         longitude: () => v => (v!=='' && +v>=-180 && +v<=180) ? null : 'Longitude must be between -180 and 180.',
     },
@@ -315,6 +378,12 @@ const APP = {
                 (input.closest('.pw-wrap') || input).insertAdjacentElement('afterend', el);
             }
             return el;
+        },
+
+        // Trims names, emails and the like. Never a password, which is also
+        // type=text while it is being shown.
+        _tidy(input) {
+            if (input.matches('input[type=text],input[type=email]') && !input.closest('.pw-wrap')) input.value = input.value.trim();
         },
 
         // Returns the first failing rule's message, or null.
@@ -344,11 +413,11 @@ const APP = {
         },
 
         /* spec: { fieldId: [APP.rules.required(), ...], ... }
-           Validates on blur, and once a field has failed, re-validates
-           as it is typed so the error clears the moment it is fixed —
-           rather than nagging on every keystroke before the user has
-           had a chance to finish. */
-        attach(spec, opts={}) {
+           Checks a field when the user leaves it after typing in it, and
+           once it has failed, re-checks as they type so the error clears
+           the moment it is fixed. Tabbing through an untouched field is
+           not an error; submitting reports everything. */
+        attach(spec) {
             const api = {
                 spec,
                 validateAll: () => {
@@ -362,18 +431,23 @@ const APP = {
                         // conditionally-shown fields should attach its own
                         // validator per section instead.
                         if (!input || input.disabled) continue;
+                        this._tidy(input);
                         const msg = api.checkField(input, checks);
                         api.showError(input, msg);
                         if (msg && !firstBad) firstBad = input;
                     }
-                    if (firstBad) { firstBad.focus(); return false; }
+                    if (firstBad) {
+                        firstBad.focus({preventScroll:true});
+                        firstBad.scrollIntoView({block:'center', behavior:'smooth'});
+                        return false;
+                    }
                     return true;
                 },
                 checkField: this.checkField.bind(this),
                 showError:  this.showError.bind(this),
                 clear: () => Object.keys(spec).forEach(id => {
                     const i = document.getElementById(id);
-                    if (i) api.showError(i, null);
+                    if (i) { api.showError(i, null); delete i.dataset.touched; }
                 }),
             };
 
@@ -381,21 +455,73 @@ const APP = {
                 const input = document.getElementById(id);
                 if (!input || input.dataset.vWired) return;
                 input.dataset.vWired = '1';
-                input.addEventListener('blur', () => api.showError(input, api.checkField(input, checks)));
-                input.addEventListener('input', () => {
-                    if (input.classList.contains('is-invalid')) {
-                        api.showError(input, api.checkField(input, checks));
-                    }
+                const check = () => api.showError(input, api.checkField(input, checks));
+                if (checks.some(c => c.isRequired)) input.setAttribute('aria-required','true');
+                input.addEventListener('blur', () => {
+                    // Stray spaces around a name or email are never intended.
+                    this._tidy(input);
+                    if (input.dataset.touched) check();
                 });
+                input.addEventListener('input', () => {
+                    input.dataset.touched = '1';
+                    if (input.classList.contains('is-invalid')) check();
+                });
+                input.addEventListener('change', () => { input.dataset.touched = '1'; check(); });
+                checks.filter(c => c.watch).forEach(c =>
+                    document.getElementById(c.watch)?.addEventListener('input', () => {
+                        if (input.dataset.touched && input.value !== '' || input.classList.contains('is-invalid')) check();
+                    }));
             });
 
-            if (opts.form) {
-                const f = typeof opts.form === 'string' ? document.getElementById(opts.form) : opts.form;
-                if (f) f.addEventListener('submit', e => {
-                    if (!api.validateAll()) { e.preventDefault(); e.stopPropagation(); }
-                }, true);
-            }
             return api;
+        },
+
+        // Shows or clears the message box at the top of a form.
+        banner(id, msg='', ok=false) {
+            const box = document.getElementById(id);
+            if (!box) return;
+            box.textContent = msg;
+            box.className = 'alert ' + (msg ? (ok ? 'alert-success' : 'alert-danger') : 'd-none');
+        },
+
+        // Adds the parts every form shares: a show/hide button on password
+        // fields and a counter on long text that has a limit.
+        enhance(root=document) {
+            root.querySelectorAll('input[type=password]').forEach(input => {
+                if (input.closest('.pw-wrap')) return;
+                const wrap = document.createElement('div');
+                wrap.className = 'pw-wrap';
+                input.replaceWith(wrap);
+                wrap.append(input);
+                wrap.insertAdjacentHTML('beforeend', '<button type="button" class="pw-toggle" data-click="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>');
+            });
+            // The password rules, ticked off as they are met. Same rules as
+            // api/auth.php and api/users.php.
+            root.querySelectorAll('input[data-pw-rules]').forEach(input => {
+                const tests = [['At least 8 characters', v => v.length >= 8], ['One uppercase letter', v => /[A-Z]/.test(v)], ['One number', v => /[0-9]/.test(v)]];
+                const ul = document.createElement('ul');
+                ul.className = 'pw-rules';
+                ul.innerHTML = tests.map(([text]) => `<li>${text}</li>`).join('');
+                input.closest('.pw-wrap').after(ul);
+                const show = () => tests.forEach(([,ok],i) => ul.children[i].classList.toggle('ok', ok(input.value)));
+                input.addEventListener('input', show);
+                input.form?.addEventListener('reset', () => setTimeout(show));
+            });
+            root.querySelectorAll('textarea[maxlength]:not([data-no-count])').forEach(input => {
+                if (input.dataset.counted) return;
+                input.dataset.counted = '1';
+                const out = document.createElement('div');
+                out.className = 'field-count';
+                input.after(out);
+                const max = input.maxLength;
+                const show = () => {
+                    out.textContent = `${input.value.length} / ${max}`;
+                    out.classList.toggle('near', input.value.length >= max * .9);
+                };
+                input.addEventListener('input', show);
+                input.closest('.modal')?.addEventListener('show.bs.modal', () => setTimeout(show));
+                show();
+            });
         }
     },
 
@@ -443,12 +569,13 @@ const APP = {
         init() {
             if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
             this.scan(document);
+            APP.labelTables();
             let queued = false;
             new MutationObserver(records => {
                 records.forEach(r => r.removedNodes.forEach(n => this._dispose(n)));
                 if (queued) return;          // coalesce bursts from innerHTML re-renders
                 queued = true;
-                requestAnimationFrame(() => { queued = false; this.scan(document); });
+                requestAnimationFrame(() => { queued = false; this.scan(document); APP.labelTables(); });
             }).observe(document.body, {childList:true, subtree:true});
         }
     },
@@ -459,26 +586,56 @@ const APP = {
     },
     typeBadge(t) {
         const m={'AC':'type-ac','DC':'type-dc','AC/DC':'type-acdc'};
-        return `<span class="pill ${m[t]||''}" style="font-size:.7rem"><i class="bi bi-lightning-charge me-1"></i>${t}</span>`;
+        return `<span class="pill ${m[t]||''}" >${t}</span>`;
     }
 };
 
-/* ── Password reveal toggle ───────────────────────────────────
-   Shared so the icon, the aria-pressed state and the label all stay in
-   step; this was previously a long inline onclick duplicated per field.
-   The icon swaps to a slashed eye while revealed, so its state is not
-   carried by the label alone. ─────────────────────────────────────── */
-function togglePw(inputId, btn) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    const reveal = input.type === 'password';
-    input.type = reveal ? 'text' : 'password';
-    btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
-    btn.setAttribute('aria-label',   reveal ? 'Hide password' : 'Show password');
-    const icon = btn.querySelector('i');
-    if (icon) icon.className = reveal ? 'bi bi-eye-slash' : 'bi bi-eye';
-    input.focus();
-}
+/* ── Shared handlers and the document listeners ───────────────
+   Capture phase, because Leaflet stops some events inside its popups. */
+APP.on({
+    toggleTheme() { APP.toggleTheme(); },
+    togglePassword() {
+        const input = this.closest('.pw-wrap').querySelector('input');
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        this.setAttribute('aria-pressed', String(reveal));
+        this.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+        this.querySelector('i').className = reveal ? 'bi bi-eye-slash' : 'bi bi-eye';
+        input.focus();
+    },
+    gmaps(lat, lng) { APP.gmaps(lat, lng); },
+    waze(lat, lng)  { APP.waze(lat, lng); },
+    reloadPage()    { location.reload(); },
+    goBack()        { history.back(); },
+    // Used by the dashboard, My Bookings and the booking page.
+    cancelBooking(id, ref) {
+        const btn = this;
+        APP.confirm('Cancel booking <b>' + APP.esc(ref) + '</b>? This cannot be undone.', () => APP.withLock(btn, async () => {
+            const r = await APP.put(APP.baseUrl + '/api/bookings.php', {booking_id:id, status:'cancelled'});
+            if (!r.success) { APP.toast(r.message, 'error'); return; }
+            APP.toast('Booking cancelled.', 'success');
+            setTimeout(() => location.reload(), 900);
+        }, 'Cancelling…'), 'Cancel booking', {ok:'Cancel booking', danger:true});
+    }
+});
+['click','input','change'].forEach(type => document.addEventListener(type, e => {
+    const el = e.target.closest?.('[data-' + type + ']');
+    if (!el || el.disabled) return;
+    if (type === 'click' && el.tagName === 'A') e.preventDefault();
+    APP._run(el, el.dataset[type], e);
+}, true));
+document.addEventListener('submit', async e => {
+    const form = e.target;
+    if (!form.dataset.submit) return;
+    e.preventDefault();
+    // One submission at a time: a second click or Enter is ignored until
+    // the first one has been answered.
+    if (form.dataset.busy) return;
+    form.dataset.busy = '1';
+    try { await APP._run(form, form.dataset.submit, e); }
+    finally { delete form.dataset.busy; }
+});
+APP.forms.enhance();
 
 /* ── Confirm before signing out ───────────────────────────────
    Signing out is one mis-click away in three places (both sidebars and
@@ -543,8 +700,3 @@ document.addEventListener('DOMContentLoaded', () => {
     sidebar.querySelectorAll('.sidebar-link').forEach(a => a.addEventListener('click', closeMobile));
 });
 
-/* These rules used to be injected into <head> at runtime from here.
-   Because the injected <style> landed after style.css in the cascade,
-   its copy of .btn-green silently overrode the stylesheet's — so button
-   restyles appeared to have no effect. They now live in style.css
-   (see "CHARGING TYPE BADGES"), with no duplicate definition. */

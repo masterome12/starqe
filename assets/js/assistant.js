@@ -226,7 +226,7 @@
     if (res.success) {
       const ref = res.data && res.data.reference_no ? res.data.reference_no : '';
       box.querySelector('.ai-prop-note').innerHTML =
-        '<i class="bi bi-check-circle-fill text-success me-1"></i>Request sent' + (ref ? ' — reference <b>' + APP.esc(ref) + '</b>' : '') + '.';
+        '<i class="bi bi-check-circle text-success me-1"></i>Request sent' + (ref ? ' — reference <b>' + APP.esc(ref) + '</b>' : '') + '.';
       bubble('bot', fmt('Your booking request is in and waiting for approval. ' + (ref ? 'Your reference is **' + ref + '**. ' : '') + 'You can follow it under My Bookings.'));
       setChips(['My bookings', 'Find another station']);
     } else {

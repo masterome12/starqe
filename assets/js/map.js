@@ -6,7 +6,10 @@ const SMAP = {
     _filter:{q:'',status:'',type:''},      // kept so a refresh or re-render doesn't drop it
     get colors(){ return APP.statusColors; },  // single source of truth, see app-core.js
 
-    init(el='starqe-map') {
+    // move:false keeps the opening view (a station or a search was asked
+    // for) instead of jumping to the visitor's location. Resolves once the
+    // stations are drawn.
+    init(el='starqe-map', {move=true}={}) {
         this.map = L.map(el,{center:[12.88,121.77],zoom:7,zoomControl:false});
         L.control.zoom({position:'topright'}).addTo(this.map);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
@@ -23,9 +26,7 @@ const SMAP = {
                 iconCreateFunction: cl => {
                     const hasFav = cl.getAllChildMarkers().some(m=>m.sData?.is_favorite);
                     return L.divIcon({
-                        html:`<div style="position:relative;background:var(--blue-cta);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px rgba(13,107,221,.4)">${cl.getChildCount()}
-                          ${hasFav?'<div style="position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#e91e63;border:2px solid #fff"></div>':''}
-                        </div>`,
+                        html:`<div style="position:relative;background:var(--map-blue);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)">${cl.getChildCount()}${hasFav?'<i class="bi bi-heart-fill" style="position:absolute;top:-8px;right:-7px;font-size:.8rem;color:var(--map-blue);background:#fff;border-radius:50%;padding:1px 2px"></i>':''}</div>`,
                         className:'', iconSize:[34,34]
                     });
                 }
@@ -33,9 +34,10 @@ const SMAP = {
             this.map.addLayer(this.cluster);
         }
         this.bookingLayer = L.layerGroup().addTo(this.map); // active bookings render outside the cluster so they're always visible
-        this.load();
-        this.locate();
+        this.locate(move);
         setInterval(()=>this.refresh(), 180000);
+        document.addEventListener('themechange', () => { this.renderMarkers(); this.renderList(); });
+        return this.load();
     },
 
     // Shared by load() and refresh(), which were byte-identical for their
@@ -52,6 +54,8 @@ const SMAP = {
             return false;
         }
         this.stations = stationsRes.data;
+        const at = document.getElementById('last-refresh');
+        if (at) at.textContent = new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
         this.activeBookings = (bookRes.success && Array.isArray(bookRes.data)) ? bookRes.data : [];
         return true;
     },
@@ -62,7 +66,7 @@ const SMAP = {
         const list = document.getElementById('station-list');
         if (list) list.innerHTML = '<div class="empty p-3"><i class="bi bi-wifi-off"></i>'
             + '<p style="font-size:.8rem">' + APP.esc(msg||'Could not load stations.') + '</p>'
-            + '<button class="btn btn-sm btn-outline-secondary" onclick="SMAP.load()">Retry</button></div>';
+            + '<button type="button" class="btn btn-sm btn-outline-secondary" data-click="reloadStations">Retry</button></div>';
         const cnt = document.getElementById('station-count');
         if (cnt) cnt.textContent = '—';
     },
@@ -123,16 +127,16 @@ const SMAP = {
     },
 
     _stationIcon(s) {
-        const col = this.colors[s.status]||'#8a8d91';
+        const col = this.colors[s.status]||this.colors.maintenance;
         return L.divIcon({
             className:'', iconSize:[30,38], iconAnchor:[15,38], popupAnchor:[0,-38],
             html:`<div style="position:relative;width:30px;height:38px">
               <svg viewBox="0 0 30 38" xmlns="http://www.w3.org/2000/svg">
                 <path d="M15 0C6.72 0 0 6.72 0 15c0 11.25 15 23 15 23S30 26.25 30 15C30 6.72 23.28 0 15 0z" fill="${col}"/>
-                <circle cx="15" cy="15" r="8" fill="white" opacity=".9"/>
-                <text x="15" y="19.5" text-anchor="middle" font-size="9" font-weight="bold" fill="${col}" font-family="sans-serif">${s.charging_type==='AC/DC'?'⚡':s.charging_type}</text>
+                <circle cx="15" cy="15" r="8" fill="white"/>
+                ${s.charging_type==='AC/DC'?`<path d="M16 9l-5 7h3.500l-.7 5.500 5.200-7.500h-3.600z" fill="${col}"/>`:`<text x="15" y="18.500" text-anchor="middle" font-size="9" font-weight="bold" fill="${col}" font-family="sans-serif">${APP.esc(s.charging_type)}</text>`}
               </svg>
-              ${s.is_favorite?'<div style="position:absolute;top:-2px;right:-3px;width:14px;height:14px;border-radius:50%;background:#e91e63;border:2px solid #fff;display:flex;align-items:center;justify-content:center"><i class="bi bi-heart-fill" style="font-size:6.5px;color:#fff"></i></div>':''}
+              ${s.is_favorite?'<div style="position:absolute;top:-2px;right:-3px;width:14px;height:14px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><i class="bi bi-heart-fill" style="font-size:10px;color:var(--map-blue)"></i></div>':''}
               </div>`
         });
     },
@@ -145,7 +149,7 @@ const SMAP = {
         this.activeBookings.forEach(b => {
             const icon = L.divIcon({
                 className:'', iconSize:[34,34], iconAnchor:[17,34], popupAnchor:[0,-34],
-                html:`<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;background:#0d6efd;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 10px rgba(13,110,253,.55);display:flex;align-items:center;justify-content:center">
+                html:`<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;background:var(--map-blue);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center">
                   <i class="bi bi-calendar-check-fill" style="transform:rotate(45deg);color:#fff;font-size:.85rem"></i></div>`
             });
             const dist = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude) : null;
@@ -161,9 +165,9 @@ const SMAP = {
 
     _bookingPopup(b, dist) {
         return `<div>
-          <div class="popup-head" style="background:var(--blue-cta)">
-            <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">Your Booking</span>
-            <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${b.status}</span>
+          <div class="popup-head">
+            <span>Your booking</span>
+            <span class="pill pill-${b.status}">${b.status}</span>
           </div>
           <div class="popup-inner">
             <div class="popup-title">${APP.esc(b.station_name)}</div>
@@ -175,7 +179,7 @@ const SMAP = {
             </div>
             <div class="popup-actions">
               <a href="${APP.baseUrl}/booking.php?ref=${b.reference_no}" class="btn btn-sm btn-outline-secondary popup-cta"><i class="bi bi-receipt me-1"></i>Details</a>
-              <button class="btn btn-sm btn-green popup-cta" onclick="SROUTE.openById(${b.station_id})"><i class="bi bi-signpost-2 me-1"></i>Navigate</button>
+              <button type="button" class="btn btn-sm btn-green popup-cta" data-click="directions" data-args="[${+b.station_id}]"><i class="bi bi-signpost-2 me-1"></i>Directions</button>
             </div>
           </div></div>`;
     },
@@ -203,11 +207,12 @@ const SMAP = {
 
     popup(s) {
         const d = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude) : null;
-        const col = this.colors[s.status]||'#8a8d91';
+        // The server refuses these two, so don't offer them.
+        const bookable = !['full','maintenance'].includes(s.status);
         return `<div>
-          <div class="popup-head" style="background:${col}">
-            <span style="color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase">${APP.esc(s.operator)||'EV Station'}</span>
-            <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;font-size:.65rem">${s.status}</span>
+          <div class="popup-head">
+            <span>${APP.esc(s.operator)||'EV station'}</span>
+            <span class="pill pill-${s.status}">${s.status}</span>
           </div>
           <div class="popup-inner">
             <div class="popup-title">${APP.esc(s.station_name)}</div>
@@ -215,16 +220,18 @@ const SMAP = {
             <div class="popup-grid">
               <div class="popup-stat"><div class="popup-stat-lbl">Type</div><div class="popup-stat-val">${s.charging_type} · ${s.power_capacity}kW</div></div>
               <div class="popup-stat"><div class="popup-stat-lbl">Price</div><div class="popup-stat-val">₱${(+s.price_per_kwh).toFixed(2)}/kWh</div></div>
-              <div class="popup-stat"><div class="popup-stat-lbl">Ports</div><div class="popup-stat-val" style="color:${+s.available_ports>0?'var(--green)':'var(--red)'}">${s.available_ports}/${s.total_ports} Free</div></div>
+              <div class="popup-stat"><div class="popup-stat-lbl">Ports</div><div class="popup-stat-val" style="color:${+s.available_ports>0?'var(--green-text)':'var(--red)'}">${s.available_ports} of ${s.total_ports} free</div></div>
               ${d?`<div class="popup-stat"><div class="popup-stat-lbl">Distance</div><div class="popup-stat-val">${APP.fmtDist(d)} · ${APP.fmtETA(d)}</div></div>`:''}
             </div>
             <div class="popup-actions">
-              <a href="${APP.baseUrl}/booking.php?station_id=${s.station_id}" class="btn btn-sm btn-green popup-cta"><i class="bi bi-calendar-check me-1"></i>Book</a>
-              <button class="btn btn-sm popup-icon ${s.is_favorite?'btn-warning':'btn-outline-secondary'}" onclick="SMAP.toggleFavorite(${s.station_id},this)" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}"><i class="bi bi-heart${s.is_favorite?'-fill':''}"></i></button>
-              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="SROUTE.openById(${s.station_id})" title="Directions" aria-label="Get directions"><i class="bi bi-signpost-2"></i></button>
-              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="APP.gmaps(${s.latitude},${s.longitude})" title="Google Maps" aria-label="Open in Google Maps"><i class="bi bi-map"></i></button>
-              <button class="btn btn-sm btn-outline-secondary popup-icon" onclick="APP.waze(${s.latitude},${s.longitude})" title="Waze" aria-label="Open in Waze"><i class="bi bi-geo-alt"></i></button>
-              ${document.body?.dataset.loggedIn==='1'?`<button class="btn btn-sm btn-outline-danger popup-icon" onclick="MapReport.open(${s.station_id},'${APP.escJs(s.station_name)}')" title="Report an issue" aria-label="Report an issue"><i class="bi bi-flag"></i></button>`:''}
+              ${bookable?`<a href="${APP.baseUrl}/booking.php?station_id=${s.station_id}" class="btn btn-sm btn-green popup-cta">Book</a>`:''}
+              <button type="button" class="btn btn-sm btn-outline-secondary popup-cta" data-click="directions" data-args="[${+s.station_id}]"><i class="bi bi-signpost-2 me-1"></i>Directions</button>
+            </div>
+            <div class="popup-links">
+              ${document.body?.dataset.loggedIn==='1'?`<button type="button" data-click="toggleFavorite" data-args="[${+s.station_id}]" aria-pressed="${!!s.is_favorite}"><i class="bi bi-heart${s.is_favorite?'-fill':''} me-1"></i>${s.is_favorite?'Saved':'Save'}</button>`:''}
+              <button type="button" data-click="gmaps" data-args="[${+s.latitude},${+s.longitude}]">Google Maps</button>
+              <button type="button" data-click="waze" data-args="[${+s.latitude},${+s.longitude}]">Waze</button>
+              ${document.body?.dataset.loggedIn==='1'?`<button type="button" data-click="reportStation" data-args="${APP.args(+s.station_id, s.station_name)}">Report</button>`:''}
             </div>
           </div></div>`;
     },
@@ -233,7 +240,12 @@ const SMAP = {
         const list = document.getElementById('station-list');
         if (!list) return;
         let arr = data || this._visible();
-        if (!arr.length) { list.innerHTML='<div class="empty p-3"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found</p></div>'; return; }
+        if (!arr.length) {
+            list.innerHTML='<div class="empty p-3"><i class="bi bi-ev-station"></i><p>No stations match.</p><button type="button" class="btn btn-sm btn-outline-secondary" data-click="clearFilters">Clear filters</button></div>';
+            const none = document.getElementById('station-count');
+            if (none) none.textContent = '0 stations';
+            return;
+        }
         // Once we know the user's location, nearest-first is far more useful
         // than the default alphabetical order — the distance badge next to
         // each row implied this ordering already, it just didn't happen.
@@ -245,15 +257,15 @@ const SMAP = {
         const bookedIds = new Set(this.activeBookings.map(b=>String(b.station_id)));
         list.innerHTML = arr.map(s => {
             const d = (this.userLat&&this.userLng) ? APP.fmtDist(APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude)) : '';
-            const col = this.colors[s.status]||'#8a8d91';
+            const col = this.colors[s.status]||this.colors.maintenance;
             const isBooked = bookedIds.has(String(s.station_id));
             return `<div class="s-item" id="li-${s.station_id}">
-              <button type="button" class="s-item-main" onclick="SMAP.focus(${s.station_id})" aria-label="Show ${APP.esc(s.station_name)} on the map">
+              <button type="button" class="s-item-main" data-click="focusStation" data-args="[${+s.station_id}]" aria-label="Show ${APP.esc(s.station_name)} on the map">
                 <span class="status-dot" style="background:${col};margin-top:6px"></span>
                 <span style="flex:1;min-width:0">
                   <span class="d-flex align-items-center gap-1">
                     <span style="font-weight:600;font-size:.875rem" class="text-truncate">${APP.esc(s.station_name)}</span>
-                    ${isBooked?'<i class="bi bi-calendar-check-fill" style="color:#0d6efd;font-size:.68rem;flex-shrink:0" title="Your booking"></i>':''}
+                    ${isBooked?'<i class="bi bi-calendar-check-fill" style="color:var(--blue);font-size:.85rem;flex-shrink:0" title="Your booking"></i>':''}
                   </span>
                   <span class="d-block" style="font-size:.75rem;color:var(--muted)">${APP.esc(s.city)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh</span>
                   <span class="d-flex gap-2 mt-1">
@@ -262,8 +274,8 @@ const SMAP = {
                   </span>
                 </span>
               </button>
-              <button class="s-item-fav" onclick="event.stopPropagation();SMAP.toggleFavorite(${s.station_id})" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}">
-                <i class="bi bi-heart${s.is_favorite?'-fill':''}" style="color:${s.is_favorite?'#e91e63':'var(--light)'}"></i>
+              <button type="button" class="s-item-fav" data-click="toggleFavorite" data-args="[${+s.station_id}]" title="${s.is_favorite?'Remove from favorites':'Add to favorites'}" aria-label="${s.is_favorite?'Remove from favorites':'Add to favorites'}">
+                <i class="bi bi-heart${s.is_favorite?'-fill':''}" style="color:${s.is_favorite?'var(--blue)':'var(--light)'}"></i>
               </button>
             </div>`;
         }).join('');
@@ -287,19 +299,22 @@ const SMAP = {
         if (el) { el.classList.add('active'); el.scrollIntoView({block:'nearest',behavior:'smooth'}); }
     },
 
-    locate() {
-        if (!navigator.geolocation) return;
+    // Asked for with the button, a refusal is worth a message; on load it
+    // is not.
+    locate(move=true, asked=false) {
+        if (!navigator.geolocation) { if (asked) APP.toast('This device cannot share its location.','error'); return; }
         navigator.geolocation.getCurrentPosition(pos => {
             this.userLat = pos.coords.latitude;
             this.userLng = pos.coords.longitude;
             const icon = L.divIcon({
                 className:'', iconSize:[20,20], iconAnchor:[10,10],
-                html:'<div style="width:20px;height:20px;border-radius:50%;background:#0d6efd;border:3px solid #fff;box-shadow:0 0 0 4px rgba(13,110,253,.3)"></div>'
+                html:'<div style="width:20px;height:20px;border-radius:50%;background:var(--map-blue);border:3px solid #fff;box-shadow:0 0 0 4px rgba(29,95,173,.3)"></div>'
             });
-            L.marker([this.userLat,this.userLng],{icon}).bindPopup('<b>Your Location</b>').addTo(this.map);
-            this.map.setView([this.userLat,this.userLng],13,{animate:true});
+            if (this.userMarker) this.map.removeLayer(this.userMarker);
+            this.userMarker = L.marker([this.userLat,this.userLng],{icon}).bindPopup('<b>Your location</b>').addTo(this.map);
+            if (move) this.map.setView([this.userLat,this.userLng],13,{animate:true});
             this.renderList();
-        }, ()=>{}, {enableHighAccuracy:true,timeout:8000});
+        }, ()=>{ if (asked) APP.toast('Could not get your location. Check that location access is allowed.','error'); }, {enableHighAccuracy:true,timeout:8000});
     },
 
     // Stations matching the filter currently chosen in the panel.
@@ -355,6 +370,7 @@ const SROUTE = {
             this.start = {lat:SMAP.userLat, lng:SMAP.userLng, label:'My Location'};
             this._renderStartMarker();
         }
+        this.map.closePopup();   // it would sit on top of the route
         this.setDestination(station);
     },
 
@@ -449,7 +465,7 @@ const SROUTE = {
     _drawRoutes() {
         this._clearLayers();
         this.routes.forEach(rt => {
-            const layer = L.geoJSON(rt.geometry, {style:{color:'#9ca3af',weight:4,opacity:.55}});
+            const layer = L.geoJSON(rt.geometry, {style:{color:'#7b8794',weight:4,opacity:.55}});
             layer.on('click', () => { const i=this.routeLayers.indexOf(layer); if(i>-1) this.selectRoute(i); });
             layer.addTo(this.map);
             this.routeLayers.push(layer);
@@ -460,7 +476,7 @@ const SROUTE = {
     _highlightLayers() {
         this.routeLayers.forEach((layer,i) => {
             const sel = i===this.selectedIdx;
-            layer.setStyle({color:sel?'#1877f2':'#9ca3af', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
+            layer.setStyle({color:sel?APP.css('--map-blue'):'#7b8794', weight:sel?6:4, opacity:sel?.95:.55, dashArray:sel?null:'3,7'});
             if (sel) layer.bringToFront();
         });
     },
@@ -469,7 +485,7 @@ const SROUTE = {
     _renderStartMarker() {
         if (!this.start) return;
         const icon = L.divIcon({className:'', iconSize:[20,20], iconAnchor:[10,10],
-            html:'<div style="width:20px;height:20px;border-radius:50%;background:#0d6efd;border:3px solid #fff;box-shadow:0 0 0 4px rgba(13,110,253,.3)"></div>'});
+            html:'<div style="width:20px;height:20px;border-radius:50%;background:var(--map-blue);border:3px solid #fff;box-shadow:0 0 0 4px rgba(29,95,173,.3)"></div>'});
         if (this.startMarker) this.map.removeLayer(this.startMarker);
         this.startMarker = L.marker([this.start.lat,this.start.lng], {icon, draggable:true, zIndexOffset:500})
             .addTo(this.map).bindPopup('<b>Start:</b> '+APP.esc(this.start.label));
@@ -538,7 +554,7 @@ const SROUTE = {
         if (this.state==='error') {
             body.innerHTML = `<div class="route-error"><i class="bi bi-exclamation-triangle-fill d-block mb-1" style="font-size:1.3rem"></i>
                 Couldn't calculate a route. Check your connection and try again.<br>
-                <button class="btn btn-sm btn-outline-secondary mt-2" onclick="SROUTE.fetchRoutes()">Retry</button></div>`;
+                <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-click="retryRoute">Retry</button></div>`;
             return;
         }
         if (this.state==='ready' && this.routes.length) {
@@ -552,10 +568,10 @@ const SROUTE = {
                 altsHtml = this.routes.map((rt,i) => {
                     const isRec = i===0, isSel = i===this.selectedIdx;
                     const m = Math.max(1,Math.round(rt.duration/60)), k = (rt.distance/1000).toFixed(1);
-                    return `<div class="route-alt ${isSel?'active':''}" onclick="SROUTE.selectRoute(${i})">
+                    return `<button type="button" class="route-alt ${isSel?'active':''}" aria-pressed="${isSel}" data-click="selectRoute" data-args="[${i}]">
                         <div class="route-alt-top"><span class="route-alt-name">Route ${i+1}</span>${isRec?'<span class="route-alt-badge">Recommended</span>':''}</div>
                         <div class="route-alt-meta">${m} min · ${k} km${isRec?'':' · +'+Math.max(0,m-Math.round(this.routes[0].duration/60))+' min vs. recommended'}</div>
-                    </div>`;
+                    </button>`;
                 }).join('');
                 altsHtml = `<div class="d-flex flex-column gap-2">${altsHtml}</div>`;
             }
@@ -581,3 +597,16 @@ const SROUTE = {
     }
 };
 
+APP.on({
+    reloadStations() { SMAP.load(); },
+    focusStation(id) { SMAP.focus(id); document.getElementById('map-panel')?.classList.remove('open'); },
+    toggleFavorite(id) { return SMAP.toggleFavorite(id, this); },
+    locateMe()       { SMAP.locate(true, true); },
+    directions(id)   { SROUTE.openById(id); },
+    closeRoute()     { SROUTE.close(); },
+    retryRoute()     { SROUTE.fetchRoutes(); },
+    selectRoute(i)   { SROUTE.selectRoute(i); },
+    routeFromMe()    { SROUTE.useMyLocation(); },
+    routeFromMap()   { SROUTE.pickOnMap(); },
+    routeFromSearch(){ return SROUTE.searchStart(document.getElementById('rp-search').value); }
+});

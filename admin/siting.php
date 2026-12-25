@@ -59,9 +59,9 @@ $cities = dbAll('SELECT DISTINCT city FROM barangays ORDER BY city');
         </div>
       </div>
       <div class="d-flex gap-2 mt-3 flex-wrap">
-        <button class="btn-green btn btn-sm" id="btn-run"><i class="bi bi-play-fill me-1"></i>Run</button>
-        <button class="btn btn-outline-secondary btn-sm" id="btn-compare"><i class="bi bi-bar-chart me-1"></i>Compare both solvers</button>
-        <button class="btn btn-outline-secondary btn-sm" id="btn-qubo"><i class="bi bi-download me-1"></i>Export QUBO</button>
+        <button class="btn-green btn btn-sm" type="button" id="btn-run" data-click="runSolver"><i class="bi bi-play-fill me-1"></i>Run</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" id="btn-compare" data-click="compare"><i class="bi bi-bar-chart me-1"></i>Compare both solvers</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" id="btn-qubo"><i class="bi bi-download me-1"></i>Export QUBO</button>
       </div>
     </div>
   </div>
@@ -118,6 +118,12 @@ function resultCard(d){
     </div></div>`;
 }
 
+const R=APP.rules;
+const SCENARIO_V=APP.forms.attach({
+  'f-p':[R.required('New stations'),R.whole('New stations'),R.range(1,25,'New stations')],
+  'f-r':[R.required('Service radius'),R.range(0.2,25,'Service radius')],
+});
+
 async function run(solver){
   out.innerHTML='<div class="card-s"><div class="card-bd text-center" style="padding:2rem"><span class="spin-sm"></span>Solving…</div></div>';
   const res=await APP.get(`${BASE}/api/siting.php?${qs()}&solver=${solver}`);
@@ -149,8 +155,12 @@ async function compare(){
     </div></div>`+resultCard(g.data)+resultCard(a.data);
 }
 
-document.getElementById('btn-run').onclick=()=>run(document.getElementById('f-s').value);
-document.getElementById('btn-compare').onclick=compare;
-document.getElementById('btn-qubo').onclick=()=>{ window.location=`${BASE}/api/siting.php?${qs()}&action=qubo`; };
+// Each button checks the scenario, then holds until its answer arrives.
+const guarded=fn=>function(){ if(SCENARIO_V.validateAll()) return APP.withLock(this,fn,'Working…'); };
+APP.on({
+  runSolver: guarded(()=>run(document.getElementById('f-s').value)),
+  compare:   guarded(compare)
+});
+document.getElementById('btn-qubo').onclick=()=>{ if(SCENARIO_V.validateAll()) window.location=`${BASE}/api/siting.php?${qs()}&action=qubo`; };
 run('greedy');
 </script>

@@ -4,6 +4,7 @@ $pageTitle  = 'Live Map';
 $activePage = 'map';
 $settings   = getSettings();
 $focusSid   = intVal($_GET['sid']??0);
+$startQ     = mb_substr(sanitize(is_string($_GET['q']??null)?$_GET['q']:''),0,80);
 include 'includes/header.php';
 ?>
 <meta name="base-url" content="<?= BASE_URL ?>">
@@ -22,30 +23,30 @@ include 'includes/header.php';
     <div class="map-box">
       <div class="d-flex align-items-center gap-2 mb-2">
         <i class="bi bi-search" aria-hidden="true" style="color:var(--muted)"></i>
-        <input type="text" id="map-q" aria-label="Search stations by name, city, barangay or address" placeholder="Search station, city, barangay, address..." style="border:none;flex:1;font-size:.875rem;background:transparent" oninput="applyFilter()">
-        <button onclick="document.getElementById('map-q').value='';applyFilter()" aria-label="Clear search" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0"><i class="bi bi-x-circle"></i></button>
+        <input type="text" id="map-q" aria-label="Search stations by name, city, barangay or address" placeholder="Station, city, barangay or address" class="map-search" maxlength="80" value="<?= clean($startQ) ?>" data-input="applyFilter">
+        <button type="button" data-click="clearSearch" aria-label="Clear search" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0"><i class="bi bi-x-circle"></i></button>
       </div>
       <div class="d-flex gap-2 mb-2 flex-wrap">
-        <select id="map-status" class="form-select form-select-sm" style="font-size:.78rem;border-color:var(--border)" onchange="applyFilter()">
-          <option value="">All Status</option>
+        <select id="map-status" class="form-select form-select-sm" aria-label="Status" data-change="applyFilter">
+          <option value="">Any status</option>
           <option value="available">Available</option>
           <option value="busy">Busy</option>
           <option value="full">Full</option>
           <option value="maintenance">Maintenance</option>
         </select>
-        <select id="map-type" class="form-select form-select-sm" style="font-size:.78rem;border-color:var(--border)" onchange="applyFilter()">
-          <option value="">All Types</option>
+        <select id="map-type" class="form-select form-select-sm" aria-label="Charger type" data-change="applyFilter">
+          <option value="">Any type</option>
           <option value="AC">AC</option>
           <option value="DC">DC</option>
           <option value="AC/DC">AC/DC</option>
         </select>
       </div>
       <div class="d-flex gap-2">
-        <button onclick="SMAP.locate()" class="btn btn-sm flex-fill" style="background:var(--blue-lite);color:var(--blue-text);border:none;border-radius:var(--r-pill);font-size:.78rem"><i class="bi bi-crosshair me-1"></i>My Location</button>
+        <button type="button" data-click="locateMe" class="btn btn-sm btn-outline-secondary flex-fill"><i class="bi bi-crosshair me-1"></i>My location</button>
       </div>
       <?php if (isAdmin()): ?>
       <div class="d-flex gap-2 mt-2">
-        <button id="add-station-btn" onclick="AddStation.start()" class="btn btn-sm flex-fill" style="background:var(--blue-cta);color:#fff;border:none;border-radius:var(--r-pill);font-size:.78rem"><i class="bi bi-plus-circle me-1"></i>Add Station (Admin)</button>
+        <button type="button" id="add-station-btn" data-click="addStation" class="btn btn-sm btn-green flex-fill"><i class="bi bi-plus-lg me-1"></i>Add station</button>
       </div>
       <?php endif; ?>
     </div>
@@ -53,11 +54,10 @@ include 'includes/header.php';
     <!-- Station list -->
     <div class="station-list">
       <div class="px-3 py-2 d-flex justify-content-between align-items-center" style="background:var(--bg);border-bottom:1px solid var(--border)">
-        <span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Stations</span>
+        <span style="font-size:.9rem;font-weight:600;color:var(--heading)">Stations</span>
         <div class="d-flex align-items-center gap-1">
           <span id="station-count" role="status" aria-live="polite" style="font-size:.75rem;color:var(--muted)">Loading…</span>
-          <button type="button" class="map-panel-close" aria-label="Close station list"
-            onclick="document.getElementById('map-panel').classList.remove('open')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          <button type="button" class="map-panel-close" aria-label="Close station list" data-click="togglePanel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
       </div>
       <?php if (isUser()): ?>
@@ -71,7 +71,7 @@ include 'includes/header.php';
     <!-- Refresh bar -->
     <div class="map-box py-2 d-flex align-items-center gap-2" style="font-size:.72rem;color:var(--muted)">
       <div id="refresh-dot" style="width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0"></div>
-      Live · Auto-refresh 3 min · <span id="last-refresh">Now</span>
+      <span>Updated <span id="last-refresh">now</span>, refreshes every 3 minutes</span>
     </div>
   </div>
 
@@ -80,7 +80,7 @@ include 'includes/header.php';
     <div class="map-box">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <div class="d-flex align-items-center gap-2"><i class="bi bi-signpost-2-fill" style="color:var(--blue)"></i><span style="font-weight:700;font-size:.9rem">Directions</span></div>
-        <button onclick="SROUTE.close()" class="route-close-btn" title="Close directions"><i class="bi bi-x-lg"></i></button>
+        <button type="button" data-click="closeRoute" class="route-close-btn" title="Close directions" aria-label="Close directions"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="route-endpoint">
         <div class="route-dot start"></div>
@@ -91,13 +91,13 @@ include 'includes/header.php';
         <div class="route-endpoint-body"><div class="route-endpoint-lbl">Destination</div><div class="route-endpoint-val" id="rp-dest-lbl">—</div></div>
       </div>
       <div class="d-flex gap-2 mt-2 flex-wrap">
-        <button class="btn btn-sm flex-fill route-btn-mylocation" onclick="SROUTE.useMyLocation()"><i class="bi bi-crosshair me-1"></i>My Location</button>
-        <button class="btn btn-sm btn-outline-secondary flex-fill" style="font-size:.76rem" onclick="SROUTE.pickOnMap()"><i class="bi bi-geo-alt me-1"></i>Pick on Map</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" data-click="routeFromMe"><i class="bi bi-crosshair me-1"></i>My location</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" data-click="routeFromMap"><i class="bi bi-geo-alt me-1"></i>Pick on map</button>
       </div>
-      <div class="d-flex gap-2 mt-2">
-        <input type="text" class="inp" id="rp-search" placeholder="Search start address…" style="font-size:.8rem;padding:.45rem .7rem" onkeydown="if(event.key==='Enter')SROUTE.searchStart(this.value)">
-        <button class="btn btn-sm btn-outline-secondary" onclick="SROUTE.searchStart(document.getElementById('rp-search').value)" title="Search"><i class="bi bi-search"></i></button>
-      </div>
+      <form class="d-flex gap-2 mt-2" data-submit="routeFromSearch" novalidate>
+        <input type="search" class="inp" id="rp-search" maxlength="120" placeholder="Start address" aria-label="Start address">
+        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Search for this address"><i class="bi bi-search"></i></button>
+      </form>
     </div>
     <div class="route-scroll" id="route-body">
       <div class="empty p-3"><i class="bi bi-signpost-split"></i><p style="font-size:.8rem">Set a start point above to get directions.</p></div>
@@ -112,22 +112,22 @@ include 'includes/header.php';
     <div class="legend-item"><div class="legend-dot" style="background:var(--status-full)"></div>Full</div>
     <div class="legend-item"><div class="legend-dot" style="background:var(--status-maintenance)"></div>Maintenance</div>
     <div class="legend-title mt-2">Type</div>
-    <div class="legend-item"><span class="pill type-ac" style="font-size:.68rem">AC</span> Alternating</div>
-    <div class="legend-item"><span class="pill type-dc" style="font-size:.68rem">DC</span> Direct</div>
+    <div class="legend-item"><span class="pill type-ac" style="font-size:.68rem">AC</span> Slower</div>
+    <div class="legend-item"><span class="pill type-dc" style="font-size:.68rem">DC</span> Fast</div>
   </div>
 
   <!-- Mobile panel toggle -->
-  <button id="show-map-panel-btn" title="Show station list" aria-label="Show station list" onclick="document.getElementById('map-panel').classList.toggle('open')"
-    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--blue-cta);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 16px rgba(13,107,221,.4);cursor:pointer">
+  <button id="show-map-panel-btn" type="button" title="Show station list" aria-label="Show station list" data-click="togglePanel"
+    style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:950;background:var(--blue-cta);color:#fff;border:none;border-radius:50%;width:50px;height:50px;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:var(--sh-lg);cursor:pointer">
     <i class="bi bi-list-ul"></i>
   </button>
 
   <?php if (isAdmin()): ?>
   <!-- Placement-mode banner -->
-  <div id="add-station-banner" style="display:none;position:absolute;top:1rem;left:50%;transform:translateX(-50%);z-index:1000;background:var(--navy);color:#fff;padding:.6rem 1.1rem;border-radius:99px;font-size:.82rem;font-weight:600;box-shadow:var(--sh-lg);align-items:center;gap:.6rem">
-    <i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>
+  <div id="add-station-banner" style="display:none;position:absolute;top:calc(var(--nav-h) + 1rem);left:50%;transform:translateX(-50%);z-index:1000;background:var(--blue-deep);color:#fff;padding:.6rem 1.1rem;border-radius:var(--r-sm);font-size:.82rem;font-weight:600;box-shadow:var(--sh-lg);align-items:center;gap:.6rem">
+    <i class="bi bi-geo-alt"></i>
     <span>Click anywhere on the map to place the new station</span>
-    <button onclick="AddStation.cancelPlacement()" class="btn-close btn-close-white" style="font-size:.65rem" aria-label="Cancel"></button>
+    <button type="button" data-click="cancelPlacement" class="btn-close btn-close-white" style="font-size:.65rem" aria-label="Cancel"></button>
   </div>
   <?php endif; ?>
 </div>
@@ -135,30 +135,30 @@ include 'includes/header.php';
 <?php if (isUser()): ?>
 <!-- Report Station Modal (any logged-in user) -->
 <div class="modal fade" id="mapReportModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-flag me-2 text-danger"></i>Report Station</h5>
-      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-dialog modal-dialog-centered"><form class="modal-content" data-submit="sendReport" novalidate>
+    <div class="modal-header"><h5 class="modal-title">Report a problem</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
     <div class="modal-body">
       <div id="mr-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
       <div class="mb-2" style="font-weight:600" id="mr-station-name"></div>
-      <div class="mb-3"><label class="lbl" for="mr-type">Report Type</label>
+      <div class="mb-3"><label class="lbl" for="mr-type">What is wrong?</label>
         <select class="inp" id="mr-type">
-          <option value="full">Station Full / No Ports</option>
-          <option value="offline">Station Offline</option>
-          <option value="damaged">Equipment Damaged</option>
-          <option value="wrong_info">Wrong Information</option>
-          <option value="other">Other</option>
+          <option value="full">No free ports</option>
+          <option value="offline">Station is offline</option>
+          <option value="damaged">Equipment is damaged</option>
+          <option value="wrong_info">Details here are wrong</option>
+          <option value="other">Something else</option>
         </select>
       </div>
-      <div class="mb-3"><label class="lbl" for="mr-remarks">Remarks</label>
-        <textarea class="inp" id="mr-remarks" rows="3" placeholder="Describe the issue…" style="resize:none"></textarea>
+      <div class="mb-3"><label class="lbl" for="mr-remarks">Details</label>
+        <textarea class="inp" id="mr-remarks" rows="3" maxlength="500"></textarea>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-      <button class="btn btn-danger" id="mr-submit-btn" onclick="MapReport.submit()"><i class="bi bi-flag me-1"></i>Submit Report</button>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go back</button>
+      <button type="submit" class="btn-green btn" id="mr-submit-btn">Send report</button>
     </div>
-  </div></div>
+  </form></div>
 </div>
 <script>
 const MapReport = {
@@ -168,22 +168,23 @@ const MapReport = {
         document.getElementById('mr-station-name').textContent = name;
         document.getElementById('mr-type').value = 'full';
         document.getElementById('mr-remarks').value = '';
-        document.getElementById('mr-alert').classList.add('d-none');
+        APP.forms.banner('mr-alert');
+        MAP_REPORT_V.clear();
         new bootstrap.Modal(document.getElementById('mapReportModal')).show();
     },
     async submit() {
-        const alr = document.getElementById('mr-alert');
-        alr.classList.add('d-none');
+        APP.forms.banner('mr-alert');
+        if (!MAP_REPORT_V.validateAll()) return;
         await APP.withLock(document.getElementById('mr-submit-btn'), async () => {
             const r = await APP.post(APP.baseUrl + '/api/reports.php', {
                 station_id: this.stationId,
                 report_type: document.getElementById('mr-type').value,
                 remarks: document.getElementById('mr-remarks').value
             });
-            if (!r.success) { alr.textContent = r.message; alr.classList.remove('d-none'); return; }
+            if (!r.success) { APP.forms.banner('mr-alert', r.message); return; }
             bootstrap.Modal.getInstance(document.getElementById('mapReportModal')).hide();
             APP.toast(r.message, 'success');
-        }, 'Submitting…');
+        }, 'Sending…');
     }
 };
 </script>
@@ -193,35 +194,35 @@ const MapReport = {
 <!-- Add Station Modal (admin only) -->
 <div class="modal fade" id="addStationModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:var(--blue)"></i>Add EV Station</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form class="modal-content" data-submit="saveStation" novalidate>
+      <div class="modal-header"><h5 class="modal-title">Add a station</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
       <div class="modal-body">
         <div id="as-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
         <div class="row g-3">
-          <div class="col-md-8"><label class="lbl" for="as-name">Station Name *</label><input type="text" class="inp" id="as-name" placeholder="e.g. AC Mobility - Mall Name"></div>
+          <div class="col-md-8"><label class="lbl" for="as-name">Station Name *</label><input type="text" class="inp" id="as-name" maxlength="180" placeholder="e.g. AC Mobility - Mall Name"></div>
           <div class="col-md-4"><label class="lbl" for="as-status">Status</label>
             <select class="inp" id="as-status"><option value="available">Available</option><option value="busy">Busy</option><option value="full">Full</option><option value="maintenance">Maintenance</option></select></div>
-          <div class="col-12"><label class="lbl" for="as-addr">Address *</label><input type="text" class="inp" id="as-addr" placeholder="Street address"></div>
-          <div class="col-md-4"><label class="lbl" for="as-city">City *</label><input type="text" class="inp" id="as-city" placeholder="e.g. Makati"></div>
+          <div class="col-12"><label class="lbl" for="as-addr">Address *</label><input type="text" class="inp" id="as-addr" maxlength="255"></div>
+          <div class="col-md-4"><label class="lbl" for="as-city">City *</label><input type="text" class="inp" id="as-city" maxlength="100" placeholder="e.g. Makati"></div>
           <div class="col-md-4"><label class="lbl" for="as-lat">Latitude *</label><input type="number" step="any" class="inp" id="as-lat" placeholder="Click the map to set" readonly></div>
           <div class="col-md-4"><label class="lbl" for="as-lng">Longitude *</label><input type="number" step="any" class="inp" id="as-lng" placeholder="Click the map to set" readonly></div>
           <div class="col-md-3"><label class="lbl" for="as-type">Type</label>
             <select class="inp" id="as-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
           <div class="col-md-3"><label class="lbl" for="as-power">Power (kW)</label><input type="number" step="0.01" class="inp" id="as-power" value="7.4"></div>
           <div class="col-md-3"><label class="lbl" for="as-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="12.00"></div>
-          <div class="col-md-3"><label class="lbl" for="as-op">Operator</label><input type="text" class="inp" id="as-op" placeholder="e.g. AC Mobility"></div>
+          <div class="col-md-3"><label class="lbl" for="as-op">Operator</label><input type="text" class="inp" id="as-op" maxlength="150" placeholder="e.g. AC Mobility"></div>
           <div class="col-md-6"><label class="lbl" for="as-avail">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
           <div class="col-md-6"><label class="lbl" for="as-total">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
         </div>
-        <div class="mt-3 p-2 rounded" style="background:var(--green-lite);border:1px solid rgba(49,162,76,.2);font-size:.78rem;color:var(--muted)">
-          <i class="bi bi-info-circle me-1"></i>Coordinates come from where you clicked on the map. Close this and click <b>Add Station</b> again to re-pick a spot.
+        <div class="field-hint mt-3">
+          The location is where you clicked on the map. To move it, close this and click <b>Add station</b> again.
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn-green btn" id="as-save-btn" onclick="AddStation.save()"><i class="bi bi-check-lg me-1"></i>Add Station</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go back</button>
+        <button type="submit" class="btn-green btn" id="as-save-btn">Add station</button>
       </div>
-    </div>
+    </form>
   </div>
 </div>
 <?php endif; ?>
@@ -229,26 +230,26 @@ const MapReport = {
 <?php include 'includes/footer.php'; ?>
 <script src="<?= BASE_URL ?>/assets/js/map.js?v=<?= @filemtime(__DIR__.'/assets/js/map.js') ?: time() ?>"></script>
 <script>
-SMAP.init('starqe-map');
-SROUTE.init(SMAP.map);
-
-// Override renderList to update last-refresh
-const _rl = SMAP.renderList.bind(SMAP);
-SMAP.renderList = function(data){
-  _rl(data);
-  const t = document.getElementById('last-refresh');
-  if(t) t.textContent = new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
-};
-
-// Focus on station from URL, optionally opening turn-by-turn directions to it
-<?php if($focusSid): ?>
-setTimeout(()=>{
-  SMAP.focus(<?= $focusSid ?>);
-  <?php if(!empty($_GET['route'])): ?>
-  SROUTE.openById(<?= $focusSid ?>);
-  <?php endif; ?>
-}, 1800);
+<?php if (isUser()): ?>
+const MAP_REPORT_V = APP.forms.attach({
+  'mr-remarks': [APP.rules.requiredIf('mr-type','other','Please describe the problem.'), APP.rules.maxLen(500,'Details')],
+});
 <?php endif; ?>
+// A link can ask for one station (sid, with route=1 for directions) or a
+// search (q). Both wait for the stations to be drawn first.
+const START = {sid: <?= $focusSid ?>, route: <?= empty($_GET['route'])?'false':'true' ?>};
+const searchBox = document.getElementById('map-q');
+SMAP._filter.q = searchBox.value.toLowerCase();
+SMAP.init('starqe-map', {move: !START.sid && !searchBox.value}).then(() => {
+  if (START.sid) {
+    SMAP.focus(START.sid);
+    if (START.route) SROUTE.openById(START.sid);
+  } else if (searchBox.value) {
+    const found = SMAP._visible();
+    if (found.length) SMAP.map.fitBounds(found.map(s => [+s.latitude, +s.longitude]), {padding:[60,60], maxZoom:15});
+  }
+});
+SROUTE.init(SMAP.map);
 
 const applyFilter = APP.debounce(()=>{
   SMAP.filter(
@@ -257,6 +258,18 @@ const applyFilter = APP.debounce(()=>{
     document.getElementById('map-type').value
   );
 },300);
+APP.on({
+  applyFilter,
+  clearSearch() { searchBox.value = ''; applyFilter(); searchBox.focus(); },
+  clearFilters() { ['map-q','map-status','map-type'].forEach(id => document.getElementById(id).value = ''); applyFilter(); },
+  togglePanel() { document.getElementById('map-panel').classList.toggle('open'); }
+});
+<?php if (isUser()): ?>
+APP.on({
+  reportStation(id, name) { MapReport.open(id, name); },
+  sendReport() { return MapReport.submit(); }
+});
+<?php endif; ?>
 
 <?php if (isAdmin()): ?>
 /* ── Add Station (admin only) ────────────────────────────────
@@ -288,11 +301,12 @@ const AddStation = {
         if (this.marker) SMAP.map.removeLayer(this.marker);
         const icon = L.divIcon({
             className:'', iconSize:[26,26], iconAnchor:[13,26],
-            html:'<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--navy);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>'
+            html:'<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--map-blue);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>'
         });
         this.marker = L.marker([latlng.lat, latlng.lng], {icon}).addTo(SMAP.map);
 
-        document.getElementById('as-alert').classList.add('d-none');
+        APP.forms.banner('as-alert');
+        MAP_STATION_V.clear();
         document.getElementById('as-lat').value = latlng.lat.toFixed(8);
         document.getElementById('as-lng').value = latlng.lng.toFixed(8);
         ['name','addr','city','op'].forEach(k => document.getElementById('as-'+k).value = '');
@@ -311,18 +325,13 @@ const AddStation = {
     },
 
     async save() {
-        const alr = document.getElementById('as-alert');
-        alr.classList.add('d-none');
+        APP.forms.banner('as-alert');
+        if (!MAP_STATION_V.validateAll()) return;
         const name = document.getElementById('as-name').value.trim();
         const addr = document.getElementById('as-addr').value.trim();
         const city = document.getElementById('as-city').value.trim();
         const lat  = document.getElementById('as-lat').value;
         const lng  = document.getElementById('as-lng').value;
-        if (!name || !addr || !city || !lat || !lng) {
-            alr.textContent = 'Station name, address, city, and a map location are required.';
-            alr.classList.remove('d-none');
-            return;
-        }
         const data = {
             station_name: name, address: addr, city, latitude: lat, longitude: lng,
             status: document.getElementById('as-status').value,
@@ -335,14 +344,34 @@ const AddStation = {
         };
         await APP.withLock(document.getElementById('as-save-btn'), async () => {
             const r = await APP.post(APP.baseUrl + '/api/stations.php', data);
-            if (!r.success) { alr.textContent = r.message; alr.classList.remove('d-none'); return; }
+            if (!r.success) { APP.forms.banner('as-alert', r.message); return; }
             bootstrap.Modal.getInstance(document.getElementById('addStationModal')).hide();
             this.clearMarker();
-            APP.toast('Station added — now visible to everyone on the map.', 'success');
+            APP.toast('Station added.', 'success');
             await SMAP.load(); // pulls the new row back from the DB, same path every other visitor uses
         }, 'Adding…');
     }
 };
+
+// Same rules as api/stations.php.
+const AR = APP.rules;
+const MAP_STATION_V = APP.forms.attach({
+  'as-name':  [AR.required('Station name'), AR.maxLen(180,'Station name')],
+  'as-addr':  [AR.required('Address'), AR.maxLen(255,'Address')],
+  'as-city':  [AR.required('City'), AR.maxLen(100,'City')],
+  'as-lat':   [AR.latitude()],
+  'as-lng':   [AR.longitude()],
+  'as-power': [AR.required('Power'), AR.range(0.1,9999,'Power')],
+  'as-price': [AR.required('Price'), AR.range(0,9999,'Price')],
+  'as-op':    [AR.maxLen(150,'Operator')],
+  'as-avail': [AR.required('Available ports'), AR.whole('Available ports'), AR.range(0,255,'Available ports'), AR.notMoreThan('as-total','Available ports','total ports')],
+  'as-total': [AR.required('Total ports'), AR.whole('Total ports'), AR.range(1,255,'Total ports')],
+});
+APP.on({
+  addStation() { AddStation.start(); },
+  cancelPlacement() { AddStation.cancelPlacement(); },
+  saveStation() { return AddStation.save(); }
+});
 
 // Placement marker shouldn't linger if the modal is dismissed without saving
 document.getElementById('addStationModal').addEventListener('hidden.bs.modal', () => AddStation.clearMarker());

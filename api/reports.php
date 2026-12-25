@@ -45,6 +45,7 @@ if ($method==='PUT') {
     requireCsrf($d);
     $id=intVal($d['report_id']??0); $status=clean($d['status']??''); $note=sanitize($d['admin_note']??'');
     if (!$id||!in_array($status,['approved','rejected','pending'])) jsonOut(false,'Invalid request.');
+    if (mb_strlen($note) > 500) jsonOut(false,'The note is too long (max 500 characters).');
     dbQuery('UPDATE reports SET status=?,admin_note=? WHERE report_id=?',[$status,$note,$id]);
     logHistory(currentUserId(),'REPORT_UPDATED',"Report #$id → $status");
     jsonOut(true,'Report updated.');

@@ -18,89 +18,72 @@ include 'includes/header.php';
 <meta name="csrf"     content="<?= csrf() ?>">
 <div class="auth-wrap">
   <div class="auth-card">
-    <div class="auth-logo"><i class="bi bi-ev-station-fill" style="color:var(--blue)"></i> STAR<span style="color:var(--blue)">QE</span></div>
-    <h4 class="text-center mb-1" style="font-size:1.2rem">Welcome back</h4>
-    <p class="text-center text-muted mb-4" style="font-size:.85rem">Sign in to your account</p>
-    <form id="login-form" onsubmit="event.preventDefault();doLogin()">
-    <div id="login-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
-    <div class="mb-3">
-      <label class="lbl" for="le">Email</label>
-      <input type="email" class="inp" id="le" name="email" value="<?= clean($rememberedEmail) ?>" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
-    </div>
-    <div class="mb-4">
-      <label class="lbl" for="lp">Password</label>
-      <div class="pw-wrap">
-        <input type="password" class="inp" id="lp" name="password" placeholder="••••••••" autocomplete="current-password">
-        <button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false"
-                onclick="togglePw('lp', this)"><i class="bi bi-eye" aria-hidden="true"></i></button>
+    <h1>Sign in</h1>
+    <p class="sub">Book chargers and keep track of your visits.</p>
+    <form id="login-form" data-submit="login" novalidate>
+      <div id="login-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
+      <div class="mb-3">
+        <label class="lbl" for="le">Email</label>
+        <?php /* "username", not "email": it is what tells the browser's
+                 password manager that this address and the password below
+                 belong together, so it can save and fill them as a pair. */ ?>
+        <input type="email" class="inp" id="le" name="email" value="<?= clean($rememberedEmail) ?>" maxlength="180" autocomplete="username" autocapitalize="none" spellcheck="false">
       </div>
-    </div>
-    <div class="form-check mb-3">
-      <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1" <?= $rememberedEmail ? 'checked' : '' ?>>
-      <label class="form-check-label" for="lr" style="font-size:.85rem;color:var(--muted)">
-        Keep me signed in
-        <span class="d-block" style="font-size:.75rem;color:var(--light)">
-          Stay signed in on this device for <?= REMEMBER_DAYS ?> days, so you skip this page entirely.
-          Signing out ends it. Not for shared devices.
-        </span>
-      </label>
-    </div>
-    <button type="submit" class="btn-green btn w-100 py-2" id="login-btn"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
+      <div class="mb-3">
+        <label class="lbl" for="lp">Password</label>
+        <input type="password" class="inp" id="lp" name="password" autocomplete="current-password">
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1" aria-describedby="lr-help" <?= $rememberedEmail ? 'checked' : '' ?>>
+        <label class="form-check-label" for="lr">Remember me</label>
+        <div class="field-hint mt-0" id="lr-help">Stay signed in for <?= REMEMBER_DAYS ?> days. Your browser may offer to save your password. Leave this off on a shared device.</div>
+      </div>
+      <button type="submit" class="btn-green btn w-100" id="login-btn">Sign in</button>
     </form>
-    <div class="text-center mt-3" style="font-size:.85rem;color:var(--muted)">
-      No account? <a href="<?= BASE_URL ?>/register.php" style="font-weight:600">Register free</a>
-    </div>
-    <div class="text-center mt-2">
-      <a href="<?= BASE_URL ?>/login.php?guest=1" style="font-size:.82rem;color:var(--muted)"><i class="bi bi-eye me-1"></i>Browse as Guest</a>
+    <div class="mt-3" style="font-size:.92rem">
+      No account yet? <a href="<?= BASE_URL ?>/register.php">Create one</a>
+      or <a href="<?= BASE_URL ?>/login.php?guest=1">look at the map as a guest</a>.
     </div>
   </div>
 </div>
 <?php include 'includes/footer.php'; ?>
 <script>
-async function doLogin(){
-  const btn=document.getElementById('login-btn');
-  const alr=document.getElementById('login-alert');
-  if(btn.disabled) return;
-  btn.disabled=true; btn.innerHTML='<span class="spin-sm"></span>Signing in...';
-  alr.classList.add('d-none');
-  // Per-field inline errors instead of one combined banner.
-  if(!LOGIN_V.validateAll()){
-    btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;return;
-  }
-  const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value,remember:document.getElementById('lr').checked?1:''});
-  if(res.success){
-    APP.dialog({
-      type:'success',
-      title:'Signed in',
-      message:'Welcome back! Taking you to your dashboard…',
-      okText:'Continue',
-      autoClose:1600,
-      onClose:()=>{ window.location = res.data.redirect; }
-    });
-    return;   // leave the button disabled; we're navigating away
-  }
-  // A locked account is the one case worth holding the screen for, so it
-  // isn't missed the way a toast would be.
-  APP.dialog({
-    type:'error',
-    title: res.data && res.data.locked_for ? 'Account locked' : 'Sign-in failed',
-    message: res.message,
-    okText:'Try again',
-    onClose:()=>document.getElementById('lp').focus()
-  });
-  // Kept alongside the popup: it persists after the dialog closes and is
-  // in an aria-live region, so the reason stays available.
-  alr.textContent=res.message;alr.classList.remove('d-none');
-  btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;
-}
-// Enter is handled by the form below, scoped to its own fields.
-
-// Login only checks shape, never credential strength: telling someone
-// their password "looks too short" before submitting leaks the policy
-// and is wrong for existing accounts predating it.
-const LOGIN_BTN_LABEL = document.getElementById('login-btn').innerHTML;
+// Only checks that something usable was typed. Saying a password "looks
+// too short" here would reveal the policy and be wrong for older accounts.
 const LOGIN_V = APP.forms.attach({
   le: [APP.rules.required('Email'), APP.rules.email()],
   lp: [APP.rules.required('Password')],
+});
+const field = id => document.getElementById(id);
+
+// With "Remember me" on, hand the sign-in to the browser's own password
+// manager, which asks the user before saving. The site itself never keeps
+// the password. Browsers without this feature use their normal prompt.
+async function offerToSavePassword() {
+  if (!window.PasswordCredential) return;
+  try {
+    const cred = new PasswordCredential({id: field('le').value, password: field('lp').value, name: field('le').value});
+    await Promise.race([navigator.credentials.store(cred), new Promise(done => setTimeout(done, 1500))]);
+  } catch (e) { /* saving is optional; signing in already worked */ }
+}
+
+APP.on({
+  async login() {
+    APP.forms.banner('login-alert');
+    if (!LOGIN_V.validateAll()) return;
+    await APP.withLock(field('login-btn'), async () => {
+      const res = await APP.post('<?= BASE_URL ?>/api/auth.php', {
+        action: 'login', email: field('le').value, password: field('lp').value,
+        remember: field('lr').checked ? 1 : ''
+      });
+      if (res.success) {
+        if (field('lr').checked) await offerToSavePassword();
+        window.location = res.data.redirect;
+        return new Promise(() => {});   // stay locked while the page changes
+      }
+      APP.forms.banner('login-alert', res.message);
+      field('lp').select();
+    }, 'Signing in…');
+  }
 });
 </script>

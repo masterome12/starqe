@@ -19,25 +19,24 @@ include 'includes/sidebar.php';
   <?= breadcrumbs([['label'=>'Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
-      <h1 style="font-size:1.7rem;margin-bottom:.2rem">Welcome back, <?= clean(explode(' ',currentName())[0]) ?></h1>
-      <p class="text-muted mb-0" style="font-size:.875rem">Your EV charging overview</p>
+      <h1 style="font-size:1.7rem;margin-bottom:.2rem">Hello, <?= clean(explode(' ',currentName())[0]) ?></h1>
     </div>
     <div class="d-flex gap-2">
-      <a href="<?= BASE_URL ?>/profile.php" class="btn btn-outline-secondary"><i class="bi bi-person me-2"></i>My Profile</a>
-      <a href="<?= BASE_URL ?>/map.php" class="btn-green btn"><i class="bi bi-map-fill me-2"></i>Find Stations</a>
+      <a href="<?= BASE_URL ?>/profile.php" class="btn btn-outline-secondary"><i class="bi bi-person me-2"></i>My profile</a>
+      <a href="<?= BASE_URL ?>/map.php" class="btn-green btn"><i class="bi bi-map me-2"></i>Find a station</a>
     </div>
   </div>
   <!-- Metrics -->
   <div class="row g-3 mb-4">
     <?php foreach ([
-      ['g','bi-calendar-check',$totalBooks,'Total Bookings'],
-      ['o','bi-clock',$activeBooks,'Active Bookings'],
-      ['b','bi-heart-fill',$totalFavs,'Saved Stations'],
-      ['g','bi-currency-exchange','₱'.number_format($totalSpent,0),'Total Spent'],
+      ['g','bi-calendar-check',$totalBooks,'All bookings'],
+      ['o','bi-clock',$activeBooks,'Active bookings'],
+      ['b','bi-heart',$totalFavs,'Saved stations'],
+      ['g','bi-currency-exchange','₱'.number_format($totalSpent,0),'Total spent'],
     ] as [$col,$icon,$val,$lbl]): ?>
     <div class="col-6 col-lg-3">
       <div class="metric-card">
-        <div class="m-icon <?= $col ?>"><i class="bi <?= $icon ?>"></i></div>
+        <div class="m-icon"><i class="bi <?= $icon ?>"></i></div>
         <div class="m-val"><?= $val ?></div>
         <div class="m-lbl"><?= $lbl ?></div>
       </div>
@@ -48,12 +47,12 @@ include 'includes/sidebar.php';
     <!-- Bookings -->
     <div class="col-lg-7">
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-calendar-check text-success"></i><span>Recent Bookings</span>
-          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View All</a>
+        <div class="card-hd"><i class="bi bi-calendar-check"></i><span>Recent bookings</span>
+          <a href="<?= BASE_URL ?>/bookings.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View all</a>
         </div>
         <?php if(empty($myBookings)): ?>
         <div class="empty"><i class="bi bi-calendar-x"></i><h5>No bookings yet</h5>
-          <a href="<?= BASE_URL ?>/map.php" class="btn-green btn btn-sm mt-2">Find a Station</a>
+          <a href="<?= BASE_URL ?>/map.php" class="btn-green btn btn-sm mt-2">Find a station</a>
         </div>
         <?php else: ?>
         <div class="p-3 d-flex flex-column gap-3">
@@ -71,16 +70,16 @@ include 'includes/sidebar.php';
               </div>
               <div class="d-flex flex-column align-items-end gap-1">
                 <?= statusPill($b['status']) ?>
-                <span style="font-size:.85rem;font-weight:700;color:var(--green-text)">₱<?= number_format($b['total_amount'],2) ?></span>
+                <span style="font-size:.85rem;font-weight:600">₱<?= number_format($b['total_amount'],2) ?></span>
               </div>
             </div>
             <?php if(in_array($b['status'],['pending','confirmed'])): ?>
             <div class="d-flex gap-2 mt-2">
               <a href="<?= BASE_URL ?>/booking.php?ref=<?= $b['reference_no'] ?>" class="btn btn-sm btn-outline-secondary">View</a>
-              <button class="btn btn-sm btn-outline-danger" onclick="cancelBook(<?= $b['booking_id'] ?>,'<?= $b['reference_no'] ?>')">Cancel</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-click="cancelBooking" data-args="<?= dataArgs((int)$b['booking_id'],$b['reference_no']) ?>">Cancel</button>
             </div>
             <?php elseif($b['status']==='completed'): ?>
-            <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $b['station_id'] ?>" class="btn btn-sm btn-outline-secondary mt-2">Rebook</a>
+            <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $b['station_id'] ?>" class="btn btn-sm btn-outline-secondary mt-2">Book again</a>
             <?php endif; ?>
           </div>
         <?php endforeach; ?>
@@ -92,24 +91,22 @@ include 'includes/sidebar.php';
     <div class="col-lg-5 d-flex flex-column gap-4">
       <!-- Favorites -->
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-heart-fill" style="color:#e91e63"></i><span>Favorites</span>
-          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View All</a>
+        <div class="card-hd"><i class="bi bi-heart"></i><span>Favorites</span>
+          <a href="<?= BASE_URL ?>/favorites.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">View all</a>
         </div>
         <?php if(empty($myFavs)): ?>
         <div class="empty" style="padding:1.5rem"><i class="bi bi-heart" style="font-size:1.5rem"></i><p style="font-size:.8rem">No favorites yet</p></div>
         <?php else: ?>
         <?php foreach($myFavs as $fav): ?>
-        <?php /* Real <button>, mirroring the map's .s-item-main: the old
-                 div[onclick] had no keyboard path and no accessible name. */ ?>
         <div class="s-item">
-          <button type="button" class="s-item-main" onclick="window.location='<?= BASE_URL ?>/map.php?sid=<?= $fav['station_id'] ?>'"
+          <a class="s-item-main" href="<?= BASE_URL ?>/map.php?sid=<?= $fav['station_id'] ?>"
                   aria-label="Show <?= clean($fav['station_name']) ?> on the map">
-            <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-<?= $fav['status']==='available'?'available':($fav['status']==='busy'?'busy':'full') ?>)"></span>
+            <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-<?= clean($fav['status']) ?>)"></span>
             <span style="flex:1;min-width:0">
               <span class="d-block text-truncate" style="font-weight:600;font-size:.875rem"><?= clean($fav['station_name']) ?></span>
               <span class="d-block" style="font-size:.75rem;color:var(--muted)"><?= clean($fav['city']) ?> · <?= $fav['charging_type'] ?></span>
             </span>
-          </button>
+          </a>
           <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $fav['station_id'] ?>" class="btn-outline-g btn btn-sm">Book</a>
         </div>
         <?php endforeach; ?>
@@ -117,19 +114,19 @@ include 'includes/sidebar.php';
       </div>
       <!-- Nearby Stations -->
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-geo-alt-fill" style="color:var(--orange)"></i><span>Nearby Stations</span>
-          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">Open Map</a>
+        <div class="card-hd"><i class="bi bi-geo-alt"></i><span>Nearby stations</span>
+          <a href="<?= BASE_URL ?>/map.php" class="btn btn-sm ms-auto" style="font-size:.78rem;color:var(--blue-text)">Open map</a>
         </div>
         <div id="nearby-body">
           <div class="empty" style="padding:1.5rem"><i class="bi bi-crosshair" style="font-size:1.5rem"></i>
-            <p style="font-size:.8rem">Enable location to see nearby stations.</p>
-            <button class="btn btn-sm btn-outline-secondary" onclick="loadNearby()">Use My Location</button>
+            <p style="font-size:.8rem">Share your location to see what is close.</p>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-click="loadNearby">Use my location</button>
           </div>
         </div>
       </div>
       <!-- Activity -->
       <div class="card-s">
-        <div class="card-hd"><i class="bi bi-clock-history" style="color:var(--blue)"></i><span>Recent Activity</span></div>
+        <div class="card-hd"><i class="bi bi-clock-history"></i><span>Recent activity</span></div>
         <?php if(empty($actHistory)): ?>
         <div class="empty" style="padding:1.5rem"><i class="bi bi-clock" style="font-size:1.5rem"></i><p style="font-size:.8rem">No activity yet</p></div>
         <?php else: ?>
@@ -154,28 +151,22 @@ function loadNearby(){
   navigator.geolocation.getCurrentPosition(async pos=>{
     const {latitude:lat, longitude:lng} = pos.coords;
     const r = await APP.get('<?= BASE_URL ?>/api/stations.php', {nearby:1, lat, lng});
-    if(!r.success || !r.data.length){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found within 50km.</p></div>'; return; }
+    if(!r.success || !r.data.length){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-ev-station"></i><p>'+(r.success?'No stations within 50 km.':APP.esc(r.message))+'</p></div>'; return; }
     body.innerHTML = r.data.slice(0,5).map(s=>`
       <div class="s-item">
-        <button type="button" class="s-item-main" onclick="window.location='<?= BASE_URL ?>/map.php?sid=${s.station_id}'"
+        <a class="s-item-main" href="<?= BASE_URL ?>/map.php?sid=${s.station_id}"
                 aria-label="Show ${APP.esc(s.station_name)} on the map">
-          <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-${s.status==='available'?'available':s.status==='busy'?'busy':'full'})"></span>
+          <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;background:var(--status-${s.status})"></span>
           <span style="flex:1;min-width:0">
             <span class="d-block text-truncate" style="font-weight:600;font-size:.875rem">${APP.esc(s.station_name)}</span>
             <span class="d-block" style="font-size:.75rem;color:var(--muted)">${APP.fmtDist(+s.distance)} away · ${APP.esc(s.city)}</span>
           </span>
-        </button>
+        </a>
         <a href="<?= BASE_URL ?>/booking.php?station_id=${s.station_id}" class="btn-outline-g btn btn-sm">Book</a>
       </div>`).join('');
   }, () => {
-    body.innerHTML = '<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Location permission denied.</p><button class="btn btn-sm btn-outline-secondary" onclick="loadNearby()">Try Again</button></div>';
+    body.innerHTML = '<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Location permission denied.</p><button type="button" class="btn btn-sm btn-outline-secondary" data-click="loadNearby">Try again</button></div>';
   }, {enableHighAccuracy:true, timeout:8000});
 }
-async function cancelBook(id,ref){
-  APP.confirm('Cancel booking <b>'+ref+'</b>? This cannot be undone.',async()=>{
-    const d=await APP.put('<?= BASE_URL ?>/api/bookings.php',{booking_id:id,status:'cancelled'});
-    if(d.success){APP.toast('Booking cancelled.','success');setTimeout(()=>location.reload(),900);}
-    else APP.toast(d.message,'error');
-  },'Cancel Booking');
-}
+APP.on({loadNearby});
 </script>

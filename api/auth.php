@@ -65,6 +65,11 @@ if ($action === 'login') {
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
+    } else {
+        // Box left unticked: forget what an earlier sign-in remembered
+        // here, or the choice would appear to be ignored.
+        clearRememberToken();   // this device only
+        setcookie(REMEMBER_EMAIL_COOKIE, '', ['expires'=>time()-3600,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
     }
     logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());
     $redirect = $u['role']==='admin' ? BASE_URL.'/admin/dashboard.php' : BASE_URL.'/dashboard.php';
@@ -78,7 +83,9 @@ if ($action === 'register') {
     $pw   = $_POST['password']??'';
     $conf = $_POST['confirm_password']??'';
     if (!$name||!$email||!$pw) jsonOut(false,'All fields are required.');
+    if (mb_strlen($name) < 2 || mb_strlen($name) > 120) jsonOut(false,'Full name must be 2 to 120 characters.');
     if (!validEmail($email)) jsonOut(false,'Invalid email address.');
+    if (mb_strlen($email) > 180) jsonOut(false,'Email is too long (max 180 characters).');
     if (strlen($pw)<8) jsonOut(false,'Password must be at least 8 characters.');
     if (!preg_match('/[A-Z]/',$pw)) jsonOut(false,'Password needs at least one uppercase letter.');
     if (!preg_match('/[0-9]/',$pw)) jsonOut(false,'Password needs at least one number.');

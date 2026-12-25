@@ -18,11 +18,17 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= isset($pageTitle) ? clean($pageTitle).' — ' : '' ?><?= clean($siteName) ?></title>
+<script>
+// Before anything paints, so a dark page never flashes white. The saved
+// choice wins; otherwise follow the device.
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+document.documentElement.dataset.bsTheme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/icons.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/icons.css') ?: time() ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/style.css') ?: time() ?>">
 <?php if(isset($extraHead)) echo $extraHead; ?>
 </head>
@@ -32,7 +38,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <nav class="starqe-navbar">
     <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle menu" aria-expanded="false"><i class="bi bi-list"></i></button>
     <a class="navbar-brand" href="<?= BASE_URL ?>/index.php" aria-label="STARQE home">
-        <i class="bi bi-ev-station-fill"></i>STAR<span>QE</span>
+        <i class="bi bi-ev-station"></i>STARQE
     </a>
     <div class="navbar-links">
         <?php /* data-primary survives the ≤768px nav collapse (icon-only).
@@ -68,18 +74,19 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
                 <ul class="dropdown-menu dropdown-menu-end" style="min-width:200px">
                     <li class="px-3 py-2 border-bottom">
                         <div style="font-weight:700"><?= clean(currentName()) ?></div>
-                        <div style="font-size:.75rem;color:#888"><?= ucfirst(currentRole()) ?></div>
+                        <div class="text-muted" style="font-size:.8rem"><?= ucfirst(currentRole()) ?></div>
                     </li>
                     <li><a class="dropdown-item" href="<?= BASE_URL ?>/profile.php"><i class="bi bi-person me-2"></i>Profile</a></li>
                     <li><a class="dropdown-item" href="<?= BASE_URL ?>/history.php"><i class="bi bi-clock-history me-2"></i>History</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="<?= BASE_URL ?>/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    <li><a class="dropdown-item text-danger" href="<?= BASE_URL ?>/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Sign out</a></li>
                 </ul>
             </div>
         <?php else: ?>
-            <a href="<?= BASE_URL ?>/login.php"    class="nav-link">Login</a>
-            <a href="<?= BASE_URL ?>/register.php" class="nav-link btn-nav-cta">Register</a>
+            <a href="<?= BASE_URL ?>/login.php" data-primary class="nav-link">Sign in</a>
+            <a href="<?= BASE_URL ?>/register.php" class="nav-link btn-nav-cta">Create account</a>
         <?php endif; ?>
+        <button type="button" class="theme-btn" data-click="toggleTheme" aria-label="Switch between light and dark"><i class="bi bi-moon" aria-hidden="true"></i><i class="bi bi-sun" aria-hidden="true"></i></button>
     </div>
 </nav>
 <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -87,6 +94,6 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <?php if($flash): ?>
 <div class="alert alert-<?= $flash['type']==='error'?'danger':$flash['type'] ?> alert-dismissible flash-alert" role="alert">
     <?= clean($flash['msg']) ?>
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
 </div>
 <?php endif; ?>

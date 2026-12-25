@@ -1,86 +1,118 @@
 /* STARQE — Main Stylesheet */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap');
 
+/* Two themes share one set of names. Pages and scripts use the names only,
+   never a literal colour, so both themes stay in step.
+   data-bs-theme is set in header.php before the page paints. */
 :root {
-  /* ── Blue / white system ────────────────────────────────────
-     Palette follows Facebook's: one strong blue carries every primary
-     action and active state, on white surfaces over a light gray page.
-     Structure and restraint follow the Bonsai reference — white nav,
-     white sections on a uniform vertical rhythm, fully-pill buttons,
-     weight-500 headings. Green is status only, never chrome. */
-  --blue:       #1877f2;   /* brand blue — fills and bars ONLY, never text */
-  --blue-dark:  #166fe5;   /* hover */
-  --blue-deep:  #0b4da2;   /* dark blue surface (footer, hero panel) */
-  --blue-lite:  #e7f3ff;   /* selected row / soft blue fill */
-  /* White on --blue is only 4.23:1, and --blue as text on white is the
-     same — both under the 4.5:1 WCAG AA floor for normal-size text. These
-     two are the accessible stand-ins: --blue-cta for a filled button's
-     background, --blue-text wherever blue is the text/icon color.
-     white on --blue-cta = 5.04:1 · --blue-text on white = 5.76:1 ·
-     --blue-text on --blue-lite = 5.12:1 */
-  --blue-cta:   #0d6bdd;
-  --blue-text:  #0b61d1;
+  --blue:       #1d5fad;   /* fills, bars, icons */
+  --blue-cta:   #1d5fad;   /* filled buttons: white text is 6.4:1 */
+  --blue-dark:  #174e90;   /* hover */
+  --blue-deep:  #123e73;   /* top bar, footer, home band */
+  --blue-lite:  #e4edf8;   /* selected rows, table heads */
+  --blue-line:  #b9cfe8;
+  --blue-text:  #1a5699;   /* links */
+  --heading:    #12345c;
 
-  --ink:        #050505;   /* primary text */
-  --ink-soft:   #1c1e21;   /* secondary dark surface */
-  --ink-line:   #2a2d31;   /* borders on dark surfaces */
-
-  --bg:         #f0f2f5;   /* app page ground */
-  --bg-soft:    #f7f8fa;
+  --ink:        #1b2733;
+  --ink-soft:   #33414f;
+  --bg:         #f2f6fb;
+  --bg-soft:    #f7fafd;
   --card:       #ffffff;
-  --border:     #ced0d4;
-  --hover-bg:   #f2f3f5;
-  --muted:      #65676b;
-  /* was #8a8d91 — only 3.33:1 on white and 2.97:1 on --bg, yet it carries
-     real content (timestamps, sidebar section labels). #6b6e72 is 5.12:1
-     on white and 4.57:1 on --bg. */
-  --light:      #6b6e72;
+  --border:     #cdd9e6;
+  --hover-bg:   #edf3fa;
+  --muted:      #566676;
+  --light:      #64748a;
 
-  /* Signal colors — status, not decoration. Plain green, not neon. */
-  --green:      #31a24c;  /* fills/dots only — 3.28:1 as text on white */
-  --green-dark: #2b8c42;
-  --green-lite: #e4f2e7;
-  /* Green as *text* (the price figures) needs to be this dark to pass AA:
-     5.72:1 on white, 5.10:1 on --bg. */
-  --green-text: #237537;
+  --green:      #3f8f5b;
+  --green-dark: #2f7548;
+  --green-lite: #e5f2e9;
+  --green-text: #276a40;
+  --red:        #b53342;
+  --red-lite:   #f9e8ea;
+  --orange:     #935410;
+  --orange-lite:#faefdf;
+  --grey-lite:  #e9eef3;
 
-  /* Status colors, mirrored by APP.statusColors in app-core.js. --status-busy
-     (#f7b928) was used 11 times across the codebase and was never a token. */
-  --status-available:   #31a24c;
-  --status-busy:        #f7b928;
-  --status-full:        #e41e3f;
-  --status-maintenance: #8a8d91;
-  --accent:     var(--blue);
-  --orange:     #c2650a;
-  --red:        #e41e3f;
-  --yellow:     #c79100;
+  /* Map pins, dots and charts. Read by APP.statusColors too. */
+  --status-available:   #3f8f5b;
+  --status-busy:        #c98a1b;
+  --status-full:        #b83a4a;
+  --status-maintenance: #7b8794;
 
-  /* Legacy aliases — older markup still references navy/navy2. */
-  --navy:       var(--ink);
-  --navy2:      var(--ink);
+  --map-blue:   #1d5fad;   /* routes and markers on the map, both themes */
 
-  --font-h:     'Syne', sans-serif;
-  --font-b:     'DM Sans', sans-serif;
-  --r:          10px;
-  --r-sm:       6px;
-  --r-pill:     999px;
-  --section-pad: 72px;     /* uniform section rhythm, per the reference */
-  /* Near-flat: structure comes from borders and spacing, not depth. */
-  --sh:         0 1px 3px rgba(5,5,5,.07);
-  --sh-sm:      0 1px 2px rgba(5,5,5,.04);
-  --sh-lg:      0 10px 30px rgba(5,5,5,.12);
-  --nav-h:      62px;
-  --sidebar-w:  255px;
+  --font-h:     'Public Sans', 'Segoe UI', sans-serif;
+  --font-b:     'Public Sans', 'Segoe UI', sans-serif;
+  --r:          6px;
+  --r-sm:       4px;
+  --r-pill:     4px;
+  --section-pad: 56px;
+  --sh:         0 1px 3px rgba(18,52,92,.10);
+  --sh-lg:      0 8px 24px rgba(18,52,92,.16);
+  --nav-h:      60px;
+  --sidebar-w:  236px;
   --sidebar-w-collapsed: 64px;
 }
+/* Dark: slate blue surfaces, softened text, no saturated or glowing colour. */
+[data-bs-theme=dark] {
+  color-scheme: dark;
+  --blue:       #6d9fd4;
+  --blue-cta:   #2f649f;
+  --blue-dark:  #3a73b2;
+  --blue-deep:  #182c44;
+  --blue-lite:  #24384f;
+  --blue-line:  #3c5673;
+  --blue-text:  #93bae3;
+  --heading:    #dbe6f2;
+
+  --ink:        #d8e0e9;
+  --ink-soft:   #b9c5d2;
+  --bg:         #151d27;
+  --bg-soft:    #202b38;
+  --card:       #1c2632;
+  --border:     #33414f;
+  --hover-bg:   #243140;
+  --muted:      #a0aebd;
+  --light:      #93a2b2;
+
+  --green:      #5f9f77;
+  --green-dark: #7fb894;
+  --green-lite: #22362c;
+  --green-text: #90c2a3;
+  --red:        #dc8a93;
+  --red-lite:   #3c272c;
+  --orange:     #d6a467;
+  --orange-lite:#39301f;
+  --grey-lite:  #2b3744;
+
+  --status-available:   #5f9f77;
+  --status-busy:        #c39a4e;
+  --status-full:        #c0626e;
+  --status-maintenance: #7f8c9a;
+
+  --sh:         0 1px 3px rgba(0,0,0,.3);
+  --sh-lg:      0 8px 24px rgba(0,0,0,.4);
+}
+/* Hand the same names to Bootstrap, so modals, menus, alerts and tables
+   follow without separate rules. */
+:root,[data-bs-theme=dark]{
+  --bs-body-bg:var(--card);--bs-body-color:var(--ink);--bs-border-color:var(--border);
+  --bs-secondary-color:var(--muted);--bs-heading-color:var(--heading);--bs-body-font-family:var(--font-b);
+  --bs-link-color:var(--blue-text);--bs-link-hover-color:var(--blue-text);
+  --bs-tertiary-bg:var(--hover-bg);--bs-code-color:var(--blue-text)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:var(--font-b);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
-/* Weight 500 with tightened tracking, matching the reference — hierarchy
-   comes from size and spacing, not heavy weights. */
-h1,h2,h3,h4,h5,h6{font-family:var(--font-h);font-weight:500;color:var(--ink);letter-spacing:-.022em}
+body{font-family:var(--font-b);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6{font-family:var(--font-h);font-weight:700;color:var(--heading)}
 a{color:var(--blue-text);text-decoration:none;transition:color .2s}
-a:hover{color:var(--blue-dark)}
+a:hover{color:var(--blue-text);text-decoration:underline}
+.btn:hover,.nav-link:hover,.navbar-brand:hover,.sidebar-link:hover,.dropdown-item:hover,.pager a:hover,.breadcrumbs a:hover{text-decoration:none}
+.text-muted{color:var(--muted)!important}
+.text-danger{color:var(--red)!important}
+.text-success{color:var(--green-text)!important}
+.text-primary{color:var(--blue-text)!important}
+.text-warning{color:var(--orange)!important}
 /* Uniform section rhythm on marketing pages. */
 .section{padding:var(--section-pad) 0}
 img{max-width:100%}
@@ -88,20 +120,18 @@ img{max-width:100%}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
 
 /* ─── NAVBAR ─────────────────────────────────────────────── */
-/* White nav on a hairline border, per the reference — the brand mark
-   and the primary CTA are the only colored elements. */
-.starqe-navbar{height:var(--nav-h);background:var(--card);border-bottom:1px solid var(--border);position:fixed;top:0;left:0;right:0;z-index:1040;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
-.navbar-brand{font-family:var(--font-h);font-size:1.35rem;font-weight:600;color:var(--ink)!important;display:flex;align-items:center;gap:.4rem;letter-spacing:-.02em}
-.navbar-brand i{color:var(--blue)}
-.navbar-brand span{color:var(--blue)}
+.starqe-navbar{height:var(--nav-h);background:var(--blue-deep);position:fixed;top:0;left:0;right:0;z-index:1040;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
+.navbar-brand{font-family:var(--font-h);font-size:1.2rem;font-weight:700;color:#fff!important;display:flex;align-items:center;gap:.5rem;letter-spacing:.02em}
 .navbar-links{display:flex;align-items:center;gap:.2rem;margin-left:auto}
-.nav-link{color:var(--muted)!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
-.nav-link:hover{background:var(--hover-bg);color:var(--ink)!important}
-.nav-link.active{background:var(--blue-lite);color:var(--blue-text)!important}
-.btn-nav-cta{background:var(--blue-cta)!important;color:#fff!important;padding:.42rem 1.2rem!important;border-radius:var(--r-pill);font-weight:500}
-.btn-nav-cta:hover{background:var(--blue-dark)!important;color:#fff!important}
-.user-avatar{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;overflow:hidden;cursor:pointer;border:none;padding:0;flex-shrink:0}
-.sidebar-toggle-btn{color:var(--ink)}
+.nav-link{color:#cfdded!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
+.nav-link:hover{background:rgba(255,255,255,.1);color:#fff!important}
+.nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
+.btn-nav-cta{background:#fff!important;color:#123e73!important;padding:.42rem 1.2rem!important;border-radius:var(--r-pill);font-weight:500}
+.btn-nav-cta:hover{background:#e4edf8!important;color:#123e73!important}
+.theme-btn{background:none;border:none;color:#cfdded;width:38px;height:38px;border-radius:var(--r-sm);font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.theme-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+[data-bs-theme=dark] .theme-btn .bi-moon,:root:not([data-bs-theme=dark]) .theme-btn .bi-sun{display:none}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:#e4edf8;color:#123e73;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;overflow:hidden;cursor:pointer;border:none;padding:0;flex-shrink:0}
 .user-avatar img{width:100%;height:100%;object-fit:cover}
 .flash-alert{position:fixed;top:calc(var(--nav-h)+.5rem);right:1rem;z-index:2000;max-width:360px;border-radius:var(--r);box-shadow:var(--sh)}
 
@@ -116,14 +146,15 @@ img{max-width:100%}
    padding-left shell so one ruleset covers both. */
 .admin-wrap,.with-sidebar{padding-top:var(--nav-h);padding-left:var(--sidebar-w);min-height:100vh;transition:padding-left .2s}
 .sidebar{position:fixed;top:var(--nav-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--card);border-right:1px solid var(--border);overflow-y:auto;z-index:1030;padding:1rem 0;transition:width .18s}
-.sidebar-toggle-btn{display:none;background:none;border:none;color:var(--ink);font-size:1.3rem;padding:.3rem .6rem;cursor:pointer;line-height:1}
+.sidebar-toggle-btn{display:none;background:none;border:none;color:#fff;font-size:1.3rem;padding:.3rem .6rem;cursor:pointer;line-height:1}
 .sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1025}
 .sidebar-backdrop.open{display:block}
-.sidebar-label{font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--light);padding:.9rem 1.2rem .3rem;white-space:nowrap}
+.sidebar-label{font-size:.76rem;font-weight:600;color:var(--light);padding:.9rem 1.2rem .3rem;white-space:nowrap}
 .sidebar-link{display:flex;align-items:center;gap:.7rem;padding:.6rem 1.2rem;color:var(--ink);font-size:.9rem;font-weight:500;transition:background .18s,color .18s;position:relative;white-space:nowrap}
 .sidebar-link:hover{background:var(--hover-bg);color:var(--ink)}
-/* Blue is the single "you are here" cue, Facebook-style. */
-.sidebar-link.active{background:var(--blue-lite);color:var(--blue-text)}
+.sidebar-link i{color:var(--blue)}
+.sidebar-link.text-danger i{color:inherit}
+.sidebar-link.active{background:var(--blue-lite);color:var(--blue-text);font-weight:600}
 
 /* Collapsed state (desktop only, toggled by the hamburger button): the
    rail shrinks to icon-only and hovering it temporarily expands back to
@@ -150,40 +181,31 @@ img{max-width:100%}
 .breadcrumbs .bc-current{color:var(--ink);font-weight:500}
 .breadcrumbs a:hover{color:var(--ink)}
 .sidebar-link.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue);border-radius:0 2px 2px 0}
-.sidebar-link i{width:18px;text-align:center;font-size:.95rem}
-.sidebar-badge{margin-left:auto;background:var(--red);color:#fff;font-size:.65rem;font-weight:700;padding:.1rem .45rem;border-radius:99px;min-width:18px;text-align:center}
+.sidebar-link i{width:20px;text-align:center;font-size:1.02rem}
+.sidebar-badge{margin-left:auto;background:var(--red-lite);color:var(--red);font-size:.72rem;font-weight:700;padding:.05rem .4rem;border-radius:3px;min-width:18px;text-align:center}
 
 /* ─── CARDS ──────────────────────────────────────────────── */
 .card-s{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
-.card-s .card-hd{padding:.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.6rem;background:transparent}
-.card-s .card-hd span{font-weight:600;font-size:.92rem;color:var(--ink)}
+.card-s .card-hd{padding:.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.6rem;background:var(--bg-soft)}
+.card-s .card-hd>i{color:var(--blue)}
+.card-s .card-hd>span{font-weight:600;font-size:.95rem;color:var(--heading)}
 .card-s .card-bd{padding:1.2rem}
 
-/* Metric cards — flat, no lift on hover. The number is the content;
-   the container shouldn't compete with it. */
-.metric-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.2rem;transition:border-color .18s}
-.metric-card:hover{border-color:var(--light)}
-/* Icon chips are neutral by default; the colored variants stay available
-   for genuinely categorical rows (pending vs. error counts). */
-.m-icon{width:42px;height:42px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:1.1rem;margin-bottom:.7rem;background:var(--bg);color:var(--ink)}
-.m-icon.g{background:var(--green-lite);color:var(--green-dark)}
-.m-icon.b{background:var(--blue-lite);color:var(--blue-deep)}
-.m-icon.o{background:#fbf0e3;color:var(--orange)}
-.m-icon.r{background:#fbe9e9;color:var(--red)}
-.m-val{font-family:var(--font-h);font-size:1.75rem;font-weight:600;color:var(--ink);letter-spacing:-.02em}
-.m-lbl{font-size:.8rem;color:var(--muted);margin-top:.1rem}
-.m-sub{font-size:.75rem;font-weight:500;color:var(--muted);margin-top:.4rem}
+/* Figures: label, number, note. A blue rule marks the block; the icon is
+   a quiet cue beside the label, not a coloured tile. */
+.metric-card{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--blue);border-radius:var(--r-sm);padding:.85rem 1rem .9rem;height:100%;display:grid;grid-template-columns:auto 1fr;column-gap:.45rem;align-content:start}
+.m-icon{grid-row:1;color:var(--blue);font-size:1rem}
+.m-lbl{grid-row:1;font-size:.86rem;color:var(--muted);align-self:center}
+.m-val{grid-column:1/-1;font-size:1.65rem;font-weight:700;color:var(--heading);line-height:1.3;font-variant-numeric:tabular-nums}
+.m-sub{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
 
 /* ─── STATUS PILLS ───────────────────────────────────────── */
-.pill{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;font-weight:600;padding:.18rem .6rem;border-radius:99px}
-.pill-available{background:#e6fff4;color:#1b6e30}
-.pill-busy{background:#fff3e0;color:#a13c00}
-.pill-full{background:#ffe8e8;color:#c62828}
-.pill-maintenance{background:#f3f3f3;color:#616161}
-.pill-pending{background:#fff8e1;color:#8a5200}
-.pill-confirmed{background:#e6fff4;color:#1b6e30}
-.pill-cancelled{background:#ffe8e8;color:#c62828}
-.pill-completed{background:#e3f2fd;color:#1565c0}
+.pill{display:inline-flex;align-items:center;gap:.25rem;font-size:.76rem;font-weight:600;padding:.14rem .5rem;border-radius:3px;text-transform:capitalize;white-space:nowrap}
+.pill-available,.pill-confirmed{background:var(--green-lite);color:var(--green-text)}
+.pill-busy,.pill-pending{background:var(--orange-lite);color:var(--orange)}
+.pill-full,.pill-cancelled{background:var(--red-lite);color:var(--red)}
+.pill-maintenance{background:var(--grey-lite);color:var(--muted)}
+.pill-completed{background:var(--blue-lite);color:var(--blue-text)}
 
 /* ─── PASSWORD FIELD WITH REVEAL TOGGLE ──────────────────────
    The wrapper holds the input and the toggle and nothing else, so the
@@ -208,13 +230,13 @@ img{max-width:100%}
    border is a reinforcement, never the only signal. */
 .field-err{display:none;font-size:.78rem;color:var(--red);margin-top:.3rem;line-height:1.35}
 .inp.is-invalid,.form-control.is-invalid,.form-select.is-invalid{border-color:var(--red)}
-.inp.is-invalid:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(228,30,63,.12)}
+.inp.is-invalid:focus{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 18%,transparent)}
 
 /* ─── TOOLTIPS ───────────────────────────────────────────────
    Bootstrap's default is near-black at 0.875rem; this matches the
    app's ink surface and sits a size down, since a tooltip is a hint
    rather than content. */
-.tooltip{--bs-tooltip-bg:var(--ink);--bs-tooltip-color:#fff;--bs-tooltip-opacity:1;
+.tooltip{--bs-tooltip-bg:#12345c;--bs-tooltip-color:#fff;--bs-tooltip-opacity:1;
   --bs-tooltip-border-radius:var(--r-sm);--bs-tooltip-font-size:.78rem;
   --bs-tooltip-padding-x:.6rem;--bs-tooltip-padding-y:.32rem}
 .tooltip .tooltip-inner{font-weight:500;letter-spacing:.005em;max-width:220px}
@@ -228,7 +250,7 @@ img{max-width:100%}
    `.modal-dialog-centered` (0,1,0), so the existing markup needs no
    edits. */
 .modal .modal-dialog{display:flex;align-items:flex-end;min-height:calc(100% - 1rem);margin:.5rem auto}
-.modal .modal-content{width:100%;border:1px solid var(--border);border-radius:14px;box-shadow:var(--sh-lg)}
+.modal .modal-content{width:100%;border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-lg);background:var(--card);color:var(--ink)}
 .modal-header{border-bottom:1px solid var(--border);padding:1rem 1.15rem}
 .modal-title{font-size:1.02rem;font-weight:600}
 .modal-footer{border-top:1px solid var(--border);padding:.85rem 1.15rem}
@@ -238,7 +260,7 @@ img{max-width:100%}
 @media(max-width:575.98px){
   /* True bottom sheet on phones: flush to the edges, rounded top only. */
   .modal .modal-dialog{margin:0;max-width:100%;min-height:100%}
-  .modal .modal-content{border-radius:16px 16px 0 0;border-bottom:none;max-height:92vh}
+  .modal .modal-content{border-radius:var(--r) var(--r) 0 0;border-bottom:none;max-height:92vh}
   .modal-body{overflow-y:auto}
 }
 
@@ -251,10 +273,10 @@ img{max-width:100%}
    .modal-dialog` (0,2,0) rules it overrides, including inside the
    media query, so no !important is needed. */
 .modal.modal-popup .modal-dialog{align-items:center;min-height:calc(100% - 1rem);margin:.5rem auto}
-.modal.modal-popup .modal-content{border-radius:14px}
+.modal.modal-popup .modal-content{border-radius:var(--r)}
 @media(max-width:575.98px){
   .modal.modal-popup .modal-dialog{margin:0 auto;max-width:calc(100% - 2rem);min-height:100%}
-  .modal.modal-popup .modal-content{border-radius:14px;border-bottom:1px solid var(--border);max-height:none}
+  .modal.modal-popup .modal-content{border-radius:var(--r);border-bottom:1px solid var(--border);max-height:none}
 }
 @media(prefers-reduced-motion:reduce){
   .modal.fade .modal-dialog{transform:none;transition:none}
@@ -264,17 +286,15 @@ img{max-width:100%}
    Previously injected from app-core.js at runtime; moved here so the
    cascade is predictable and they follow the palette. AC/DC stay
    distinguishable because the distinction is real information. */
-.type-ac{background:var(--green-lite);color:#1b6e30}
-.type-dc{background:#e8eefb;color:#1d4ed8}
-.type-acdc{background:#fbf0e3;color:#8f4a06}
+.type-ac,.type-dc,.type-acdc{border:1px solid var(--blue-line);color:var(--blue-text);text-transform:none}
+.type-dc{background:var(--blue-lite)}
+.type-acdc{background:linear-gradient(90deg,transparent 50%,var(--blue-lite) 50%)}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* ─── BUTTONS ────────────────────────────────────────────── */
-/* Primary action is the brand blue, in the reference's fully-pill
-   shape at a generous tap size. */
-.btn-green{background:var(--blue-cta);color:#fff;border:1px solid var(--blue-cta);padding:.6rem 1.5rem;border-radius:var(--r-pill);font-weight:500;font-size:.925rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-green{background:var(--blue-cta);color:#fff;border:1px solid var(--blue-cta);padding:.5rem 1.1rem;border-radius:var(--r-pill);font-weight:600;font-size:.925rem;justify-content:center;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
 .btn-green:hover{background:var(--blue-dark);border-color:var(--blue-dark);color:#fff}
-.btn-outline-g{background:transparent;color:var(--blue-text);border:1px solid var(--border);padding:.6rem 1.4rem;border-radius:var(--r-pill);font-weight:500;font-size:.925rem;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-outline-g{background:transparent;color:var(--blue-text);border:1px solid var(--blue-line);padding:.5rem 1.1rem;border-radius:var(--r-pill);font-weight:600;font-size:.925rem;justify-content:center;cursor:pointer;transition:background .18s,border-color .18s;display:inline-flex;align-items:center;gap:.4rem}
 .btn-outline-g:hover{background:var(--blue-lite);border-color:var(--blue);color:var(--blue-text)}
 /* Bootstrap's .btn-sm loads before this file at equal specificity, so the
    fixed padding above always beat it and every "small" green/outline
@@ -282,43 +302,63 @@ img{max-width:100%}
 .btn-green.btn-sm,.btn-outline-g.btn-sm{padding:.3rem .85rem;font-size:.82rem}
 .btn-primary{background:var(--blue-cta);border-color:var(--blue-cta)}
 .btn-primary:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
-/* Bootstrap buttons inherit the same pill language so mixed markup
-   (.btn-outline-secondary etc.) doesn't look like a different kit. */
-.btn{border-radius:var(--r-pill)}
+/* Bootstrap's own buttons take the same shape and palette, so mixed
+   markup does not look like two kits. */
+.btn{border-radius:var(--r-pill);font-size:.925rem;padding:.5rem 1rem;font-weight:500}
+.btn-sm{font-size:.84rem;padding:.32rem .7rem}
+.btn .bi+span{margin-left:.35rem}
+.btn-outline-secondary{--bs-btn-color:var(--blue-text);--bs-btn-border-color:var(--blue-line);--bs-btn-hover-bg:var(--blue-lite);--bs-btn-hover-color:var(--blue-text);--bs-btn-hover-border-color:var(--blue);--bs-btn-active-bg:var(--blue-lite);--bs-btn-active-color:var(--blue-text);--bs-btn-active-border-color:var(--blue);--bs-btn-disabled-color:var(--muted);--bs-btn-disabled-border-color:var(--border)}
+.btn-outline-danger{--bs-btn-color:var(--red);--bs-btn-border-color:color-mix(in srgb,var(--red) 45%,var(--card));--bs-btn-hover-bg:var(--red-lite);--bs-btn-hover-color:var(--red);--bs-btn-hover-border-color:var(--red);--bs-btn-active-bg:var(--red-lite);--bs-btn-active-color:var(--red);--bs-btn-active-border-color:var(--red)}
+.btn-danger{--bs-btn-bg:#a93040;--bs-btn-border-color:#a93040;--bs-btn-hover-bg:#912635;--bs-btn-hover-border-color:#912635;--bs-btn-active-bg:#912635;--bs-btn-disabled-bg:#a93040}
+.btn-success{--bs-btn-bg:#2f7548;--bs-btn-border-color:#2f7548;--bs-btn-hover-bg:#27633c;--bs-btn-hover-border-color:#27633c;--bs-btn-active-bg:#27633c;--bs-btn-disabled-bg:#2f7548}
+.btn-fav{--bs-btn-color:var(--blue-text);--bs-btn-border-color:var(--blue-line);--bs-btn-hover-bg:var(--blue-lite);--bs-btn-hover-color:var(--blue-text);--bs-btn-hover-border-color:var(--blue);--bs-btn-active-bg:var(--blue-lite);--bs-btn-active-color:var(--blue-text)}
+.btn-fav.on{background:var(--blue-lite);border-color:var(--blue)}
+.btn-link-sm{background:none;border:none;color:var(--blue-text);font-size:.84rem;font-weight:500;padding:.2rem .3rem}
+.alert{--bs-alert-padding-y:.65rem;--bs-alert-border-radius:var(--r-sm);font-size:.9rem;background:var(--blue-lite);color:var(--ink);border-color:var(--blue-line)}
+.alert-danger{background:var(--red-lite);color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--card))}
+.alert-success{background:var(--green-lite);color:var(--green-text);border-color:color-mix(in srgb,var(--green) 40%,var(--card))}
+.alert-warning{background:var(--orange-lite);color:var(--orange);border-color:color-mix(in srgb,var(--orange) 35%,var(--card))}
+.dropdown-menu{background:var(--card);border-color:var(--border);border-radius:var(--r-sm);font-size:.9rem;box-shadow:var(--sh-lg)}
+.dropdown-item{color:var(--ink);padding:.45rem 1rem}
+.dropdown-item:hover,.dropdown-item:focus{background:var(--hover-bg);color:var(--ink)}
 
 /* ─── FORMS ──────────────────────────────────────────────── */
-.inp{width:100%;padding:.6rem .9rem;border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--font-b);font-size:.9rem;color:var(--ink);background:var(--card);transition:border-color .18s,box-shadow .18s;outline:none}
-.inp:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(5,5,5,.07)}
-/* Field-level validation marker — forms previously showed only a banner at
-   the top, with no indication of which field was wrong. */
-.inp.is-invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(228,30,63,.12)}
-.field-error{font-size:.75rem;color:var(--red);margin-top:.25rem}
-/* Sentence-case labels rather than uppercase micro-caps — closer to the
-   references and easier to scan on long admin forms. */
-.lbl{font-size:.8rem;font-weight:500;color:var(--muted);margin-bottom:.35rem;display:block}
+.inp{width:100%;padding:.52rem .75rem;border:1px solid color-mix(in srgb,var(--muted) 45%,var(--card));border-radius:var(--r-sm);font-family:var(--font-b);font-size:.94rem;color:var(--ink);background:var(--card);transition:border-color .18s,box-shadow .18s;outline:none}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.inp::placeholder{color:var(--light);opacity:.85}
+.inp[readonly]{background:var(--bg-soft)}
+.field-hint{font-size:.8rem;color:var(--muted);margin-top:.3rem}
+.field-count{font-size:.76rem;color:var(--muted);text-align:right;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.field-count.near{color:var(--orange)}
+.req{color:var(--red)}
+.lbl{font-size:.86rem;font-weight:600;color:var(--ink-soft);margin-bottom:.35rem;display:block}
 .form-select,.form-control{border-color:var(--border);border-radius:var(--r-sm)}
-.form-select:focus,.form-control:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(5,5,5,.07)}
+.form-select:focus,.form-control:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.form-check-input:checked{background-color:var(--blue-cta);border-color:var(--blue-cta)}
 
 /* ─── TABLES ─────────────────────────────────────────────── */
 .tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:.875rem}
-.tbl th{font-family:var(--font-b);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:.75rem 1rem;border-bottom:1px solid var(--border);background:var(--bg-soft);white-space:nowrap}
-.tbl td{padding:.72rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
-.tbl tbody tr:hover{background:var(--hover-bg)}
+.tbl th{font-family:var(--font-b);font-size:.84rem;font-weight:600;color:var(--heading);padding:.6rem .9rem;border-bottom:1px solid var(--blue-line);background:var(--blue-lite);white-space:nowrap}
+.tbl td{padding:.6rem .9rem;background:var(--card);border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tbody tr:hover td{background:var(--hover-bg)}
 .tbl tbody tr:last-child td{border-bottom:none}
+/* Row buttons stay in view when a wide table scrolls sideways. */
+.tbl-actions th:last-child,.tbl-actions td:last-child{position:sticky;right:0;box-shadow:-1px 0 0 var(--border)}
+.tbl-actions td[colspan]{position:static;box-shadow:none}
 
 /* ─── MAP ────────────────────────────────────────────────── */
 #starqe-map{width:100%;height:calc(100vh - var(--nav-h));height:calc(100dvh - var(--nav-h))}
 /* top:1.5rem (was 1rem) so the filter card clears the navbar instead of
    crowding it; the max-height subtraction tracks it to keep the panel
    fully on screen. */
-.map-panel{position:absolute;top:1.5rem;left:1rem;width:310px;z-index:900;display:flex;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 3rem);max-height:calc(100dvh - var(--nav-h) - 3rem);overflow-y:auto}
+.map-panel{position:absolute;top:calc(var(--nav-h) + 1rem);left:1rem;width:310px;z-index:900;display:flex;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 3rem);max-height:calc(100dvh - var(--nav-h) - 3rem);overflow-y:auto}
 /* Extra breathing room above the first control inside the filter card. */
 .map-panel > .map-box:first-child{padding-top:1.1rem}
 /* Floating over the map, these still need real separation — a hairline
    border plus a soft shadow, rather than the heavier drop shadow the
    rest of the UI no longer uses. */
-.map-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 4px 16px rgba(5,5,5,.09);padding:.85rem}
-.station-list{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 4px 16px rgba(5,5,5,.09);overflow:hidden;max-height:440px;overflow-y:auto}
+.map-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-lg);padding:.85rem}
+.station-list{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-lg);overflow:hidden;max-height:440px;overflow-y:auto}
 /* Only meaningful when the panel is a bottom sheet (≤991px); the
    responsive block switches it on. */
 .map-panel-close{display:none;background:none;border:none;color:var(--muted);cursor:pointer;line-height:1;padding:.35rem;margin:-.35rem -.25rem -.35rem 0;border-radius:var(--r-sm);align-items:center;justify-content:center;min-width:44px;min-height:44px}
@@ -328,14 +368,14 @@ img{max-width:100%}
 .s-item.active{background:var(--blue-lite)}
 .s-item:last-child{border-bottom:none}
 .s-item-fav{background:none;border:none;padding:.3rem;font-size:.95rem;cursor:pointer;flex-shrink:0;border-radius:6px;line-height:1}
-.s-item-fav:hover{background:rgba(233,30,99,.1)}
+.s-item-fav:hover{background:var(--blue-lite)}
 /* The station row was a <div onclick>, so selecting a station — the core
    interaction of the map page — was mouse-only. This styles the real
    <button> that replaces it so it still looks like a plain row. */
 .s-item-main{display:flex;align-items:flex-start;gap:.5rem;flex:1;min-width:0;background:none;border:none;text-align:left;padding:0;cursor:pointer;font:inherit;color:inherit}
-.active-booking-badge{display:inline-flex;align-items:center;gap:.3rem;background:#e7f0fe;color:#0d6efd;font-size:.72rem;font-weight:700;padding:.25rem .6rem;border-radius:99px}
-.map-legend{position:absolute;bottom:1rem;right:1rem;z-index:900;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 4px 16px rgba(5,5,5,.09);padding:.8rem 1rem;min-width:140px}
-.legend-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.4rem}
+.active-booking-badge{display:inline-flex;align-items:center;gap:.3rem;background:var(--blue-lite);color:var(--blue-text);font-size:.8rem;font-weight:600;padding:.25rem .6rem;border-radius:3px}
+.map-legend{position:absolute;bottom:1rem;right:1rem;z-index:900;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-lg);padding:.8rem 1rem;min-width:140px}
+.legend-title{font-size:.8rem;font-weight:600;color:var(--heading);margin-bottom:.4rem}
 .legend-item{display:flex;align-items:center;gap:.4rem;font-size:.77rem;margin-bottom:.25rem}
 .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 /* Leaflet popup override */
@@ -347,9 +387,13 @@ img{max-width:100%}
    and needs ordinary padding and an intrinsic width.
    These rules used to be global and unscoped, which is why the simple
    popups rendered as a flush, full-width bar with no tip. */
-.leaflet-popup-content-wrapper{border-radius:var(--r)!important;box-shadow:var(--sh-lg);padding:.65rem .85rem;overflow:hidden;color:var(--ink)}
+.leaflet-popup-content-wrapper{border-radius:var(--r)!important;box-shadow:var(--sh-lg);padding:.65rem .85rem;overflow:hidden;color:var(--ink);background:var(--card)}
+.leaflet-popup-tip{background:var(--card)}
 .leaflet-popup-content{margin:0!important;width:auto!important;min-width:0;max-width:260px;font-size:.85rem;line-height:1.5}
 .leaflet-popup-content b{font-weight:600}
+.leaflet-container a{color:var(--blue-text)}
+.leaflet-container a.btn-green{color:#fff}
+.leaflet-container a.btn-outline-secondary{color:var(--blue-text)}
 
 .popup-rich .leaflet-popup-content-wrapper{padding:0}
 .popup-rich .leaflet-popup-content{width:300px!important;max-width:300px}
@@ -372,12 +416,12 @@ img{max-width:100%}
 .popup-addr{font-size:.77rem;color:var(--muted);margin-bottom:.7rem}
 .popup-grid{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-bottom:.7rem}
 .popup-stat{background:var(--bg);border-radius:var(--r-sm);padding:.38rem .55rem}
-.popup-stat-lbl{font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.popup-stat-val{font-size:.82rem;font-weight:700;color:var(--navy)}
+.popup-stat-lbl{font-size:.74rem;color:var(--muted)}
+.popup-stat-val{font-size:.84rem;font-weight:600;color:var(--ink)}
 /* Colored header strip. padding-right clears the close button, which is
    absolutely positioned over this corner — without it the status pill
    and the × overlapped. */
-.popup-head{padding:.55rem 2.6rem .55rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.popup-head{padding:.55rem 2.6rem .55rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--blue-deep);color:#fff;font-size:.82rem;font-weight:600}
 
 /* Two button roles, because `flex:1` on all of them gave the labelled
    Book button the same ~38px as the five icon-only ones and its text was
@@ -389,33 +433,34 @@ img{max-width:100%}
 .popup-actions .popup-icon{flex:0 0 30px;width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 
 /* ─── ROUTE / DIRECTIONS PANEL ───────────────────────────── */
-.route-panel{position:absolute;top:1rem;right:1rem;width:320px;z-index:910;display:none;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 2rem);max-height:calc(100dvh - var(--nav-h) - 2rem)}
+.route-scroll>*{flex-shrink:0}
+.route-panel{position:absolute;top:calc(var(--nav-h) + 1rem);right:4rem;width:320px;z-index:910;display:none;flex-direction:column;gap:.65rem;max-height:calc(100vh - var(--nav-h) - 2rem);max-height:calc(100dvh - var(--nav-h) - 2rem)}
 .route-panel.open{display:flex}
 .route-panel.open ~ .map-legend{display:none}
 .route-panel.open ~ #show-map-panel-btn{display:none!important}
 .route-scroll{display:flex;flex-direction:column;gap:.65rem;overflow-y:auto;min-height:0}
 .route-endpoint{display:flex;align-items:flex-start;gap:.6rem;padding:.3rem 0}
 .route-dot{width:10px;height:10px;border-radius:50%;margin-top:.35rem;flex-shrink:0}
-.route-dot.start{background:#0d6efd}
-.route-dot.dest{background:var(--blue)}
-.route-endpoint-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
-.route-endpoint-val{font-size:.83rem;font-weight:600;color:var(--navy)}
+.route-dot.start{background:var(--blue)}
+.route-dot.dest{background:var(--green)}
+.route-endpoint-lbl{font-size:.76rem;color:var(--muted)}
+.route-endpoint-val{font-size:.88rem;font-weight:600;color:var(--ink)}
 .route-close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:.2rem}
 .route-btn-mylocation{background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-pill);font-size:.76rem}
 .route-btn-mylocation:hover{background:var(--hover-bg);color:var(--ink)}
 
-.route-alt{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:.65rem .85rem;cursor:pointer;transition:border-color .15s,background .15s}
+.route-alt{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:.65rem .85rem;cursor:pointer;width:100%;text-align:left;color:inherit;font:inherit}
 .route-alt:hover{border-color:var(--blue)}
 .route-alt.active{border-color:var(--blue);background:var(--blue-lite)}
 .route-alt-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.15rem}
 .route-alt-name{font-weight:700;font-size:.85rem}
-.route-alt-badge{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--blue-cta);color:#fff;padding:.1rem .45rem;border-radius:99px;white-space:nowrap}
+.route-alt-badge{font-size:.72rem;font-weight:600;background:var(--blue-cta);color:#fff;padding:.1rem .45rem;border-radius:3px;white-space:nowrap}
 .route-alt-meta{font-size:.76rem;color:var(--muted)}
 
 .route-summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;padding:.9rem}
 .route-summary-stat{text-align:center}
-.route-summary-val{font-family:var(--font-h);font-size:1.15rem;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
-.route-summary-lbl{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:.1rem}
+.route-summary-val{font-family:var(--font-h);font-size:1.15rem;font-weight:700;color:var(--heading);font-variant-numeric:tabular-nums}
+.route-summary-lbl{font-size:.78rem;color:var(--muted);margin-top:.1rem}
 
 .route-step{display:flex;gap:.6rem;padding:.55rem .9rem;border-bottom:1px solid var(--border);font-size:.8rem}
 .route-step:last-child{border-bottom:none}
@@ -426,54 +471,66 @@ img{max-width:100%}
 .route-error{padding:1.3rem;text-align:center;font-size:.85rem;color:var(--red)}
 
 @media(max-width:991px){
-  .route-panel{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-height:65vh;max-height:65dvh;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15);padding:.9rem;z-index:960}
+  .route-panel{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-height:65vh;max-height:65dvh;border-radius:var(--r) var(--r) 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15);padding:.9rem;z-index:960}
   .route-panel .map-box{background:transparent;box-shadow:none;padding:0}
   .map-panel.hidden-for-route{display:none}
 }
 
-/* ─── HERO ───────────────────────────────────────────────── */
-/* White hero on the shared section rhythm, matching the reference —
-   the product screenshot (here, the live map) carries the visual
-   weight rather than a saturated background. */
-.hero{background:var(--card);display:flex;align-items:center;position:relative;overflow:hidden;padding:calc(var(--nav-h) + var(--section-pad)) 0 var(--section-pad)}
-.hero-grid{display:none}
-.hero-eyebrow{display:inline-flex;align-items:center;gap:.4rem;background:var(--blue-lite);border:1px solid rgba(24,119,242,.18);border-radius:var(--r-pill);padding:.32rem .9rem;font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:1.3rem}
-.hero-title{font-family:var(--font-h);font-size:clamp(2.2rem,4.8vw,3.5rem);font-weight:500;color:var(--ink);line-height:1.1;margin-bottom:1.1rem;letter-spacing:-.03em}
-.hero-title .hl{color:var(--blue);-webkit-text-fill-color:currentColor}
-.hero-sub{font-size:1.06rem;color:var(--muted);max-width:500px;margin-bottom:1.8rem;line-height:1.65}
-.hero-stat-val{font-family:var(--font-h);font-size:1.7rem;font-weight:600;color:var(--blue);letter-spacing:-.02em}
-.hero-stat-lbl{font-size:.8rem;color:var(--muted)}
-.hero-visual{border-radius:14px;overflow:hidden;border:1px solid var(--border);height:420px}
-
+/* ─── HOME ───────────────────────────────────────────────── */
+.home-top{background:var(--blue-deep);color:#fff;padding:calc(var(--nav-h) + 40px) 0 44px;border-top:1px solid rgba(255,255,255,.12)}
+.home-top h1{color:#fff;font-size:clamp(1.8rem,3.6vw,2.5rem);line-height:1.2;margin-bottom:.7rem}
+.home-top p{color:#d3e0ee;max-width:46ch;margin-bottom:1.4rem}
+.home-search{display:flex;gap:.5rem;max-width:480px}
+.home-search .inp{border-color:transparent;padding:.65rem .85rem}
+.home-search .btn{background:#fff;color:#123e73;border:none;font-weight:600;white-space:nowrap}
+.home-search .btn:hover{background:#e4edf8;color:#123e73}
+.home-alt{margin-top:1rem;font-size:.92rem;color:#d3e0ee}
+.home-alt a{color:#fff;text-decoration:underline}
+.home-map{height:340px;border-radius:var(--r-sm);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.home-row{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;border-bottom:1px solid var(--border)}
+.home-row:last-child{border-bottom:none}
+.home-row-main{flex:1;min-width:0}
+.home-row-num{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.9rem;text-align:right}
+.city-list{columns:2;column-gap:1.5rem;list-style:none;padding:0;margin:0}
+.city-list li{break-inside:avoid;border-bottom:1px solid var(--border)}
+.city-list a{display:flex;justify-content:space-between;padding:.45rem .1rem;color:var(--ink)}
+.city-list a:hover{color:var(--blue-text)}
+.city-list span{color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:575.98px){.home-row{flex-wrap:wrap}.home-row-main{flex-basis:100%}.home-row-num{text-align:left}.home-row .btn{margin-left:auto}.home-map{height:220px}}
 /* ─── FOOTER ─────────────────────────────────────────────── */
-.site-footer{background:var(--ink);border-top:1px solid var(--ink-line);padding:3rem 0 1.5rem;color:rgba(255,255,255,.55);font-size:.875rem}
-.footer-brand{font-family:var(--font-h);font-size:1.3rem;font-weight:600;color:#fff}
-.footer-heading{font-size:.7rem;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:rgba(255,255,255,.32);margin-bottom:.75rem}
-.footer-link{color:rgba(255,255,255,.52);display:block;margin-bottom:.35rem;font-size:.85rem}
+.site-footer{background:var(--blue-deep);padding:2rem 0 1.25rem;color:#c5d5e6;font-size:.9rem}
+.footer-brand{font-size:1.1rem;font-weight:700;color:#fff}
+.footer-heading{font-size:.9rem;font-weight:600;color:#fff;margin-bottom:.5rem}
+.footer-link{color:#c5d5e6;display:block;margin-bottom:.3rem}
 .footer-link:hover{color:#fff}
-.footer-bottom{margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--ink-line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-
+.footer-bottom{margin-top:1.25rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.15);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:.84rem}
 /* ─── AUTH ───────────────────────────────────────────────── */
-/* Bonsai's auth screen is a plain light field with a borderless form —
-   no gradient, no floating card. */
-.auth-wrap{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;background:var(--bg);padding:var(--nav-h) 1rem 2rem}
-.auth-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:2.4rem;width:100%;max-width:420px}
-.auth-logo{font-family:var(--font-h);font-size:1.6rem;font-weight:600;color:var(--ink);text-align:center;margin-bottom:1.5rem;letter-spacing:-.02em}
-
+.auth-wrap{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;background:var(--bg);padding:calc(var(--nav-h) + 1.5rem) 1rem 2rem}
+.auth-card{background:var(--card);border:1px solid var(--border);border-top:4px solid var(--blue);border-radius:var(--r-sm);padding:1.8rem;width:100%;max-width:420px}
+.auth-card h1{font-size:1.45rem;margin-bottom:.25rem}
+.auth-card .sub{color:var(--muted);font-size:.92rem;margin-bottom:1.3rem}
+.pw-rules{list-style:none;padding:0;margin:.45rem 0 0;font-size:.82rem;color:var(--muted)}
+.pw-rules li::before{content:'○';display:inline-block;width:1.2em}
+.pw-rules li.ok{color:var(--green-text)}
+.pw-rules li.ok::before{content:'✓'}
 /* ─── LOADING ────────────────────────────────────────────── */
-.spin-sm{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.35rem}
+.spin-sm{display:inline-block;width:15px;height:15px;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.35rem}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ─── EMPTY STATE ────────────────────────────────────────── */
 .empty{text-align:center;padding:3rem 1.5rem;color:var(--muted)}
-.empty i{font-size:2.8rem;opacity:.25;display:block;margin-bottom:.8rem}
-.empty h5{font-size:.95rem;color:var(--muted)}
+.empty i{font-size:2rem;color:var(--blue);opacity:.7;display:block;margin-bottom:.6rem}
+.empty h5{font-size:1rem;color:var(--ink)}
+.empty .btn i{font-size:inherit;display:inline-block;margin-bottom:0;color:inherit;opacity:1}
 
 /* ─── PAGINATION ─────────────────────────────────────────── */
 .pager{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center}
-.pager a,.pager span{padding:.32rem .7rem;border-radius:var(--r-sm);font-size:.78rem;font-weight:500;border:1px solid var(--border);background:var(--card);color:var(--ink)}
-.pager a:hover{background:var(--hover-bg);border-color:var(--light);color:var(--ink)}
-.pager .cur{background:var(--ink);border-color:var(--ink);color:#fff}
+.pager button{font-family:inherit;cursor:pointer}
+.pager button:disabled{opacity:.45;cursor:default}
+.pager .gap{border:none;background:none}
+.pager a,.pager span,.pager button{padding:.32rem .7rem;border-radius:var(--r-sm);font-size:.78rem;font-weight:500;border:1px solid var(--border);background:var(--card);color:var(--ink)}
+.pager a:hover,.pager button:not(:disabled):hover{background:var(--blue-lite);border-color:var(--blue)}
+.pager .cur,.pager .cur:hover{background:var(--blue-cta)!important;border-color:var(--blue-cta);color:#fff}
 
 /* ─── CHART ──────────────────────────────────────────────── */
 .chart-wrap{position:relative;height:255px}
@@ -499,7 +556,7 @@ img{max-width:100%}
 .avatar-wrap{position:relative;width:96px;height:96px;margin:0 auto 1rem}
 .avatar-img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--border)}
 .avatar-placeholder{width:96px;height:96px;border-radius:50%;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:2rem;border:1px solid var(--border)}
-.avatar-edit{position:absolute;bottom:0;right:0;width:28px;height:28px;background:var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.75rem;cursor:pointer;border:2px solid var(--card);padding:0}
+.avatar-edit{position:absolute;bottom:0;right:0;width:30px;height:30px;background:var(--blue-cta);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.75rem;cursor:pointer;border:2px solid var(--card);padding:0}
 
 /* ─── RESPONSIVE ─────────────────────────────────────────── */
 @media(max-width:991px){
@@ -511,7 +568,7 @@ img{max-width:100%}
   .sidebar.open{transform:translateX(0);visibility:visible;transition:transform .25s,visibility 0s 0s;box-shadow:var(--sh-lg)}
   .admin-wrap,.with-sidebar{padding-left:0}
   .sidebar-toggle-btn{display:inline-flex;align-items:center}
-  .map-panel{position:fixed;left:0;top:auto;bottom:0;width:100%;max-height:60vh;max-height:60dvh;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15);transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+  .map-panel{position:fixed;left:0;top:auto;bottom:0;width:100%;max-height:60vh;max-height:60dvh;border-radius:var(--r) var(--r) 0 0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.15);transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
   .map-panel.open{transform:translateY(0);visibility:visible;transition:transform .25s,visibility 0s 0s}
   /* The panel becomes a collapsible sheet at this breakpoint, so its
      reopen button must appear here too — it previously only appeared
@@ -527,7 +584,6 @@ img{max-width:100%}
 }
 @media(max-width:768px){
   .content{padding:1rem}
-  .hero-title{font-size:2rem}
   /* Keep the primary destinations reachable. index.php and map.php have
      no sidebar, so hiding every nav link here previously left a logged-in
      user on those pages with no route to Map/Dashboard at all. */
@@ -551,18 +607,17 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,input:focus-visible,sele
      snapped every pill button, nav CTA and pager link into a 4px
      rectangle the moment it took keyboard focus. Modern outlines
      already follow the element's own radius. */
-  outline:2.5px solid var(--ink);outline-offset:2px;
+  outline:2.5px solid var(--blue);outline-offset:2px;
 }
-/* No per-area outline colour: --accent is --blue, which made the ring
-   invisible on the blue navbar CTA. --ink reads on every surface here. */
 .sidebar-link:focus-visible,.nav-link:focus-visible{outline-offset:-2px}
+.starqe-navbar :focus-visible,.home-top :focus-visible,.site-footer :focus-visible{outline-color:#fff}
 
 /* ─── TOUCH TARGETS ──────────────────────────────────────────
    WCAG 2.5.5 asks for ~44px. These controls were 16–31px, and the admin
    tables stacked three 31px icon buttons at a 35px pitch — including
    destructive ones. */
 @media(max-width:991px){
-  .s-item-fav,.route-close-btn,.pager a,.pager span,
+  .s-item-fav,.route-close-btn,.pager a,.pager span,.pager button,
   .tbl .btn-sm,.map-box button,.popup-actions .btn{
     min-width:44px;min-height:44px;
     display:inline-flex;align-items:center;justify-content:center}
@@ -572,3 +627,55 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,input:focus-visible,sele
      flex would keep them at 30 and the min-width would be ignored. */
   .popup-actions .popup-icon{flex:0 0 44px;width:44px;height:44px}
 }
+
+/* ─── BOOKING ─────────────────────────────────────────────── */
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.cost-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;margin-bottom:.9rem;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.cost-val{font-size:1.4rem;font-weight:700;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
+.popup-links{display:flex;flex-wrap:wrap;gap:0 .6rem;margin-top:.4rem}
+.popup-links button{background:none;border:none;color:var(--blue-text);font-size:.82rem;padding:.3rem 0;cursor:pointer}
+.popup-links button:hover{text-decoration:underline}
+a.s-item-main,a.s-item-main:hover{color:inherit;text-decoration:none}
+
+/* ─── TOASTS ─────────────────────────────────────────────── */
+#toast-box{position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem;max-width:calc(100vw - 2.4rem)}
+.toast-msg{background:var(--card);color:var(--ink);border:1px solid var(--border);border-left:4px solid var(--tone);border-radius:var(--r-sm);box-shadow:var(--sh-lg);padding:.65rem .8rem;display:flex;align-items:center;gap:.6rem;max-width:360px;font-size:.9rem;animation:fadeIn .2s ease}
+.toast-msg>i{color:var(--tone);font-size:1.1rem}
+.toast-msg>span{flex:1}
+.toast-msg button{background:none;border:none;color:var(--muted);padding:.2rem;line-height:1}
+
+/* ─── ADMIN TABLES ON PHONES ─────────────────────────────────
+   Each row becomes a labelled block, so nothing is cut off and nothing
+   needs sideways scrolling. Labels come from the column headings, copied
+   by APP.labelTables(). */
+@media(max-width:767.98px){
+  .tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-bottom:6px solid var(--bg);padding:.4rem 0}
+  .tbl td{border:none;padding:.32rem 1rem;display:flex;justify-content:space-between;gap:1rem;text-align:right;max-width:none!important}
+  .tbl td::before{content:attr(data-label);color:var(--muted);font-size:.84rem;text-align:left;flex-shrink:0}
+  /* Label on the left; everything in the cell stacks on the right. */
+  .tbl td:not([colspan]):not(.tbl-actions){display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:end;row-gap:0}
+  .tbl td:not([colspan]):not(.tbl-actions)::before{grid-row:1/span 6;justify-self:start}
+  .tbl td:not([colspan]):not(.tbl-actions)>*{grid-column:2}
+  .tbl td>*{min-width:0}
+  .tbl td[colspan]{display:block;text-align:center}
+  .tbl td[colspan]::before{content:none}
+  .tbl-actions td:last-child{position:static;box-shadow:none}
+}
+
+/* ─── DARK MODE ──────────────────────────────────────────────
+   Street map images only exist in light colours; dim them, and leave the
+   pins on top alone. */
+[data-bs-theme=dark] .leaflet-tile-pane{filter:brightness(.72) saturate(.55)}
+[data-bs-theme=dark] .leaflet-container{background:var(--bg)}
+[data-bs-theme=dark] .leaflet-bar a{background:var(--card);color:var(--ink);border-color:var(--border)}
+[data-bs-theme=dark] .leaflet-control-attribution{background:rgba(28,38,50,.85);color:var(--muted)}
+.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(29,95,173,.28)!important}
+.marker-cluster div{background:#1d5fad!important;color:#fff!important;font-family:var(--font-b)!important;font-weight:600}
+.map-search{border:none;flex:1;min-width:0;font-size:.94rem;background:transparent;color:var(--ink);outline-offset:4px}
+.map-search::placeholder{color:var(--light)}
+/* .lbl is also the form-label class; undo its spacing here. */
+.sidebar-link .lbl{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
+/* Icons beside a label in a flex row centre on their own box, not the text line. */
+.sidebar-link>i,.card-hd>i,.m-icon>i{display:flex;align-items:center;justify-content:center}

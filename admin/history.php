@@ -41,13 +41,13 @@ include '../includes/sidebar.php';
 <meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'History Log']]) ?>
-  <h1 style="font-size:1.7rem;margin-bottom:1.5rem">System History Log</h1>
+  <h1 style="font-size:1.7rem;margin-bottom:1.5rem">History log</h1>
 
   <div class="card-s mb-4"><div class="card-bd p-3">
-    <form method="get" class="row g-2 align-items-end">
+    <form method="get" id="h-form" class="row g-2 align-items-end">
       <div class="col-md-3">
         <label class="lbl" for="h-q">Search</label>
-        <input type="text" id="h-q" name="q" class="inp" placeholder="User or description…" value="<?= clean($q) ?>">
+        <input type="text" id="h-q" name="q" class="inp" maxlength="100" placeholder="User or description" value="<?= clean($q) ?>">
       </div>
       <div class="col-md-2">
         <label class="lbl" for="h-action">Action</label>
@@ -76,7 +76,7 @@ include '../includes/sidebar.php';
         <input type="date" id="h-to" name="to" class="inp" value="<?= clean($to) ?>">
       </div>
       <div class="col-md-1 d-flex gap-1">
-        <button type="submit" class="btn-green btn flex-fill" title="Search"><i class="bi bi-search"></i></button>
+        <button type="submit" class="btn-green btn flex-fill" title="Search" aria-label="Search"><i class="bi bi-search"></i></button>
       </div>
       <?php if($q||$action||$status||$from||$to): ?>
       <div class="col-12"><a href="<?= BASE_URL ?>/admin/history.php" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>Clear filters</a></div>
@@ -101,7 +101,7 @@ include '../includes/sidebar.php';
           <?php if (!empty($h['meta'])): $meta = json_decode($h['meta'], true); ?>
           <details style="margin-top:.2rem">
             <summary style="cursor:pointer;font-size:.7rem;color:var(--blue-text);list-style:none">View changes</summary>
-            <pre style="font-size:.7rem;background:#f6f8f7;border-radius:4px;padding:.4rem .5rem;margin:.3rem 0 0;white-space:pre-wrap;max-width:260px"><?= clean(json_encode($meta, JSON_PRETTY_PRINT)) ?></pre>
+            <pre style="font-size:.7rem;background:var(--bg-soft);border-radius:4px;padding:.4rem .5rem;margin:.3rem 0 0;white-space:pre-wrap;max-width:260px"><?= clean(json_encode($meta, JSON_PRETTY_PRINT)) ?></pre>
           </details>
           <?php endif; ?>
         </td>
@@ -113,8 +113,10 @@ include '../includes/sidebar.php';
     </table></div>
     <div class="p-3 border-top d-flex justify-content-center">
       <div class="pager">
-        <?php for($i=1;$i<=$pages;$i++): ?>
-        <a href="?<?= $qs(['page'=>$i]) ?>" class="<?= $i===$page?'cur':'' ?>"><?= $i ?></a>
+        <?php for($i=1,$last=0;$i<=$pages;$i++):
+          if ($i>1 && $i<$pages && abs($i-$page)>2) continue;
+          if ($i-$last>1): ?><span class="gap">…</span><?php endif; $last=$i; ?>
+        <a href="?<?= clean($qs(['page'=>$i])) ?>" class="<?= $i===$page?'cur':'' ?>"<?= $i===$page?' aria-current="page"':'' ?>><?= $i ?></a>
         <?php endfor; ?>
       </div>
     </div>
@@ -122,3 +124,12 @@ include '../includes/sidebar.php';
   </div>
 </div></div>
 <?php include '../includes/footer.php'; ?>
+<script>
+const DATES_V = APP.forms.attach({
+  'h-to': [Object.assign(v => {
+    const from = document.getElementById('h-from').value;
+    return v && from && v < from ? 'This is before the From date.' : null;
+  }, {watch:'h-from'})],
+});
+document.getElementById('h-form').addEventListener('submit', e => { if (!DATES_V.validateAll()) e.preventDefault(); });
+</script>

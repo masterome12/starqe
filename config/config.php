@@ -514,20 +514,11 @@ function diffFields(array $before, array $after): array {
     }
     return $changed;
 }
-// Emits a value as a JS string literal safe to sit inside an HTML
-// attribute — use it in an echo tag inside onclick="f( ... )".
-// (Deliberately not spelling out the closing PHP tag here: a literal
-// "?" + ">" ends PHP mode even inside a // comment, which silently
-// turns the rest of this file into plain output.)
-//
-// clean() must NOT be used for this: it emits &#039; for an apostrophe,
-// and the HTML parser decodes entities in an attribute value *before*
-// the JS parser runs — so clean()'s output reopens the very string it
-// was meant to protect, turning "Robinson's" into a SyntaxError that
-// kills the handler. json_encode supplies the quotes and the JS-level
-// escaping; htmlspecialchars then makes it attribute-safe.
-function jsAttr($v): string {
-    return htmlspecialchars(json_encode((string)$v, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+// Values for a data-args attribute, read by the event layer in app-core.js:
+// data-click="remove" with data-args set to dataArgs($id, $name). They reach
+// the handler as data, so a name like "Robinson's" cannot break the script.
+function dataArgs(...$values): string {
+    return htmlspecialchars(json_encode($values, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 }
 // Renders a breadcrumb trail. Always starts at Home; pass the chain of
 // crumbs after it, e.g. breadcrumbs([['label'=>'Admin','url'=>'...'],

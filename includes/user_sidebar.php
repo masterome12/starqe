@@ -6,7 +6,7 @@
 // /admin/* pages and their own account pages).
 ?>
 <aside class="sidebar" id="user-sidebar">
-    <div class="sidebar-label">MAIN</div>
+    <div class="sidebar-label">Main</div>
     <a href="<?= BASE_URL ?>/dashboard.php" class="sidebar-link <?= ($activePage??'')==='dashboard'?'active':'' ?>" title="Dashboard">
         <i class="bi bi-speedometer2"></i> <span class="lbl">Dashboard</span>
     </a>
@@ -14,9 +14,9 @@
         <i class="bi bi-map"></i> <span class="lbl">Live Map</span>
     </a>
     <a href="<?= BASE_URL ?>/assistant.php" class="sidebar-link <?= ($activePage??'')==='assistant'?'active':'' ?>" title="Assistant">
-        <i class="bi bi-stars"></i> <span class="lbl">Assistant</span>
+        <i class="bi bi-chat"></i> <span class="lbl">Assistant</span>
     </a>
-    <div class="sidebar-label">MY ACCOUNT</div>
+    <div class="sidebar-label">My account</div>
     <a href="<?= BASE_URL ?>/bookings.php" class="sidebar-link <?= ($activePage??'')==='bookings'?'active':'' ?>" title="My Bookings">
         <i class="bi bi-calendar-check"></i> <span class="lbl">My Bookings</span>
     </a>
@@ -29,7 +29,7 @@
     <a href="<?= BASE_URL ?>/profile.php" class="sidebar-link <?= ($activePage??'')==='profile'?'active':'' ?>" title="My Profile">
         <i class="bi bi-person-circle"></i> <span class="lbl">My Profile</span>
     </a>
-    <a href="<?= BASE_URL ?>/logout.php" class="sidebar-link text-danger" title="Logout">
-        <i class="bi bi-box-arrow-right"></i> <span class="lbl">Logout</span>
+    <a href="<?= BASE_URL ?>/logout.php" class="sidebar-link text-danger" title="Sign out">
+        <i class="bi bi-box-arrow-right"></i> <span class="lbl">Sign out</span>
     </a>
 </aside>

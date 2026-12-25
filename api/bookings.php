@@ -53,6 +53,7 @@ if ($method === 'POST') {
     $dur  = intVal($_POST['duration_hours']??1);
     $notes= sanitize($_POST['notes']??'');
     if (!$sid||!$date||!$time) jsonOut(false,'Station, date, and time are required.');
+    if (mb_strlen($notes) > 500) jsonOut(false,'Notes are too long (max 500 characters).');
 
     // Validate the shapes before anything reaches a DATE/TIME column —
     // otherwise a value like "99:99" reaches the INSERT and MySQL raises

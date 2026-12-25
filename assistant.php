@@ -16,25 +16,14 @@ include 'includes/sidebar.php';
 
 <div class="with-sidebar">
   <div class="ai-page">
-    <!-- Decorative only; hidden from assistive tech. -->
-    <div class="ai-orbs" aria-hidden="true">
-      <div class="ai-orb o1"></div><div class="ai-orb o2"></div><div class="ai-orb o3"></div>
-      <div class="ai-orb o4"></div><div class="ai-orb o5"></div><div class="ai-orb o6"></div>
-    </div>
-
     <div class="ai-stage is-hero" id="ai-stage">
 
       <div class="ai-hero">
-        <h1 class="ai-title">Let&rsquo;s get you charged</h1>
+        <h1 class="ai-title">Ask about stations and bookings</h1>
+        <p class="ai-sub">Type a question, or start with one of these.</p>
         <div class="ai-hero-cards">
-          <button type="button" class="ai-hero-card" data-ai-send="Book the nearest station">
-            <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
-            <span>Book the nearest station</span>
-          </button>
-          <button type="button" class="ai-hero-card" data-ai-send="Find a DC fast charger">
-            <i class="bi bi-ev-station-fill" aria-hidden="true"></i>
-            <span>Find a DC fast charger</span>
-          </button>
+          <button type="button" class="ai-hero-card" data-ai-send="Book the nearest station">Book the nearest station</button>
+          <button type="button" class="ai-hero-card" data-ai-send="Find a DC fast charger">Find a DC fast charger</button>
         </div>
       </div>
 
@@ -56,14 +45,14 @@ include 'includes/sidebar.php';
            facts — claiming it "may be inaccurate" would understate the
            data and overstate the risk. -->
       <div class="ai-notice" id="ai-notice">
-        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
         <p>Station details, prices and availability come live from STARQE. The assistant can still misread an unusual request, so review a booking before you confirm it.</p>
         <button type="button" aria-label="Dismiss notice">&times;</button>
       </div>
 
       <div class="ai-composer">
         <label for="ai-input" class="visually-hidden">Ask the assistant</label>
-        <textarea id="ai-input" rows="1" placeholder="How can I help you charge?" autocomplete="off"></textarea>
+        <textarea id="ai-input" data-no-count rows="1" maxlength="500" placeholder="For example: cheapest charger in Makati" autocomplete="off"></textarea>
         <button type="button" class="ai-send" id="ai-send" aria-label="Send message">
           <i class="bi bi-arrow-up" aria-hidden="true"></i>
         </button>

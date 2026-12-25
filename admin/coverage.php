@@ -45,7 +45,7 @@ include '../includes/sidebar.php';
 const BASE='<?= BASE_URL ?>'; let covChart=null;
 async function load(){
   const r=await APP.get(BASE+'/api/analytics.php',{coverage:1});
-  if(!r.success){APP.errorState({tableId:'covtbl',colspan:7,counters:['cov-count']},r.message,'load()');APP.errorState({boxId:'cov-metrics'},r.message);return;}
+  if(!r.success){APP.errorState({tableId:'covtbl',colspan:7,counters:['cov-count']},r.message,'load');APP.errorState({boxId:'cov-metrics'},r.message);return;}
   const rows=r.data.rows, scope=r.data.scope;
 
   // State the analysis boundary up front — otherwise "5 stations mapped"
@@ -63,11 +63,11 @@ async function load(){
   const totalPop=rows.reduce((a,b)=>a+(+b.population||0),0);
   const totalStations=rows.reduce((a,b)=>a+(+b.station_count||0),0);
   document.getElementById('cov-metrics').innerHTML=[
-    ['b','bi-geo-alt-fill',rows.length,'Planning Units','Pasig barangays + Manila districts'],
+    ['b','bi-geo-alt',rows.length,'Planning Units','Pasig barangays + Manila districts'],
     ['o','bi-exclamation-triangle-fill',gaps,'Zero-Station Gaps','No charger within the unit'],
-    ['g','bi-ev-station-fill',totalStations,'Stations Mapped','Across all tracked units'],
-    ['b','bi-people-fill',totalPop.toLocaleString(),'Residents Covered','Combined population in scope'],
-  ].map(([c,i,v,l,s])=>`<div class="col-6 col-lg-3"><div class="metric-card"><div class="m-icon ${c}"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
+    ['g','bi-ev-station',totalStations,'Stations Mapped','Across all tracked units'],
+    ['b','bi-people',totalPop.toLocaleString(),'Residents Covered','Combined population in scope'],
+  ].map(([c,i,v,l,s])=>`<div class="col-6 col-lg-3"><div class="metric-card"><div class="m-icon"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
 
   document.getElementById('cov-count').textContent=rows.length+' planning unit(s)';
   document.getElementById('covtbl').innerHTML=rows.map(b=>{
@@ -86,10 +86,13 @@ async function load(){
 
   const worst=rows.slice(0,15);
   if(covChart)covChart.destroy();
+  Chart.defaults.color=APP.css('--muted');
   covChart=new Chart(document.getElementById('covC'),{type:'bar',data:{
     labels:worst.map(b=>b.name+' ('+b.city+')'),
-    datasets:[{label:'Stations / 10k residents',data:worst.map(b=>+(b.stations_per_10k||0)),backgroundColor:worst.map(b=>+b.station_count===0?'#e41e3f':'#f7b928'),borderRadius:4}]
-  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0f0f0'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+    datasets:[{label:'Stations / 10k residents',data:worst.map(b=>+(b.stations_per_10k||0)),backgroundColor:worst.map(b=>+b.station_count===0?APP.css('--status-full'):APP.css('--status-busy'))}]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:APP.css('--border')}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
 }
+APP.on({load});
+document.addEventListener('themechange',load);
 load();
 </script>
