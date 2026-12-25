@@ -99,7 +99,7 @@ if ($method === 'POST') {
     $db->commit();
     logHistory(currentUserId(),'BOOKING_CREATED',"Booking $ref at station #$sid");
     $booking = dbOne('SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.booking_id=?',[$bid]);
-    jsonOut(true,"Booking confirmed! Ref: $ref",$booking,201);
+    jsonOut(true,"Booking request sent and awaiting approval. Ref: $ref",$booking,201);
 }
 
 if ($method === 'PUT') {

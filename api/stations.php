@@ -136,6 +136,12 @@ if ($method === 'DELETE') {
     $id = intVal($d['station_id']??$_GET['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
     $before = dbOne('SELECT '.STATION_COLUMNS.' FROM stations WHERE station_id=?',[$id]);
+    if (!$before) jsonOut(false,'Station not found',null,404);
+    // Bookings are deleted along with their station (foreign key cascade),
+    // which would silently remove customers' bookings and past revenue.
+    if (dbOne('SELECT 1 FROM bookings WHERE station_id=? LIMIT 1',[$id])) {
+        jsonOut(false,'This station has bookings, so deleting it would erase those records. Set it to Maintenance instead.',null,409);
+    }
     dbQuery('DELETE FROM stations WHERE station_id=?',[$id]);
     logHistory(currentUserId(),'STATION_DELETED','Station #'.$id.($before?': '.$before['station_name']:''), $before ? ['before'=>$before] : null);
     jsonOut(true,'Station deleted');

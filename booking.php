@@ -73,6 +73,15 @@ include 'includes/sidebar.php';
 
 <?php elseif($station): ?>
   <!-- NEW BOOKING FORM -->
+  <?php
+  // Bookable half-hours, and the first one still ahead of us. Once today's
+  // last slot has gone, the form starts on tomorrow instead.
+  $slots = [];
+  for ($h=6; $h<=22; $h++) foreach (['00','30'] as $m) $slots[] = sprintf('%02d:%s:00',$h,$m);
+  $left      = array_values(array_filter($slots, fn($t) => $t > date('H:i:s')));
+  $firstDate = $left ? date('Y-m-d') : date('Y-m-d',strtotime('+1 day'));
+  $firstTime = $left[0] ?? $slots[0];
+  ?>
   <div class="row g-4">
     <!-- Station info -->
     <div class="col-md-5">
@@ -122,13 +131,13 @@ include 'includes/sidebar.php';
           <div id="book-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
           <div class="mb-3">
             <label class="lbl" for="bdate">Date</label>
-            <input type="date" class="inp" id="bdate" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d',strtotime('+'.$settings['booking_advance_days'].' days')) ?>" value="<?= date('Y-m-d') ?>">
+            <input type="date" class="inp" id="bdate" min="<?= $firstDate ?>" max="<?= date('Y-m-d',strtotime('+'.$settings['booking_advance_days'].' days')) ?>" value="<?= $firstDate ?>" onchange="limitTimes()">
           </div>
           <div class="row g-3 mb-3">
             <div class="col-7">
               <label class="lbl" for="btime">Time</label>
               <select class="inp" id="btime">
-                <?php for($h=6;$h<=22;$h++) foreach(['00','30'] as $m) { $v=sprintf('%02d:%s:00',$h,$m); echo "<option value='$v'>".date('h:i A',strtotime($v))."</option>"; } ?>
+                <?php foreach($slots as $v) echo "<option value='$v'".($v===$firstTime?' selected':'').">".date('h:i A',strtotime($v))."</option>"; ?>
               </select>
             </div>
             <div class="col-5">
@@ -206,6 +215,17 @@ $extraScripts = '';
 const KWH=<?= $station['power_capacity'] ?>, RATE=<?= $station['price_per_kwh'] ?>;
 function updateCost(){const h=+document.getElementById('bdur').value;document.getElementById('est-h').textContent=h;document.getElementById('est-cost').textContent='₱'+(KWH*RATE*h).toLocaleString('en-PH',{minimumFractionDigits:2});}
 
+// Times that have already gone cannot be picked on the first bookable day.
+// Later days offer the full list.
+function limitTimes(){
+  const d=document.getElementById('bdate'),t=document.getElementById('btime');
+  if(!d||!t) return;
+  const first=d.value===d.min?'<?= $firstTime ?? '' ?>':'';
+  [...t.options].forEach(o=>o.disabled=o.value<first);
+  if(t.selectedOptions[0]?.disabled) t.value=first;
+}
+limitTimes();
+
 // Mini map — only the new-booking branch renders #mini-map, but this
 // script block also runs on the ?ref= detail view (where $station is
 // populated from the booking). Without this guard L.map() threw "Map
@@ -226,7 +246,7 @@ async function doBook(){
   const btn=document.getElementById('book-btn'),alr=document.getElementById('book-alert');
   btn.disabled=true;btn.innerHTML='<span class="spin-sm"></span>Processing…';alr.classList.add('d-none');
   const res=await APP.post('<?= BASE_URL ?>/api/bookings.php',{station_id:<?= $station['station_id'] ?>,booking_date:document.getElementById('bdate').value,booking_time:document.getElementById('btime').value,duration_hours:document.getElementById('bdur').value,notes:document.getElementById('bnotes').value});
-  if(res.success){APP.toast('Booking confirmed! Ref: '+res.data.reference_no,'success',0);setTimeout(()=>window.location='<?= BASE_URL ?>/booking.php?ref='+res.data.reference_no,1100);}
+  if(res.success){APP.toast(res.message,'success',0);setTimeout(()=>window.location='<?= BASE_URL ?>/booking.php?ref='+res.data.reference_no,1100);}
   else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-calendar-check me-2"></i>Confirm Booking';}
 }
 async function toggleFav(sid){

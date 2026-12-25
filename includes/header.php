@@ -3,6 +3,12 @@
 $settings   = getSettings();
 $siteName   = $settings['site_name'] ?? 'STARQE';
 $flash      = getFlash();
+// Reasons carried by redirects (see requireLogin/requireAdmin). Looked up
+// by key, so the URL can never put its own text on the page.
+$flash    ??= [
+    'session_ended' => ['type'=>'warning','msg'=>'Please sign in to continue.'],
+    'unauthorized'  => ['type'=>'error',  'msg'=>'You do not have permission to open that page.'],
+][is_string($_GET['msg'] ?? null) ? $_GET['msg'] : ''] ?? null;
 $userPic    = $_SESSION['pic'] ?? '';
 $userInitial= strtoupper(substr(currentName(), 0, 1));
 ?>
