@@ -39,17 +39,6 @@ include '../includes/sidebar.php';
       <div id="top-list" class="card-bd p-0"></div>
     </div></div>
   </div>
-  <div class="row g-3">
-    <?php foreach([['bi-people','Users',BASE_URL.'/admin/users.php','b'],['bi-ev-station','Stations',BASE_URL.'/admin/stations.php','g'],['bi-calendar-check','Bookings',BASE_URL.'/admin/bookings.php','o'],['bi-flag','Reports',BASE_URL.'/admin/reports.php','r']] as [$ic,$lb,$url,$col]): ?>
-    <div class="col-6 col-lg-3">
-      <a href="<?= $url ?>" class="metric-card d-flex align-items-center gap-3 text-decoration-none" style="padding:1rem">
-        <div class="m-icon <?= $col ?>"><i class="bi <?= $ic ?>"></i></div>
-        <span style="font-weight:600;font-size:.875rem;color:var(--navy)"><?= $lb ?></span>
-        <i class="bi bi-chevron-right ms-auto" style="color:var(--light)"></i>
-      </a>
-    </div>
-    <?php endforeach; ?>
-  </div>
 </div></div>
 <?php include '../includes/footer.php'; ?>
 <script>
