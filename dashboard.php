@@ -143,21 +143,6 @@ include 'includes/sidebar.php';
       </div>
     </div>
   </div>
-  <div class="row g-3 mt-1">
-    <?php foreach([
-      ['My Bookings',      BASE_URL.'/bookings.php'],
-      ['Favorites',        BASE_URL.'/favorites.php'],
-      ['Activity History', BASE_URL.'/history.php'],
-      ['My Profile',       BASE_URL.'/profile.php'],
-    ] as [$lb,$url]): ?>
-    <div class="col-6 col-lg-3">
-      <a href="<?= $url ?>" class="metric-card d-flex align-items-center gap-3 text-decoration-none" style="padding:1rem">
-        <span style="font-weight:600;font-size:.875rem;color:var(--ink)"><?= $lb ?></span>
-        <i class="bi bi-chevron-right ms-auto" aria-hidden="true" style="color:var(--light)"></i>
-      </a>
-    </div>
-    <?php endforeach; ?>
-  </div>
 </div></div>
 <?php include 'includes/footer.php'; ?>
 <script>
