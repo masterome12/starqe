@@ -329,6 +329,15 @@ function aiMatch(string $norm): array {
         return ['book_nearest', 1.0];
     }
 
+    // Asking to see logs or activity is a live-data question. Left at the
+    // 0.6 a two-group match scores, "how to show all logs" lost
+    // arbitration to a corpus entry about application error logs — a
+    // different kind of log than the one anyone means here.
+    if (array_intersect(array_keys($set), ['log', 'activity', 'history'])
+        && array_intersect(array_keys($set), ['show', 'view', 'see', 'open', 'list', 'display', 'check', 'read'])) {
+        return ['history_log', 1.0];
+    }
+
     // A count question carrying a station-status qualifier — "how many
     // busy stations", "how many are under maintenance" — is a live-data
     // question this system answers exactly. Left at its group score of
@@ -609,6 +618,12 @@ function aiKbLive(string $intent, bool $isAdmin): ?string {
         case 'dash_count_inactive_users':
             if (!$isAdmin) return null;
             return 'There are **' . $one("SELECT COUNT(*) c FROM users WHERE status='disabled'") . '** disabled accounts.';
+        case 'dashboard_user_count':
+        case 'users_total':
+            if (!$isAdmin) return null;
+            return 'There are **' . $one("SELECT COUNT(*) c FROM users") . '** registered accounts — '
+                 . $one("SELECT COUNT(*) c FROM users WHERE role='admin'") . ' administrator and '
+                 . $one("SELECT COUNT(*) c FROM users WHERE role='user'") . ' standard.';
         case 'dash_count_maintenance_stations':
             return 'There ' . ($one("SELECT COUNT(*) c FROM stations WHERE status='maintenance'") === 1 ? 'is' : 'are')
                  . ' **' . $one("SELECT COUNT(*) c FROM stations WHERE status='maintenance'")
@@ -649,6 +664,15 @@ function aiKbLive(string $intent, bool $isAdmin): ?string {
     return null;
 }
 
+// Checked once per request rather than per search. The variants table is
+// optional — the corpus works without it, just with narrower recall — so
+// its absence must not be an error.
+function aiKbHasVariants(): bool {
+    static $has = null;
+    if ($has === null) $has = (bool)dbOne("SHOW TABLES LIKE 'kb_variants'");
+    return $has;
+}
+
 function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
     $q = trim($text);
     // Below this a query is mostly stopwords and FULLTEXT has nothing
@@ -659,22 +683,52 @@ function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
 
     $w    = $includeAdmin ? '' : ' AND admin_only = 0';
     $rows = dbAll(
-        "SELECT kb_id, module, intent, question, answer,
+        "SELECT kb_id, module, intent, question, answer, question AS matched_form,
                 MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
            FROM kb_entries
           WHERE MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE)$w
-          ORDER BY score DESC, kb_id ASC LIMIT 5",
+          ORDER BY score DESC, kb_id ASC LIMIT 8",
         [$q, $q]
     );
+
+    // The same search over the generated question forms. A user who
+    // types "show all logs" matches no canonical question but does match
+    // a stored variant of one, which is the entire reason the variants
+    // exist.
+    if (aiKbHasVariants()) {
+        $vw = $includeAdmin ? '' : ' AND e.admin_only = 0';
+        $rows = array_merge($rows, dbAll(
+            "SELECT e.kb_id, e.module, e.intent, e.question, e.answer, v.question AS matched_form,
+                    MATCH(v.question) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
+               FROM kb_variants v JOIN kb_entries e ON e.kb_id = v.kb_id
+              WHERE MATCH(v.question) AGAINST (? IN NATURAL LANGUAGE MODE)$vw
+              ORDER BY score DESC, v.variant_id ASC LIMIT 12",
+            [$q, $q]
+        ));
+    }
     if (!$rows) return null;
 
-    // Re-rank on overlap, since the top FULLTEXT row is not always the
-    // one that shares the most of the user's actual words.
+    // Overlap is measured against the form that actually matched, not
+    // the canonical question — matching a variant word-for-word is
+    // exactly as strong evidence as matching the original.
     foreach ($rows as &$r) {
-        $hits = count(array_intersect_key($qt, aiKbTokens($r['question'])));
+        $hits = count(array_intersect_key($qt, aiKbTokens($r['matched_form'])));
         $r['overlap'] = $hits / count($qt);
     }
     unset($r);
+
+    // One row per entry, keeping whichever form matched best. Without
+    // this a single entry occupies several result slots through its own
+    // variants and crowds out genuine alternatives.
+    $byEntry = [];
+    foreach ($rows as $r) {
+        $k = $r['kb_id'];
+        if (!isset($byEntry[$k])
+            || [$r['overlap'], $r['score']] > [$byEntry[$k]['overlap'], $byEntry[$k]['score']]) {
+            $byEntry[$k] = $r;
+        }
+    }
+    $rows = array_values($byEntry);
     usort($rows, fn($a, $b) => [$b['overlap'], $b['score']] <=> [$a['overlap'], $a['score']]);
 
     $best = $rows[0];
