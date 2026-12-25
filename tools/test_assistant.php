@@ -111,6 +111,51 @@ $CASES = [
     ['tulong', 'help'],
     ['what can you help me with', 'help'],
 
+    // ── station_count ───────────────────────────────────────
+    ['how many ev stations do we have', 'station_count'],
+    ['how many stations', 'station_count'],
+    ['how many chargers', 'station_count'],
+    ['total stations', 'station_count'],
+    ['number of stations', 'station_count'],
+    ['ilan ang stations', 'station_count'],
+    ['how many stations are there', 'station_count'],
+    ['count of stations', 'station_count'],
+
+    // ── station_report ──────────────────────────────────────
+    ['report on each station for the year of 2026', 'station_report'],
+    ['station report', 'station_report'],
+    ['usage report', 'station_report'],
+    ['yearly report', 'station_report'],
+    ['show me a report', 'station_report'],
+    ['busiest station', 'station_report'],
+    ['station statistics', 'station_report'],
+    ['booking report for 2026', 'station_report'],
+
+    // ── about the site ──────────────────────────────────────
+    ['what is starqe', 'about_app'],
+    ['what is this website', 'about_app'],
+    ['what does this app do', 'about_app'],
+    ['tell me about starqe', 'about_app'],
+    ['how do i book', 'how_to_book'],
+    ['how does booking work', 'how_to_book'],
+    ['paano magbook', 'how_to_book'],
+    ['what is the booking process', 'how_to_book'],
+    ['what cities do you cover', 'coverage_areas'],
+    ['which areas do you cover', 'coverage_areas'],
+    ['where do you operate', 'coverage_areas'],
+    ['difference between ac and dc', 'charger_types'],
+    ['ac vs dc', 'charger_types'],
+    ['what is dc fast charging', 'charger_types'],
+    ['how do i change my password', 'account_help'],
+    ['update my profile', 'account_help'],
+
+    // ── report_issue (must beat station_report) ─────────────
+    ['how do i report a broken station', 'report_issue'],
+    ['this charger is broken', 'report_issue'],
+    ['report a problem', 'report_issue'],
+    ['the station is not working', 'report_issue'],
+    ['sira ang charger', 'report_issue'],
+
     // ── must NOT match anything ─────────────────────────────
     ['asdfghjkl', 'fallback'],
     ['', 'fallback'],
@@ -208,6 +253,9 @@ $E = [
     ['book bukas ng 10pm',                    ['date' => date('Y-m-d', strtotime('+1 day')), 'time' => '22:00']],
     ['book at 12am',                          ['time' => '00:00']],
     ['book at 12pm',                          ['time' => '12:00']],
+    ['report on each station for the year of 2026', ['year' => 2026]],
+    ['station report for this year',          ['year' => (int)date('Y')]],
+    ['usage report last year',                ['year' => (int)date('Y') - 1]],
 ];
 $ep = 0; $ef = [];
 foreach ($E as [$text, $want]) {

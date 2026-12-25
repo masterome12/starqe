@@ -79,15 +79,90 @@ function aiIntents(): array {
                         ['favorite', 'favourite', 'favorites', 'favourites', 'saved', 'station', 'stations', 'paborito']],
             'any'   => [],
         ],
+        // "How MANY" rather than "how much" is the whole distinction from
+        // price_query, so the two tables must not share a quantity word.
+        'station_count' => [
+            'exact' => ['how many stations', 'how many ev stations', 'how many chargers',
+                        'how many ev stations do we have', 'how many stations do we have',
+                        'total stations', 'number of stations', 'station count', 'how many are there',
+                        'ilan ang station', 'ilan ang stations', 'ilang station', 'how many do we have',
+                        'how many stations are there', 'count of stations', 'how many locations'],
+            'all'   => [['how', 'total', 'number', 'count', 'ilan', 'ilang'],
+                        ['many', 'station', 'charger', 'location', 'site', 'stations']],
+            'any'   => [],
+        ],
+        'station_report' => [
+            'exact' => ['station report', 'report on each station', 'report for each station',
+                        'usage report', 'yearly report', 'annual report', 'performance report',
+                        'booking report', 'show me a report', 'generate a report', 'give me a report',
+                        'station statistics', 'station stats', 'how are the stations doing',
+                        'which station is busiest', 'busiest station', 'top stations'],
+            'all'   => [['report', 'summary', 'statistics', 'stats', 'performance', 'breakdown', 'overview'],
+                        ['station', 'stations', 'booking', 'bookings', 'year', 'revenue', 'usage', 'each', '2026', '2025']],
+            'any'   => ['report', 'statistics'],
+        ],
         'greeting' => [
             'exact' => ['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening', 'kumusta',
-                        'kamusta', 'magandang araw', 'yo'],
+                        'kamusta', 'magandang araw', 'yo', 'hiya', 'howdy', 'good day'],
             'all'   => [],
             'any'   => [],
         ],
+        // Must outscore station_report, which also owns the word "report".
+        // The distinction is report-a-problem versus report-the-numbers,
+        // and only the problem sense pairs it with a fault word.
+        'report_issue' => [
+            'exact' => ['report a broken', 'report a problem', 'report an issue', 'report a fault',
+                        'broken charger', 'broken station', 'not working', 'is broken', 'out of order',
+                        'report a station', 'sira ang charger', 'file a complaint'],
+            'all'   => [['report', 'broken', 'sira', 'complaint', 'issue', 'problem', 'fault', 'damaged'],
+                        ['charger', 'station', 'port', 'plug', 'broken', 'working', 'problem', 'issue']],
+            'any'   => [],
+        ],
+
+        // ── Questions about the site itself ─────────────────
+        'about_app' => [
+            'exact' => ['what is starqe', 'what is this', 'what is this website', 'what is this app',
+                        'what does this app do', 'what does starqe do', 'about starqe', 'about this site',
+                        'tell me about starqe', 'ano ang starqe', 'what is this site for'],
+            'all'   => [['what', 'about', 'ano'], ['starqe', 'site', 'website', 'app', 'application', 'this']],
+            'any'   => ['starqe'],
+        ],
+        'how_to_book' => [
+            'exact' => ['how do i book', 'how to book', 'how does booking work', 'how do i reserve',
+                        'how do bookings work', 'paano magbook', 'paano mag book', 'how do i make a booking',
+                        'what is the booking process', 'how do i charge my car here'],
+            'all'   => [['how', 'paano', 'process', 'steps'],
+                        ['book', 'booking', 'reserve', 'reservation', 'magbook']],
+            'any'   => [],
+        ],
+        'coverage_areas' => [
+            'exact' => ['what cities', 'which cities', 'what areas', 'which areas', 'where do you operate',
+                        'what cities do you cover', 'where are your stations', 'coverage', 'service area',
+                        'saang lugar', 'anong mga lugar', 'do you cover', 'what locations'],
+            'all'   => [['what', 'which', 'where', 'saan', 'anong'],
+                        ['city', 'cities', 'area', 'areas', 'cover', 'coverage', 'operate', 'region', 'location', 'lugar']],
+            'any'   => ['coverage'],
+        ],
+        'charger_types' => [
+            'exact' => ['what is dc', 'what is ac', 'difference between ac and dc', 'ac vs dc',
+                        'what is fast charging', 'what is dc fast charging', 'which is faster',
+                        'what charger types', 'types of chargers', 'ac or dc'],
+            'all'   => [['what', 'which', 'difference', 'explain', 'types', 'type'],
+                        ['ac', 'dc', 'fast', 'charger', 'charging', 'kw', 'kwh']],
+            'any'   => [],
+        ],
+        'account_help' => [
+            'exact' => ['how do i change my password', 'change my password', 'update my profile',
+                        'edit my profile', 'my account', 'account settings', 'how do i update my details',
+                        'reset my password', 'change my email'],
+            'all'   => [['change', 'update', 'edit', 'reset', 'my'],
+                        ['password', 'profile', 'account', 'email', 'details', 'name']],
+            'any'   => [],
+        ],
         'help' => [
-            'exact' => ['help', 'what can you do', 'how does this work', 'commands', 'tulong', 'ano kaya mo'],
-            'all'   => [['what', 'how', 'ano'], ['do', 'work', 'help', 'tulong', 'use']],
+            'exact' => ['help', 'what can you do', 'how does this work', 'commands', 'tulong', 'ano kaya mo',
+                        'what can i ask', 'what can i ask you', 'options', 'menu', 'guide me'],
+            'all'   => [['what', 'how', 'ano'], ['do', 'work', 'help', 'tulong', 'use', 'ask']],
             'any'   => ['help'],
         ],
     ];
@@ -246,6 +321,16 @@ function aiEntities(string $norm): array {
         $e['time'] = sprintf('%02d:%02d', (int)$m[1], (int)$m[2]);
     }
     if (preg_match('/\b(\d{1,2})\s*(hours?|hrs?|oras)\b/', $norm, $m)) $e['duration_hours'] = (int)$m[1];
+
+    // A bare four-digit year, for reports. Matched after the date rules
+    // above so "2026-03-01" is read as a date and not mistaken for a year,
+    // and bounded so a reference number or a price cannot look like one.
+    if (preg_match('/\b(20[0-9]{2})\b/', $norm, $m) && empty($e['date'])) {
+        $y = (int)$m[1];
+        if ($y >= 2020 && $y <= (int)date('Y') + 1) $e['year'] = $y;
+    } elseif (preg_match('/\bthis year\b/', $norm))  $e['year'] = (int)date('Y');
+    elseif (preg_match('/\blast year\b/', $norm))    $e['year'] = (int)date('Y') - 1;
+
     return $e;
 }
 

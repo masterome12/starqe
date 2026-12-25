@@ -88,8 +88,12 @@
     wrap.className = 'ai-cards';
     list.forEach(s => {
       const sub  = [s.barangay, s.city].filter(Boolean).join(', ');
-      const dist = (s.distance === null || s.distance === undefined)
-        ? '' : `<span class="ai-card-dist">${(+s.distance).toFixed(1)} km</span>`;
+      // A report row carries its own figure ("3 bookings"); a search
+      // result carries a distance. Only one is ever meaningful.
+      const end = s.metric
+        ? `<span class="ai-card-dist">${APP.esc(s.metric)}</span>`
+        : (s.distance === null || s.distance === undefined)
+          ? '' : `<span class="ai-card-dist">${(+s.distance).toFixed(1)} km</span>`;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ai-card';
@@ -99,7 +103,7 @@
           <span class="ai-card-name">${APP.esc(s.station_name)}</span>
           <span class="ai-card-sub">${APP.esc(sub)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh · ${s.available_ports}/${s.total_ports} ports</span>
         </span>
-        <span class="ai-card-end">${dist}<i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i></span>`;
+        <span class="ai-card-end">${end}<i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i></span>`;
       b.onclick = () => bookStation(s);
       wrap.appendChild(b);
     });
