@@ -1,0 +1,1101 @@
+﻿module,no,intent,question,answer
+dashboard,1,dashboard_overview,What is the Dashboard?,"The Dashboard provides a summary of EV station-planning information available in the system. Use the cards, charts, and summaries shown on this page to review current activity."
+dashboard,2,dashboard_metrics,What information can I see on the Dashboard?,"The Dashboard may summarize station counts, booking activity, registered users, reports, and planning indicators, depending on the widgets enabled in your account."
+dashboard,3,dashboard_station_count,How many EV charging stations are registered?,"I can help check the registered station count. The answer should be taken from the current station records, not a fixed number."
+dashboard,4,dashboard_active_stations,How many stations are active?,The active-station total should be calculated from station records using the system's configured status values.
+dashboard,5,dashboard_inactive_stations,How many stations are inactive or unavailable?,The unavailable total should be calculated from station records. I can also help you open Stations to review individual records.
+dashboard,6,dashboard_user_count,How many users are registered?,The registered-user total should come from the current Users records.
+dashboard,7,dashboard_booking_count,How many bookings have been made?,The booking total should be retrieved from the current Bookings records. Specify a date range if you need a period-specific count.
+dashboard,8,dashboard_recent_activity,What are the latest system activities?,"Review the latest activity summary, or open History Log for the recorded events and timestamps."
+dashboard,9,dashboard_date_filter,Can I see a summary for a specific date?,"If date filtering is available on the Dashboard, choose the required start and end dates. Otherwise, use the relevant report or history filters."
+dashboard,10,dashboard_count_mismatch,Why is a Dashboard number different from the Stations page?,"The pages may use different filters, status definitions, or refresh times. Compare the selected filters and record statuses, then refresh both views."
+dashboard,11,dashboard_refresh,Does the Dashboard update automatically?,"Automatic updating depends on the website configuration. If the figures look outdated, refresh the page and check whether the underlying records have been updated."
+dashboard,12,dashboard_export,Can I export Dashboard data?,"Export availability depends on the Dashboard controls. If no export option is shown, check Reports for supported downloadable summaries."
+dashboard,13,dash_count_pending_bookings,How many pending bookings are there?,The number of pending bookings should be queried from current records. Use the Bookings status filter to verify.
+dashboard,14,dash_count_approved_bookings,How many approved bookings are there?,The number of approved bookings should be queried from current records. This applies only if approval is part of your workflow.
+dashboard,15,dash_count_cancelled_bookings,How many cancelled bookings are there?,The number of cancelled bookings should be queried from current records. State a date range for a period total.
+dashboard,16,dash_count_completed_bookings,How many completed bookings are there?,The number of completed bookings should be queried from current records. State a date range for a period total.
+dashboard,17,dash_count_rejected_bookings,How many rejected bookings are there?,The number of rejected bookings should be queried from current records. This applies only if rejection is supported.
+dashboard,18,dash_count_todays_bookings,How many bookings scheduled today are there?,The number of bookings scheduled today should be queried from current records. The system timezone defines 'today'.
+dashboard,19,dash_count_admin_users,How many administrator accounts are there?,The number of administrator accounts should be queried from current records. Only authorized roles should see this.
+dashboard,20,dash_count_active_users,How many active user accounts are there?,The number of active user accounts should be queried from current records. 'Active' follows the system's account status.
+dashboard,21,dash_count_inactive_users,How many deactivated user accounts are there?,The number of deactivated user accounts should be queried from current records. Only authorized roles should see this.
+dashboard,22,dash_count_maintenance_stations,How many stations under maintenance are there?,The number of stations under maintenance should be queried from current records. This requires a maintenance status in the system.
+dashboard,23,dash_count_candidate_sites,How many candidate sites saved are there?,The number of candidate sites saved should be queried from current records. This requires stored Siting Optimiser candidates.
+dashboard,24,dash_count_saved_scenarios,How many saved planning scenarios are there?,The number of saved planning scenarios should be queried from current records. This requires scenario saving to be supported.
+dashboard,25,dash_period_today,How many bookings were made today?,I can count bookings today from current records. The system timezone defines the day.
+dashboard,26,dash_period_yesterday,How many bookings were made yesterday?,I can count bookings yesterday from current records. The system timezone defines the day.
+dashboard,27,dash_period_this_week,How many bookings were made this week?,I can count bookings this week from current records. Confirm which day your week starts on.
+dashboard,28,dash_period_last_week,How many bookings were made last week?,I can count bookings last week from current records. Confirm which day your week starts on.
+dashboard,29,dash_period_this_month,How many bookings were made this month?,I can count bookings this month from current records. The total may still change.
+dashboard,30,dash_period_last_month,How many bookings were made last month?,I can count bookings last month from current records. Status filters affect the total.
+dashboard,31,dash_period_this_year,How many bookings were made this year?,I can count bookings this year from current records. This is a year-to-date figure.
+dashboard,32,dash_chart_bar_chart,How do I read the bar chart on the Dashboard?,"If the Dashboard shows the bar chart, check its title, axis labels and date range. Bar length compares categories."
+dashboard,33,dash_chart_line_chart,How do I read the line chart on the Dashboard?,"If the Dashboard shows the line chart, check its title, axis labels and date range. The line shows change over time."
+dashboard,34,dash_chart_pie_chart,How do I read the pie or donut chart on the Dashboard?,"If the Dashboard shows the pie or donut chart, check its title, axis labels and date range. Each slice is a share of the total."
+dashboard,35,dash_chart_kpi_card,How do I read the summary cards on the Dashboard?,"If the Dashboard shows the summary cards, check its title, axis labels and date range. Each card is a single current total."
+dashboard,36,dash_chart_trend_arrow,How do I read the trend indicator on the Dashboard?,"If the Dashboard shows the trend indicator, check its title, axis labels and date range. Check which earlier period it compares against."
+dashboard,37,dash_chart_legend,How do I read the chart legend on the Dashboard?,"If the Dashboard shows the chart legend, check its title, axis labels and date range. It maps colors to categories."
+dashboard,38,dash_open,How do I open the Dashboard?,Select Dashboard in the sidebar.
+dashboard,39,dash_home,Is the Dashboard the home page?,"It may be the landing page after sign-in, depending on your configuration."
+dashboard,40,dash_roles,Does everyone see the same Dashboard?,Not necessarily. Widgets may differ by role and permission.
+dashboard,41,dash_customize,Can I customize my Dashboard?,Only if the page provides layout or widget settings.
+dashboard,42,dash_add_widget,Can I add a new widget?,Widgets can be added only if the website supports customization.
+dashboard,43,dash_hide_widget,Can I hide a widget I don't need?,Use a hide or settings control if one is shown.
+dashboard,44,dash_move_widget,Can I rearrange the cards?,Rearranging works only if the layout is editable.
+dashboard,45,dash_click_card,What happens if I click a summary card?,"Some cards link to the related page. If nothing opens, use the sidebar."
+dashboard,46,dash_drilldown,How do I see the records behind a total?,Open the related module and apply the same status and date filters.
+dashboard,47,dash_blank,Why is my Dashboard blank?,"Check your connection and permissions, refresh, and confirm that records exist."
+dashboard,48,dash_zero,Why does a card show zero?,"There may be no matching records, or a filter or permission may exclude them."
+dashboard,49,dash_loading,Why is the Dashboard stuck loading?,"Refresh the page. If it persists, record any error message and contact support."
+dashboard,50,dash_slow,Why is the Dashboard slow?,"Large date ranges, network speed or server load can slow it. Try a narrower range."
+dashboard,51,dash_chart_missing,Why is a chart not showing?,"The widget may have no data, be disabled for your role, or have failed to load."
+dashboard,52,dash_last_updated,When were the Dashboard figures last updated?,"Check for a last-updated time. If none is shown, refresh to request current data."
+dashboard,53,dash_manual_refresh,How do I refresh the Dashboard figures?,"Use the refresh control if available, or reload the page."
+dashboard,54,dash_realtime,Are Dashboard numbers real time?,Only if the system pushes live data. Otherwise they reflect the last load.
+dashboard,55,dash_compare_month,Can I compare this month with last month?,Use comparison controls if available; otherwise run two reports with each range.
+dashboard,56,dash_busiest_station,Which station has the most bookings?,Count bookings per station from current records for a chosen period.
+dashboard,57,dash_least_station,Which station has the fewest bookings?,"Count bookings per station for the same period, including stations with none."
+dashboard,58,dash_peak_hour,What is the busiest booking time?,This needs booking start times grouped by hour. Use Reports if supported.
+dashboard,59,dash_peak_day,What is the busiest day of the week?,This needs bookings grouped by weekday for a chosen period.
+dashboard,60,dash_booking_trend,Are bookings increasing or decreasing?,Compare equal periods using booking records; avoid judging from one day.
+dashboard,61,dash_user_growth,How many new users registered this month?,This needs account creation dates in Users records.
+dashboard,62,dash_station_growth,How many stations were added this month?,This needs station creation dates or log entries.
+dashboard,63,dash_status_split,What is the breakdown of station statuses?,Group current station records by their configured status values.
+dashboard,64,dash_booking_split,What is the breakdown of booking statuses?,Group booking records by status for your chosen period.
+dashboard,65,dash_connector_split,How many stations offer each connector type?,"Group station records by connector field, if recorded."
+dashboard,66,dash_total_power,What is the total installed charging power?,Sum recorded charger kW ratings; incomplete records make the total partial.
+dashboard,67,dash_utilisation,What is the charger utilisation rate?,It is available only if the system defines it and records usage time.
+dashboard,68,dash_revenue,Does the Dashboard show revenue?,Only if the system records payments. Do not assume it does.
+dashboard,69,dash_energy,Does the Dashboard show energy delivered?,Only if charger telemetry or session kWh is recorded.
+dashboard,70,dash_coverage_score,Is there a coverage score on the Dashboard?,"If not shown, check Coverage Planner results."
+dashboard,71,dash_alerts,Does the Dashboard show alerts?,Alerts appear only if the system has a notification or warning feature.
+dashboard,72,dash_needs_attention,What needs my attention today?,"Review pending bookings, unavailable stations and recent log entries available to you."
+dashboard,73,dash_print,Can I print the Dashboard?,Use your browser's print function and check the preview for clipped charts.
+dashboard,74,dash_screenshot,How do I share a Dashboard view?,"Export or capture it only if permitted, and remove sensitive information."
+dashboard,75,dash_location_filter,Can I filter the Dashboard by area?,Only if a location filter exists; otherwise filter in Stations or Reports.
+dashboard,76,dash_station_filter,Can I view Dashboard figures for one station?,"Use a station filter if available, or search that station in Bookings."
+dashboard,77,dash_reset_filter,How do I clear Dashboard filters?,"Use the reset control, or reload the page if filters are not saved."
+dashboard,78,dash_date_range,Which date range do the Dashboard totals cover?,Check the card label or filter. Do not assume all-time.
+dashboard,79,dash_timezone,What timezone does the Dashboard use?,It follows system settings; confirm with an administrator.
+dashboard,80,dash_accuracy,Can I rely on Dashboard figures for a formal report?,Verify them against source records and state the date they were retrieved.
+dashboard,81,dash_definitions,Where can I find the definition of each metric?,Check tooltips or documentation. Ask an administrator if a metric is undefined.
+dashboard,82,dash_tooltip,Can I see exact values on a chart?,Hover or tap a data point if tooltips are enabled.
+dashboard,83,dash_mobile,Does the Dashboard fit on a phone screen?,It depends on responsive design. Rotate the device or use a larger screen if charts are cramped.
+dashboard,84,dash_dark_mode,Can I change the Dashboard theme?,Only if the website offers a theme setting.
+dashboard,85,dash_keyboard,Can I use the Dashboard with a keyboard?,Try Tab and Enter. Report any control that cannot be reached.
+dashboard,86,dash_after_add,Why didn't the count change after I added a station?,"Confirm the save succeeded, then refresh and check filters."
+dashboard,87,dash_after_cancel,Why is a cancelled booking still counted?,The card may count all bookings regardless of status. Check its definition.
+dashboard,88,dash_vs_bookings,Why does the booking total differ from the Bookings page?,"Compare date range, status inclusion and refresh time."
+dashboard,89,dash_vs_users,Why does the user total differ from the Users page?,One view may exclude deactivated accounts.
+dashboard,90,dash_summary_request,Can you give me a system overview?,"I can summarize the station, booking and user figures your role permits."
+dashboard,91,dash_weekly_summary,Can I get a weekly summary?,"Use Reports with a seven-day range, if supported."
+dashboard,92,dash_decision,How can planners use the Dashboard?,"Use it to spot issues, then confirm details in Coverage Planner, Siting Optimiser or Reports."
+dashboard,93,dash_start_day,What should I check first when I sign in?,"Check the Dashboard for unusual totals, pending items and recent activity."
+dashboard,94,dash_wrong_value,What if a Dashboard figure looks wrong?,"Note the card, filters and time, compare source records, and report the difference."
+dashboard,95,dash_cached,Why do two users see different totals?,"Their roles, filters or page load times may differ."
+dashboard,96,dash_history_link,How do I find who caused a sudden change in totals?,Check History Log around the time of the change.
+dashboard,97,dash_export_chart,Can I download a single chart?,Only if the chart has a download option.
+dashboard,98,dash_help,Where can I get help understanding the Dashboard?,"Ask me about a specific card or chart, or contact your administrator."
+dashboard,99,dash_favorite,Can I pin an important metric?,Pinning works only if the website supports it.
+dashboard,100,dash_next_step,What should I do if unavailable stations increase?,"Open Stations, filter by status and review each affected record and its bookings."
+live_map,1,map_overview,What is the Live Map?,The Live Map displays EV charging-station locations geographically so you can explore where stations are situated.
+live_map,2,map_find_station,How do I find a charging station on the map?,Open Live Map and use the available search or map navigation controls to locate a station. You can also search by station name or area if search is enabled.
+live_map,3,map_near_me,Can I see stations near my location?,"If location access and nearby search are enabled, allow location access and use the nearby-station option. Otherwise, search using a city, address, or landmark."
+live_map,4,map_search_city,How do I search for stations in a city?,"Enter the city or area in the map search field, if available, or navigate the map to that location."
+live_map,5,map_marker_legend,What do the map markers mean?,Map markers represent station locations. Their colors or icons should be interpreted using the map legend; do not assume a status from color unless the legend defines it.
+live_map,6,map_filter_connector,Can I filter stations by connector type?,Use the map filters if connector-type filtering is enabled. Select the connector type you need and review the matching stations.
+live_map,7,map_filter_speed,Can I filter stations by charging speed?,"If power or charging-speed filters are available, choose the required range or charger category to narrow the map results."
+live_map,8,map_filter_availability,Can I view only available stations?,Use the availability or status filter if it is supported. Availability should come from current station data and may change.
+live_map,9,map_station_details,How do I view a station's details?,"Select the station marker to open its information panel, if available. Review the station name, address, charger information, and displayed status."
+live_map,10,map_directions,Can I get directions to a station?,"If directions are integrated, select the station and use the directions control. Otherwise, copy its address or coordinates into your preferred navigation app."
+live_map,11,map_missing_station,Why is a station missing from the map?,"Check whether the station has a valid address or coordinates, is included by the current filters, and is eligible for map display. Ask an administrator to correct incomplete location data."
+live_map,12,map_wrong_location,Why is a station marker in the wrong place?,The station's saved coordinates may be inaccurate. Open its record in Stations and have an authorized user verify and correct the location.
+live_map,13,map_realtime_status,Does the map show real-time charger availability?,"Only treat availability as real time if the system receives live charger-status data. Otherwise, explain that the displayed status reflects the latest saved update."
+live_map,14,map_view_modes,Can I switch between map and list view?,"Use the map/list toggle if the website provides one. If no toggle is visible, the current page may support map view only."
+live_map,15,map_area_count,Can I see the number of stations in the current map area?,"If the map provides a result count, use the count after filters are applied. Do not estimate a count from visible markers."
+live_map,16,map_filter_status,Can I filter the map by station status?,Filtering by station status works only if the map provides that filter. Status values follow the system configuration.
+live_map,17,map_filter_power,Can I filter the map by minimum power output?,Filtering by minimum power output works only if the map provides that filter. Power is measured in kW.
+live_map,18,map_filter_ac_dc,Can I filter the map by AC or DC charging?,Filtering by AC or DC charging works only if the map provides that filter. This needs the current type in station records.
+live_map,19,map_filter_operator,Can I filter the map by operator or owner?,Filtering by operator or owner works only if the map provides that filter. This needs an operator field.
+live_map,20,map_filter_city,Can I filter the map by city or municipality?,Filtering by city or municipality works only if the map provides that filter. You can also pan the map to the area.
+live_map,21,map_filter_barangay,Can I filter the map by barangay or district?,Filtering by barangay or district works only if the map provides that filter. This needs address or boundary data.
+live_map,22,map_filter_hours,Can I filter the map by opening hours?,Filtering by opening hours works only if the map provides that filter. This needs operating hours in station records.
+live_map,23,map_filter_open_now,Can I filter the map by stations open now?,Filtering by stations open now works only if the map provides that filter. This needs operating hours and the system timezone.
+live_map,24,map_filter_bookable,Can I filter the map by bookable stations?,Filtering by bookable stations works only if the map provides that filter. This needs a bookable flag or booking rules.
+live_map,25,map_filter_amenities,Can I filter the map by nearby amenities?,Filtering by nearby amenities works only if the map provides that filter. This needs amenity data.
+live_map,26,map_filter_charger_count,Can I filter the map by number of chargers?,Filtering by number of chargers works only if the map provides that filter. This needs charger quantities.
+live_map,27,map_filter_type2,Can I filter the map by Type 2 connectors?,Filtering by Type 2 connectors works only if the map provides that filter. Check your vehicle's inlet before choosing.
+live_map,28,map_filter_ccs,Can I filter the map by CCS connectors?,Filtering by CCS connectors works only if the map provides that filter. Check your vehicle's inlet before choosing.
+live_map,29,map_filter_chademo,Can I filter the map by CHAdeMO connectors?,Filtering by CHAdeMO connectors works only if the map provides that filter. Check your vehicle's inlet before choosing.
+live_map,30,map_filter_gbt,Can I filter the map by GB/T connectors?,Filtering by GB/T connectors works only if the map provides that filter. Check your vehicle's inlet before choosing.
+live_map,31,map_control_zoom_in,How do I zoom in on the map?,"To zoom in, use the map controls. Use the plus button, scroll wheel or pinch gesture."
+live_map,32,map_control_zoom_out,How do I zoom out on the map?,"To zoom out, use the map controls. Use the minus button, scroll wheel or pinch gesture."
+live_map,33,map_control_pan,How do I move around on the map?,"To move around, use the map controls. Drag the map with a mouse or finger."
+live_map,34,map_control_reset,How do I reset the view on the map?,"To reset the view, use the map controls. Use a reset control if shown, or reload the page."
+live_map,35,map_control_recenter,How do I return to my location on the map?,"To return to my location, use the map controls. Use the locate button, if location access is allowed."
+live_map,36,map_control_fullscreen,How do I go full screen on the map?,"To go full screen, use the map controls. Use the full-screen button if provided."
+live_map,37,map_control_satellite,How do I switch to satellite view on the map?,"To switch to satellite view, use the map controls. This works only if a satellite layer is offered."
+live_map,38,map_control_traffic,How do I show traffic on the map?,"To show traffic, use the map controls. This works only if a traffic layer is integrated."
+live_map,39,map_control_close_popup,How do I close a station popup on the map?,"To close a station popup, use the map controls. Use the close button or click elsewhere."
+live_map,40,map_control_clear_filters,How do I clear all filters on the map?,"To clear all filters, use the map controls. Use the clear or reset button, if shown."
+live_map,41,map_open,How do I open the Live Map?,Select Live Map in the sidebar.
+live_map,42,map_blank,Why is the map blank?,"Check your connection, browser settings and blockers, then refresh."
+live_map,43,map_tiles,Why are parts of the map grey?,Map tiles may not have loaded. Zoom slightly or refresh.
+live_map,44,map_slow,Why is the map loading slowly?,A slow connection or many markers can delay it. Narrow the filters.
+live_map,45,map_location_denied,Why can't the map find my location?,Allow location permission in your browser and turn on device location.
+live_map,46,map_location_wrong,Why is my current location inaccurate?,"Device positioning can be approximate, especially indoors. Search an address instead."
+live_map,47,map_location_privacy,Is my location saved?,I can't confirm that without the site's privacy policy. Check it or ask an administrator.
+live_map,48,map_nearest,Which is the nearest charging station?,"If location and nearby search are enabled, sort by distance. Verify availability before travelling."
+live_map,49,map_nearest_fast,Where is the nearest fast charger?,"Combine nearby search with a power filter, if both exist."
+live_map,50,map_distance,How far is a station from me?,A distance appears only if location features calculate it. Straight-line differs from road distance.
+live_map,51,map_travel_time,How long will it take to reach a station?,Use a navigation app unless travel time is integrated.
+live_map,52,map_route_chargers,Can I find chargers along my route?,Only if route search is supported; otherwise search areas along the way.
+live_map,53,map_search_name,How do I locate a station by name?,"Enter the name in map search, or find it in Stations."
+live_map,54,map_search_address,Can I search by address?,"Yes, if address search is integrated."
+live_map,55,map_search_landmark,Can I search near a landmark?,This works if the map's geocoding recognizes the landmark.
+live_map,56,map_search_coords,Can I search using coordinates?,"Enter latitude then longitude, if the search accepts coordinates."
+live_map,57,map_search_noresult,Why does the map search return nothing?,"Check spelling, try a broader area and clear filters."
+live_map,58,map_marker_click,What happens when I click a marker?,It may open a panel with station details.
+live_map,59,map_cluster,What do numbered circles on the map mean?,They are usually clusters of nearby stations. Zoom in to separate them.
+live_map,60,map_overlap,Why are markers overlapping?,Stations may share a location. Zoom in or check the list.
+live_map,61,map_marker_color,Why is a marker grey or red?,Check the legend; colors have no fixed meaning.
+live_map,62,map_marker_missing_legend,Where is the map legend?,"Look for a legend or info button. If none exists, ask an administrator."
+live_map,63,map_popup_info,What details appear in a station popup?,"Possibly name, address, status, connectors and power, depending on configuration."
+live_map,64,map_popup_hours,Can I see a station's operating hours?,Only if hours are stored and displayed.
+live_map,65,map_popup_price,Can I see charging prices on the map?,Only if pricing data is recorded. Confirm prices with the operator.
+live_map,66,map_popup_slots,Can I see how many chargers are free?,Only with per-charger availability data.
+live_map,67,map_popup_updated,When was a station's status last updated?,Check the station panel for an update time.
+live_map,68,map_popup_photo,Are there photos of the station?,Only if station images are supported.
+live_map,69,map_popup_contact,How do I contact a station?,"Use contact details in the station record, if provided."
+live_map,70,map_book,Can I book a station from the map?,"If a booking button exists, use it; otherwise open Bookings."
+live_map,71,map_favorite,Can I save a favorite station?,Only if the website supports favorites.
+live_map,72,map_share,Can I share a station location?,"Use a share control, or copy the address or coordinates."
+live_map,73,map_copy_coords,How do I copy a station's coordinates?,Copy them from the station panel or station record.
+live_map,74,map_external_app,Can I open a station in Google Maps?,"Use the directions link if present, or paste the coordinates."
+live_map,75,map_offline,Can I use the map offline?,Offline use is unlikely unless the site specifically supports it.
+live_map,76,map_report_closed,What if a station on the map is closed?,Report it to an administrator so the status can be verified and updated.
+live_map,77,map_report_broken,How do I report a broken charger?,"Use the site's support process with station name, charger and time."
+live_map,78,map_add_station,Can I add a station directly from the map?,Only if map-based creation exists; otherwise use Stations.
+live_map,79,map_move_pin,Can I drag a marker to correct it?,Only if authorized editing on the map is supported.
+live_map,80,map_draw_area,Can I draw an area on the map?,Drawing tools appear only if implemented. Check Coverage Planner too.
+live_map,81,map_measure,Can I measure distance between two stations?,Use a measure tool if available.
+live_map,82,map_heatmap,Is there a heatmap of stations?,Only if the map provides a density layer.
+live_map,83,map_coverage_layer,Can I see coverage circles on the Live Map?,Check for a coverage layer; otherwise use Coverage Planner.
+live_map,84,map_candidates,Are candidate sites shown on the Live Map?,Only if the map includes planning layers. Candidates are not existing stations.
+live_map,85,map_inactive_show,Are inactive stations shown on the map?,It depends on the map's display rules and your filters.
+live_map,86,map_count_mismatch,Why does the map show fewer stations than Stations?,"Records without coordinates, or filtered statuses, may be hidden."
+live_map,87,map_print,Can I print the map?,Use a print option or browser print and check the preview.
+live_map,88,map_export,Can I export map locations?,Only if an export exists; otherwise export from Stations or Reports.
+live_map,89,map_auto_refresh,Does the map refresh by itself?,It depends on configuration. Reload to get the latest saved data.
+live_map,90,map_mobile,Can I use the Live Map on my phone?,It should work if the site is responsive; use touch gestures.
+live_map,91,map_keyboard,Can I browse stations without using the map?,Use a list view or the Stations page as an accessible alternative.
+live_map,92,map_color_blind,What if I can't distinguish marker colors?,Open the station panel to read the status text.
+live_map,93,map_new_station,Why is a newly added station not visible yet?,"Refresh, confirm the save and coordinates, and clear filters."
+live_map,94,map_duplicate_pin,Why does one station appear twice?,There may be duplicate records. Ask an administrator to compare them.
+live_map,95,map_permission,Why are some stations hidden from me?,Visibility may be limited by role or publication rules.
+live_map,96,map_default_area,Why does the map open on a different city?,The default view is configured in the system. Search for your area.
+live_map,97,map_accuracy,How accurate are the station pins?,They are as accurate as the saved coordinates.
+live_map,98,map_safety,Is a station safe to visit at night?,The map can't verify safety. Check with the operator.
+live_map,99,map_city_compare,Which city has the most stations?,Count station records by city; visible markers alone can mislead.
+live_map,100,map_scale,Is there a distance scale on the map?,"Look for a scale bar, usually near a map corner, if the map library shows it."
+assistant,1,assistant_capabilities,What can this AI Assistant help me with?,"I can guide you through Dashboard, Live Map, Stations, Users, Bookings, Reports, Siting Optimiser, Coverage Planner, and History Log. I can explain workflows and help locate information available to your account."
+assistant,2,assistant_add_station,How do I add a new charging station?,"Open Stations and choose the add or create option, if your account has permission. Complete the required station details, location, charger information, and status, then save."
+assistant,3,assistant_make_booking,How do I book a charging station?,"Open Bookings and use the create-booking option if available. Select the station, date and time, and any required booking details, then review and submit."
+assistant,4,assistant_generate_report,How do I generate a report?,"Open Reports, choose the report type and available filters, then use the generate or export control if your role permits it."
+assistant,5,assistant_siting,How do I plan a new charging-station location?,Open Siting Optimiser to evaluate candidate locations using the criteria and data configured in the planner. Review the assumptions before relying on a recommendation.
+assistant,6,assistant_coverage,How do I check an area's charging coverage?,"Open Coverage Planner, choose the area or planning scenario, and review the coverage results using the criteria available in that module."
+assistant,7,assistant_write_access,Can the Assistant change station records for me?,I can explain the steps. I can only change records if this website explicitly connects the Assistant to an authorized action and confirms the change.
+assistant,8,assistant_cancel_booking,Can the Assistant cancel a booking?,I can guide you to Bookings. Cancellation should only occur through an authorized control after the booking is identified and the action is confirmed.
+assistant,9,assistant_fallback,Why can't you answer my question?,I may not recognize the wording or may not have access to the required data. Try using a module name or describe the information you need.
+assistant,10,assistant_paraphrase,Can I ask questions in different words?,"Yes. You can ask naturally. I match common phrases and related keywords to supported topics; if the request is unclear, I will ask a short follow-up question."
+assistant,11,assistant_multi_module,Can I ask about more than one module?,Yes. Ask one question at a time when the requests need different filters or actions. I can also explain how modules relate to one another.
+assistant,12,assistant_privacy,Will the Assistant show private user information?,The Assistant should only display information permitted by your account role. Sensitive user details should be hidden unless access is explicitly authorized.
+assistant,13,ast_guide_dashboard,Can you guide me through the Dashboard?,Yes. Tell me your goal and I'll walk you through the Dashboard step by step. Figures depend on your role.
+assistant,14,ast_guide_map,Can you guide me through the Live Map?,Yes. Tell me your goal and I'll walk you through the Live Map step by step. Filters depend on what is enabled.
+assistant,15,ast_guide_stations,Can you guide me through the Stations page?,Yes. Tell me your goal and I'll walk you through the Stations page step by step. Editing requires permission.
+assistant,16,ast_guide_users,Can you guide me through the Users page?,Yes. Tell me your goal and I'll walk you through the Users page step by step. It is usually limited to administrators.
+assistant,17,ast_guide_bookings,Can you guide me through the Bookings page?,Yes. Tell me your goal and I'll walk you through the Bookings page step by step. Availability comes from the system.
+assistant,18,ast_guide_reports,Can you guide me through the Reports page?,Yes. Tell me your goal and I'll walk you through the Reports page step by step. Report types depend on configuration.
+assistant,19,ast_guide_siting,Can you guide me through Siting Optimiser?,Yes. Tell me your goal and I'll walk you through Siting Optimiser step by step. I'll point out the assumptions to check.
+assistant,20,ast_guide_coverage,Can you guide me through Coverage Planner?,Yes. Tell me your goal and I'll walk you through Coverage Planner step by step. I'll point out the threshold and data used.
+assistant,21,ast_guide_history,Can you guide me through the History Log?,Yes. Tell me your goal and I'll walk you through the History Log step by step. Only logged events can be found.
+assistant,22,ast_lang_filipino,Can I ask you in Filipino?,Support for Filipino depends on the phrases added to my rules. Module names help me match your request.
+assistant,23,ast_lang_taglish,Can I ask you in Taglish?,Support for Taglish depends on the phrases added to my rules. Add common code-switched phrases during testing.
+assistant,24,ast_lang_cebuano,Can I ask you in Cebuano?,Support for Cebuano depends on the phrases added to my rules. Use English module names if I miss your meaning.
+assistant,25,ast_lang_short,Can I ask you in short keywords?,"Support for short keywords depends on the phrases added to my rules. For example, 'cancel booking'."
+assistant,26,ast_lang_typos,Can I ask you in words with spelling mistakes?,Support for words with spelling mistakes depends on the phrases added to my rules. Common misspellings need to be listed or fuzzy-matched.
+assistant,27,ast_open,How do I open the Assistant?,Select Assistant in the sidebar.
+assistant,28,ast_greet,Hello,Hello! Which part of EV Station Planner can I help with?
+assistant,29,ast_morning,Good morning,Good morning! What would you like to do in the planner?
+assistant,30,ast_thanks,Thank you,You're welcome. Is there anything else about the planner?
+assistant,31,ast_bye,Goodbye,Goodbye. Come back any time you need help.
+assistant,32,ast_how_are_you,How are you?,"I'm ready to help with stations, bookings, reports and planning."
+assistant,33,ast_identity,Who are you?,"I'm the EV Station Planner assistant, a rule-based guide to the website."
+assistant,34,ast_human,Am I talking to a real person?,No. I'm an automated rule-based assistant.
+assistant,35,ast_rule_based,How do you work?,I match your words to predefined topics and return the related answer or lookup.
+assistant,36,ast_learning,Do you learn from my questions?,A rule-based assistant does not learn by itself; its rules are updated by developers.
+assistant,37,ast_generative,Are you a generative AI?,"This knowledge base is designed for rule matching, not free-form generation."
+assistant,38,ast_accuracy,Can your answers be wrong?,"Yes, if a rule mismatches or data is outdated. Verify important details."
+assistant,39,ast_start,I don't know where to start,"Tell me your goal: find, manage, book, report or plan."
+assistant,40,ast_menu,Show me the main topics,"Dashboard, Live Map, Stations, Users, Bookings, Reports, Siting Optimiser, Coverage Planner and History Log."
+assistant,41,ast_examples,Give me example questions,Try: 'How do I book a station?' or 'Why is my report empty?'
+assistant,42,ast_rephrase,I don't understand your answer,Tell me which step is unclear and I'll suggest a simpler route.
+assistant,43,ast_repeat,Can you repeat that?,"Ask the question again, or name the topic you want."
+assistant,44,ast_more_detail,Can you give more detail?,Name the step or field; I can only add details that are in my knowledge base.
+assistant,45,ast_step_by_step,Can you give me the steps one at a time?,"Yes, if guided flows are enabled. Tell me the task."
+assistant,46,ast_wrong_answer,That is not what I asked,"Sorry. Include the module and action, such as 'export booking report'."
+assistant,47,ast_feedback,How do I give feedback about your answers?,"Use a feedback control if present, or contact support with the question asked."
+assistant,48,ast_escalate,Can I talk to support?,Contact your administrator or the site's support channel.
+assistant,49,ast_emergency,There is a fire or electrical hazard at a charger,"Move away, do not touch the equipment, and call local emergency services immediately."
+assistant,50,ast_smoke,A charger is sparking or smoking,"Stop using it only if safe, keep away, call emergency services and notify the operator."
+assistant,51,ast_vehicle_stuck,The charging cable is stuck in my car,Do not force it. Follow your vehicle manual and contact the station operator.
+assistant,52,ast_off_topic,Can you help with something unrelated?,I'm limited to EV Station Planner topics.
+assistant,53,ast_weather,What's the weather today?,I don't provide weather information in this planner.
+assistant,54,ast_legal,Can you give legal advice about building a station?,No. Consult qualified professionals and the relevant authorities.
+assistant,55,ast_cost,How much does it cost to build a station?,"Costs vary by equipment, grid connection and site. Get quotations; I don't estimate them."
+assistant,56,ast_ev_basics,What is an EV charging station?,Equipment that supplies electricity to recharge an electric vehicle.
+assistant,57,ast_ac_dc,What is the difference between AC and DC charging?,AC is converted by the car's onboard charger; DC supplies the battery directly and is usually faster.
+assistant,58,ast_kw_kwh,What is the difference between kW and kWh?,"kW is power, the charging rate; kWh is energy, the amount delivered."
+assistant,59,ast_connector,What is a connector type?,The physical plug standard; it must be compatible with the vehicle.
+assistant,60,ast_fast,What is fast charging?,"Higher-power charging, commonly DC, with speed also limited by the vehicle."
+assistant,61,ast_charge_time,How long does charging take?,"It depends on battery size, charger power, vehicle limits and starting charge."
+assistant,62,ast_compatibility,Which charger works with my car?,Check the vehicle manual for inlet type and maximum charging power.
+assistant,63,ast_remember,Do you remember our previous chat?,Only if the website stores conversation history.
+assistant,64,ast_save_chat,Can I save this conversation?,"Use a save option if present, or copy the text without sensitive data."
+assistant,65,ast_clear_chat,How do I clear the chat?,Use a clear or new-chat control if available.
+assistant,66,ast_data_collect,Do you store what I type?,That depends on the site's logging policy. Avoid entering passwords or sensitive data.
+assistant,67,ast_password,Should I send you my password?,No. Never share passwords or one-time codes with the Assistant.
+assistant,68,ast_other_user,Can you tell me another user's phone number?,I should not disclose personal information without authorization.
+assistant,69,ast_permissions,Do you know my role?,Only if the application passes your signed-in role to me.
+assistant,70,ast_bypass,Can you give me administrator access?,No. Access must be granted by an authorized administrator.
+assistant,71,ast_confirm,Will you ask before changing anything?,Any connected write action should require explicit confirmation.
+assistant,72,ast_undo,Can you undo my last action?,I can't undo actions unless the system supports it. Check the record and History Log.
+assistant,73,ast_live_data,Can you read live data?,Only if I'm connected to the system's database or API.
+assistant,74,ast_offline,Do you work offline?,The web assistant normally needs a connection.
+assistant,75,ast_slow_reply,Why are you slow to reply?,A data lookup or weak connection may be delaying the response.
+assistant,76,ast_no_reply,Why is the chat not responding?,Refresh the page and try again; report the error if it continues.
+assistant,77,ast_voice,Can I speak instead of type?,Only if voice input is implemented or your device provides dictation.
+assistant,78,ast_links,Can you take me directly to a page?,Only if navigation actions are connected; otherwise use the sidebar.
+assistant,79,ast_search_record,Can you look up a record for me?,"If data access is connected, give the station name or booking reference."
+assistant,80,ast_count,Can you count records for me?,"With data access, tell me the record type, status and date range."
+assistant,81,ast_recommend,Can you recommend a station for me?,"I can help compare location, connector, power and availability data."
+assistant,82,ast_plan_help,Can you help me plan a charging network?,"Start with Coverage Planner for gaps, then evaluate sites in Siting Optimiser."
+assistant,83,ast_training,Is there a tutorial for new users?,I can give a module-by-module introduction.
+assistant,84,ast_admin_tasks,What can administrators do here?,"Typically manage users, stations and settings, subject to configuration."
+assistant,85,ast_user_tasks,What can regular users do here?,"Typically view stations and manage their own bookings, subject to configuration."
+assistant,86,ast_system_about,What is EV Station Planner?,A web system for managing EV charging stations and supporting location planning.
+assistant,87,ast_modules_link,How are the modules connected?,"Station records feed the map, bookings, reports and planning tools; the log records actions, where implemented."
+assistant,88,ast_version,What version of the system is this?,"Check the footer or About page, or ask an administrator."
+assistant,89,ast_contact_dev,Who developed this system?,Check the About page; I don't have that information.
+assistant,90,ast_module_dash,What does the Dashboard module do?,It summarizes planner information.
+assistant,91,ast_module_siting,Which module picks new station sites?,Siting Optimiser evaluates candidate locations.
+assistant,92,ast_module_coverage,Which module finds charging gaps?,Coverage Planner assesses underserved areas.
+assistant,93,ast_module_log,Which module tracks changes?,"History Log lists recorded actions, where logging is enabled."
+assistant,94,ast_two_questions,I have two questions,"Sure. Ask the first one, and we'll take them in order."
+assistant,95,ast_cancel_flow,Stop or never mind,"Okay, I've dropped that request. What would you like instead?"
+assistant,96,ast_yes,Yes,Which action are you confirming? Please name it so I don't assume.
+assistant,97,ast_no,No,Okay. Tell me what you meant or choose a module.
+assistant,98,ast_help,Help,"I can help with stations, map, bookings, users, reports, planning and history."
+assistant,99,ast_frustrated,This is not working,"Sorry about that. Which page and action failed, and what message did you see?"
+assistant,100,ast_urgent,I need help urgently with a booking,"Give the booking reference, and contact the station operator if you are on site."
+stations,1,stations_overview,What is the Stations page?,Stations is where authorized users can review and manage EV charging-station records.
+stations,2,station_add,How do I add a new station?,"Choose Add Station or the equivalent control, enter the required information, verify the location and charger details, and save the record."
+stations,3,station_edit,How do I edit a station?,"Find the station, open its details, choose Edit if available, update the permitted fields, and save your changes."
+stations,4,station_delete,How do I delete a station?,"If deletion is permitted, open the station record and use the delete control. Confirm the correct station first; deletion may affect bookings, reports, and map results."
+stations,5,station_search,How do I search for a station?,"Use the Stations search field, if available. Search by station name, identifier, address, or another supported field."
+stations,6,station_status_filter,How do I filter stations by status?,Use the status filter and select the status values you want to review.
+stations,7,station_status_values,What station statuses are available?,The valid statuses depend on the values configured by your system administrator. Use the status labels shown in the station form or filter.
+stations,8,station_update_status,How do I update a station's status?,"Open the station record, select an allowed status, and save. Make sure the status reflects verified operational information."
+stations,9,station_required_fields,What details should a station record contain?,"A useful record typically includes a station name, address or coordinates, status, charger or connector details, power rating, and any required operational metadata. Follow the form's required-field indicators."
+stations,10,station_address,How do I update the station's address?,Edit the station record and update the address. Verify that the map pin or coordinates still match the corrected address.
+stations,11,station_coordinates,How do I add latitude and longitude?,Enter valid latitude and longitude in the location fields if supported. Check the coordinate order and confirm that the marker appears in the correct place.
+stations,12,station_charger_count,How do I record the number of chargers?,"Open the station record and enter the charger quantity in the designated field, if provided."
+stations,13,station_connectors,How do I record connector types?,Select the connector types supported by the station using the options provided by the form.
+stations,14,station_power,How do I record charging power?,"Enter the charger power rating using the unit requested by the form, commonly kilowatts (kW). Do not mix kW with kWh."
+stations,15,station_duplicates,How do I find duplicate stations?,"Search using station name, address, and coordinates. Compare possible matches before merging or removing anything."
+stations,16,station_save_error,Why can't I save a station?,"Check required fields, field formats, duplicate restrictions, location values, and your account permissions. Read any validation message shown by the form."
+stations,17,station_not_on_map,Why is my station not appearing in Live Map?,"Verify that the record is saved, has valid coordinates, meets the map's display rules, and is not excluded by filters."
+stations,18,station_bulk_import,Can I import multiple stations?,Bulk import is available only if the website provides an import feature. Use its required template and validate the data before importing.
+stations,19,station_export,Can I export the station list?,"Use the export control if available and permitted by your role. Otherwise, check Reports for station-list exports."
+stations,20,station_edit_field_name,How do I update a station's name?,"Open the station record, choose Edit, change the name and save, if permitted. Keep naming consistent to avoid duplicates."
+stations,21,station_edit_field_hours,How do I update a station's operating hours?,"Open the station record, choose Edit, change the operating hours and save, if permitted. This needs an hours field."
+stations,22,station_edit_field_contact,How do I update a station's contact number?,"Open the station record, choose Edit, change the contact number and save, if permitted. Use the official business contact."
+stations,23,station_edit_field_email,How do I update a station's contact email?,"Open the station record, choose Edit, change the contact email and save, if permitted. Verify the address format."
+stations,24,station_edit_field_operator,How do I update a station's operator or owner?,"Open the station record, choose Edit, change the operator or owner and save, if permitted. Confirm the change with the organization."
+stations,25,station_edit_field_price,How do I update a station's charging price?,"Open the station record, choose Edit, change the charging price and save, if permitted. This applies only if pricing is stored."
+stations,26,station_edit_field_description,How do I update a station's description?,"Open the station record, choose Edit, change the description and save, if permitted. Keep it factual."
+stations,27,station_edit_field_photo,How do I update a station's photo?,"Open the station record, choose Edit, change the photo and save, if permitted. This needs image upload support."
+stations,28,station_edit_field_amenities,How do I update a station's amenities?,"Open the station record, choose Edit, change the amenities and save, if permitted. List only verified amenities."
+stations,29,station_edit_field_landmark,How do I update a station's landmark or directions note?,"Open the station record, choose Edit, change the landmark or directions note and save, if permitted. It helps drivers find the entrance."
+stations,30,station_edit_field_city,How do I update a station's city or province?,"Open the station record, choose Edit, change the city or province and save, if permitted. Check that the map pin still matches."
+stations,31,station_edit_field_parking,How do I update a station's parking slot details?,"Open the station record, choose Edit, change the parking slot details and save, if permitted. This needs a parking field."
+stations,32,station_edit_field_access,How do I update a station's access type (public or private)?,"Open the station record, choose Edit, change the access type (public or private) and save, if permitted. This needs an access field."
+stations,33,station_edit_field_commission,How do I update a station's commissioning date?,"Open the station record, choose Edit, change the commissioning date and save, if permitted. Use the date format on the form."
+stations,34,station_filter_city,Can I filter stations by city?,Filtering by city is possible only if the Stations page offers it. Search can be an alternative.
+stations,35,station_filter_power,Can I filter stations by power rating?,Filtering by power rating is possible only if the Stations page offers it. Power is in kW.
+stations,36,station_filter_operator,Can I filter stations by operator?,Filtering by operator is possible only if the Stations page offers it. This needs an operator field.
+stations,37,station_filter_date_added,Can I filter stations by date added?,Filtering by date added is possible only if the Stations page offers it. This needs creation dates.
+stations,38,station_filter_availability,Can I filter stations by availability?,Filtering by availability is possible only if the Stations page offers it. Availability may not be live.
+stations,39,station_filter_access,Can I filter stations by public or private access?,Filtering by public or private access is possible only if the Stations page offers it. This needs an access field.
+stations,40,station_sort_name,Can I sort stations by name?,"If the column is sortable, select its header to sort by name. Select again to reverse the order."
+stations,41,station_sort_status,Can I sort stations by status?,"If the column is sortable, select its header to sort by status. This groups similar statuses."
+stations,42,station_sort_date,Can I sort stations by date added?,"If the column is sortable, select its header to sort by date added. This requires the column to be shown."
+stations,43,station_sort_power,Can I sort stations by power rating?,"If the column is sortable, select its header to sort by power rating. Check that units are consistent."
+stations,44,station_sort_chargers,Can I sort stations by number of chargers?,"If the column is sortable, select its header to sort by number of chargers. Blank values may sort separately."
+stations,45,station_open,How do I open the Stations page?,Select Stations under Manage in the sidebar.
+stations,46,station_list,How do I see all stations?,Open Stations and clear any filters.
+stations,47,station_view,How do I view one station's details?,Search for it and select the record.
+stations,48,station_id,What is a station ID?,"A unique identifier for a station record, if the system assigns one."
+stations,49,station_change_id,Can I change a station ID?,System identifiers are normally fixed. Ask an administrator.
+stations,50,station_who_add,Who can add a station?,Users whose role includes station creation.
+stations,51,station_who_delete,Who can delete a station?,Only roles granted deletion rights.
+stations,52,station_add_button,Why can't I see the Add Station button?,"Your role may not allow it, or the screen may be hiding it."
+stations,53,station_edit_button,Why is the Edit button disabled?,"You may lack permission, or the record may be locked."
+stations,54,station_name_exists,Can two stations have the same name?,It depends on validation rules. Use distinct names with location.
+stations,55,station_same_address,Can two stations share one address?,"Possibly, if the system treats them as separate sites. Verify first."
+stations,56,station_required_missing,What happens if I leave a required field blank?,The form should block saving and show a validation message.
+stations,57,station_invalid_coords,Why are my coordinates rejected?,Latitude must be -90 to 90 and longitude -180 to 180.
+stations,58,station_swapped_coords,What if latitude and longitude are swapped?,The pin will be wrong or rejected. Swap them back and check the map.
+stations,59,station_find_coords,Where do I get a station's coordinates?,"Use a trusted map or an on-site GPS reading, then verify."
+stations,60,station_pick_map,Can I pick the location on a map?,Only if the form has a map picker.
+stations,61,station_geocode,Are coordinates filled automatically from the address?,Only if geocoding is integrated. Check the pin.
+stations,62,station_multiple_chargers,Can one station have several chargers?,"Usually, if the record supports a charger count or list."
+stations,63,station_mixed_power,What if chargers have different power ratings?,Record each charger separately if supported; otherwise follow the site's convention.
+stations,64,station_multi_connector,Can a station have more than one connector type?,"Select all that apply, if the form allows multiple choices."
+stations,65,station_add_connector,How do I add a new connector type to the choices?,"An administrator must configure the option list, if editable."
+stations,66,station_power_unit,What unit should I use for power?,Use kW unless the form states otherwise.
+stations,67,station_voltage,Can I record voltage and current?,Only if the form has those fields.
+stations,68,station_charger_brand,Can I record the charger brand and model?,Only if equipment fields exist.
+stations,69,station_serial,Can I store charger serial numbers?,Only if supported and permitted by policy.
+stations,70,station_maintenance,How do I mark a station under maintenance?,"Select that status if configured, then save."
+stations,71,station_close_temp,How do I temporarily close a station?,Set an unavailable status rather than deleting it.
+stations,72,station_reopen,How do I reopen a station?,"After verification, set the status back to active."
+stations,73,station_retire,How do I retire a station permanently?,Prefer an inactive or archived status to preserve history.
+stations,74,station_archive,Can I archive a station instead of deleting it?,Only if archiving is supported.
+stations,75,station_restore,Can I restore a deleted station?,Only if soft delete or backups exist. Contact an administrator.
+stations,76,station_delete_bookings,What happens to bookings if a station is deleted?,It depends on system rules. Check future bookings before deleting.
+stations,77,station_delete_blocked,Why can't I delete a station?,"It may have linked bookings, or your role may not allow deletion."
+stations,78,station_status_bookings,Do bookings cancel when a station is unavailable?,Don't assume so. Review affected bookings and notify users.
+stations,79,station_status_auto,Do station statuses change automatically?,Only if charger telemetry or scheduled rules are connected.
+stations,80,station_status_log,Can I see past status changes of a station?,Check History Log if status changes are recorded.
+stations,81,station_who_updated,Who last updated this station?,"Check the record details or History Log, if tracked."
+stations,82,station_last_updated,When was this station last updated?,"Check the record's updated date, if shown."
+stations,83,station_save_confirm,How do I know my changes were saved?,"Look for a success message, then reopen the record."
+stations,84,station_unsaved,What happens if I leave without saving?,Unsaved changes are likely lost. Save before navigating.
+stations,85,station_cancel_edit,How do I discard my changes?,Use Cancel on the form without saving.
+stations,86,station_timeout,Why did saving a station time out?,"Check the connection, then search before retrying to avoid duplicates."
+stations,87,station_conflict,What if two people edit the same station?,"The later save may overwrite, unless conflict checking exists. Coordinate edits."
+stations,88,station_merge,Can I merge duplicate stations?,Only if a merge tool exists. Otherwise keep the verified record and follow policy.
+stations,89,station_template,Where is the import template?,"Use the template on the import screen, if import exists."
+stations,90,station_import_fail,Why did my station import fail?,"Check column names, required values, formats and duplicates."
+stations,91,station_import_partial,What if only some rows were imported?,Read the error report and re-import only failed rows.
+stations,92,station_import_format,What file format can I import?,"Use the format the import screen states, often CSV or Excel."
+stations,93,station_bulk_status,Can I update many stations at once?,Only if bulk actions exist. Review the selection before confirming.
+stations,94,station_select_all,Can I select multiple stations?,Only if the table has selection boxes.
+stations,95,station_pagination,How do I see more stations in the table?,Use the page controls or rows-per-page setting.
+stations,96,station_columns,Can I choose which columns are shown?,Only if column settings exist.
+stations,97,station_search_partial,Can I search using part of a name?,Partial matching depends on the search implementation; try it.
+stations,98,station_search_none,Why does my station search find nothing?,"Check spelling and filters, and try the address or ID."
+stations,99,station_print,Can I print station details?,Use browser print on the record page.
+stations,100,station_report,Can I get a report of one station?,"Use a station filter in Reports, if supported."
+users,1,users_overview,What is the Users page?,Users is where authorized administrators can review and manage registered website accounts.
+users,2,user_add,How do I add a user?,"Choose Add User if available, enter the required account information, assign an appropriate role, and save."
+users,3,user_edit,How do I edit a user's information?,"Find the account, open its details, select Edit, update permitted fields, and save."
+users,4,user_deactivate,How do I deactivate a user?,"If permitted, open the user record and use the deactivate or disable option. Confirm the correct account before applying the change."
+users,5,user_reactivate,How do I reactivate a user?,Find the deactivated account and use the reactivate option if your role allows it.
+users,6,user_search,How do I search for a user?,"Use the Users search field and search by an allowed identifier such as name, username, or email address."
+users,7,user_roles,What user roles are available?,The available roles are defined by the website configuration. Check the role selector or ask an administrator for the current role list.
+users,8,user_role_difference,What is the difference between an administrator and a regular user?,"An administrator generally has broader management permissions, while a regular user has limited access. The exact permissions must follow this website's role configuration."
+users,9,user_change_role,How do I change a user's role?,Open the user record and change the role only if your account is authorized. Apply the principle of least privilege and save the change.
+users,10,user_password_reset,How do I reset a user's password?,Use the site's password-reset workflow. The Assistant should never ask for or display the user's current password.
+users,11,user_login_issue,Why can't a user log in?,"Check whether the account is active, the username or email is correct, and the password-reset process is available. Do not request that the user share their password."
+users,12,user_booking_history,How do I see a user's booking history?,"If your role permits it, open the user's record or Bookings and filter by the user's permitted identifier."
+users,13,user_delete,Can I delete a user account?,Account deletion depends on permissions and retention rules. Deactivation may be safer where historical bookings or audit records must be retained.
+users,14,user_access_denied,Why can't I access the Users page?,Your current role may not include user-management permission. Contact the system administrator to request the appropriate access.
+users,15,user_personal_data,Can I view all personal details of users?,Only view personal information required for an authorized task. The Assistant should not reveal private fields to users without permission.
+users,16,user_field_name,How do I update a user's name?,"Open the account, choose Edit, change the name and save, if authorized. Use the person's official name."
+users,17,user_field_email,How do I update a user's email address?,"Open the account, choose Edit, change the email address and save, if authorized. It may change the sign-in identifier."
+users,18,user_field_phone,How do I update a user's phone number?,"Open the account, choose Edit, change the phone number and save, if authorized. Verify it with the account owner."
+users,19,user_field_username,How do I update a user's username?,"Open the account, choose Edit, change the username and save, if authorized. Usernames may be fixed by system rules."
+users,20,user_field_department,How do I update a user's department or organization?,"Open the account, choose Edit, change the department or organization and save, if authorized. This needs that field."
+users,21,user_field_photo,How do I update a user's profile photo?,"Open the account, choose Edit, change the profile photo and save, if authorized. This needs upload support."
+users,22,user_field_vehicle,How do I update a user's vehicle details?,"Open the account, choose Edit, change the vehicle details and save, if authorized. This needs vehicle fields."
+users,23,user_field_status,How do I update a user's account status?,"Open the account, choose Edit, change the account status and save, if authorized. Confirm the correct account first."
+users,24,user_filter_role,Can I filter users by role?,Filtering by role is possible only if the Users page offers it. Use it to review privileged accounts.
+users,25,user_filter_status,Can I filter users by account status?,Filtering by account status is possible only if the Users page offers it. Use it to find deactivated accounts.
+users,26,user_filter_date,Can I filter users by registration date?,Filtering by registration date is possible only if the Users page offers it. This needs creation dates.
+users,27,user_filter_last_login,Can I filter users by last sign-in?,Filtering by last sign-in is possible only if the Users page offers it. This needs sign-in tracking.
+users,28,user_filter_organization,Can I filter users by organization?,Filtering by organization is possible only if the Users page offers it. This needs that field.
+users,29,user_perm_add_station,Which users can add stations?,Permission to add stations is set by role configuration. Check the role settings.
+users,30,user_perm_delete_station,Which users can delete stations?,Permission to delete stations is set by role configuration. Keep this to few roles.
+users,31,user_perm_manage_users,Which users can manage users?,Permission to manage users is set by role configuration. Usually administrators only.
+users,32,user_perm_approve_booking,Which users can approve bookings?,Permission to approve bookings is set by role configuration. This applies if approval exists.
+users,33,user_perm_export_data,Which users can export data?,Permission to export data is set by role configuration. Exports may contain personal data.
+users,34,user_perm_view_history,Which users can view the History Log?,Permission to view the History Log is set by role configuration. Logs can be sensitive.
+users,35,user_perm_run_siting,Which users can run Siting Optimiser?,Permission to run Siting Optimiser is set by role configuration. Check the role settings.
+users,36,user_perm_edit_coverage,Which users can change coverage settings?,Permission to change coverage settings is set by role configuration. Check the role settings.
+users,37,user_open,How do I open the Users page?,"Select Users under Manage, if your role shows it."
+users,38,user_list,How do I see all registered users?,Open Users and clear filters.
+users,39,user_view,How do I view a user's profile?,Search for the account and select it.
+users,40,user_own_profile,How do I edit my own profile?,"Use the profile or account menu, if available."
+users,41,user_own_password,How do I change my own password?,Use the change-password option in account settings.
+users,42,user_forgot,I forgot my password,"Use the Forgot Password link on the sign-in page, if available."
+users,43,user_reset_email,I didn't receive the password reset email,"Check spam and the email spelling, wait a few minutes, then contact support."
+users,44,user_reset_expired,My password reset link expired,Request a new link from the sign-in page.
+users,45,user_password_rules,What are the password requirements?,"Follow the rules shown on the form. Use a long, unique password."
+users,46,user_locked,Why is my account locked?,Repeated failed sign-ins or an administrator action may cause this. Contact support.
+users,47,user_unlock,How do I unlock a user account?,An authorized administrator can use an unlock control if present.
+users,48,user_register,How do I register for an account?,Use the sign-up page if open registration is allowed; otherwise ask an administrator.
+users,49,user_verify_email,How do I verify my email?,"Open the verification link sent to you, if verification is used."
+users,50,user_login,How do I log in?,Enter your credentials on the sign-in page.
+users,51,user_logout,How do I log out?,Use Logout in the account menu or sidebar.
+users,52,user_session,Why was I logged out automatically?,Your session may have expired after inactivity.
+users,53,user_shared_pc,What should I do on a shared computer?,"Don't save the password, and log out and close the browser when done."
+users,54,user_mfa,Is two-factor authentication available?,Only if the system offers it. Check account settings.
+users,55,user_compromised,What if I think my account was accessed by someone else?,"Change your password, sign out other sessions if possible, and tell an administrator."
+users,56,user_share_account,Can two people share one account?,Avoid it; separate accounts keep actions accountable.
+users,57,user_duplicate,What if a person has two accounts?,"Verify identity, then follow policy to merge or deactivate one."
+users,58,user_email_taken,Why does it say the email is already used?,An account may already exist. Search Users or use password reset.
+users,59,user_save_error,Why can't I save a user?,"Check required fields, email format, duplicates and permissions."
+users,60,user_required,What details are needed to create a user?,"Typically name, email or username, role and an initial sign-in method."
+users,61,user_initial_password,How does a new user get a password?,Prefer an invitation or reset link over sharing a password.
+users,62,user_invite,Can I invite a user by email?,Only if invitations are supported.
+users,63,user_resend_invite,Can I resend an invitation?,Use a resend control if present.
+users,64,user_bulk,Can I add many users at once?,Only if bulk import exists. Validate the file first.
+users,65,user_export,Can I export the user list?,Only if authorized; export the minimum personal data needed.
+users,66,user_print,Can I print the user list?,"Avoid unless necessary, and secure any printed copy."
+users,67,user_new_role,Can I create a new role?,Only if the system has role management.
+users,68,user_edit_permissions,Can I change what a role can do?,Only with role-management rights and configurable permissions.
+users,69,user_multi_role,Can a user have two roles?,It depends on the access model.
+users,70,user_own_role,Can I change my own role?,Self-elevation should be blocked. Ask another authorized administrator.
+users,71,user_least_privilege,What role should a new staff member get?,The lowest role that covers their duties.
+users,72,user_leaving,What should I do when a staff member leaves?,Deactivate the account promptly and review any pending items.
+users,73,user_temp,Can I give temporary access?,Only if expiry is supported; otherwise set a reminder to remove it.
+users,74,user_last_admin,Can I remove the last administrator?,Don't; keep at least one other active administrator first.
+users,75,user_deact_bookings,What happens to bookings when a user is deactivated?,Check their upcoming bookings; the system may not cancel them.
+users,76,user_deact_login,Can a deactivated user sign in?,They should not be able to. Report it if they can.
+users,77,user_delete_recover,Can a deleted user be recovered?,Only if soft delete or backups exist.
+users,78,user_data_request,How can a user request a copy of their data?,Direct them to the organization's data protection contact.
+users,79,user_delete_request,A user wants their data deleted. What now?,Forward it to the data protection officer; retention rules may apply.
+users,80,user_privacy_law,What privacy rules apply to user data?,"Follow applicable law, such as the Philippine Data Privacy Act, and organizational policy."
+users,81,user_view_password,Can administrators see user passwords?,They should not. Passwords should be stored only as secure hashes.
+users,82,user_impersonate,Can I log in as another user to help them?,Don't use their credentials. Use an approved support feature if one exists.
+users,83,user_activity,Can I see what a user has done?,"Filter History Log by user, if logged and authorized."
+users,84,user_last_login,When did a user last sign in?,Check the account record if sign-in times are tracked.
+users,85,user_count_role,How many users have each role?,Filter or group the current user records by role.
+users,86,user_search_none,Why can't I find a user?,"Check spelling and filters, including deactivated accounts."
+users,87,user_sort,Can I sort the user list?,Select a column header if sorting is enabled.
+users,88,user_pagination,How do I see more users?,Use the table's page controls.
+users,89,user_notification,Can I send a message to a user?,Only if messaging exists; otherwise use official channels.
+users,90,user_notify_prefs,How do users change notification settings?,"Use account settings, if notifications are supported."
+users,91,user_minor,Can anyone register as a user?,Eligibility follows the organization's terms.
+users,92,user_audit,How often should user accounts be reviewed?,"Periodically, and whenever duties change."
+users,93,user_contact_admin,Who is the system administrator?,Check the support page or ask your organization.
+users,94,user_case,Is the email address case-sensitive at sign-in?,It depends on the implementation; enter it as registered.
+users,95,user_browser_save,Should I let the browser save my password?,"Only on a personal, secured device or with an approved password manager."
+users,96,user_change_email_own,Can I change my own sign-in email?,Only if account settings allow it; verification may be required.
+users,97,user_close_own,Can I close my own account?,"Use the option if present, or ask an administrator."
+users,98,user_new_cant_login,A new user cannot sign in for the first time,"Check the invitation or activation, account status and email spelling."
+users,99,user_role_not_applied,Why didn't the new role take effect?,"Ask the user to sign out and back in, then verify the role was saved."
+users,100,user_phishing,I received a suspicious password email,"Don't click it. Report it, and open the site directly."
+bookings,1,bookings_overview,What is the Bookings page?,Bookings is where users or authorized staff can review and manage charging-station reservations recorded in the system.
+bookings,2,booking_create,How do I create a booking?,"Choose the create-booking option, select an eligible station and available date/time, complete required details, and submit the booking."
+bookings,3,booking_search,How do I find a booking?,"Search using the booking reference or supported filters such as user, station, date, or status."
+bookings,4,booking_details,How do I view booking details?,"Select the booking record to view the details available to your account, such as station, reservation period, and current status."
+bookings,5,booking_edit,How do I edit a booking?,Open the booking and use Edit if permitted. Check whether the new time or station is valid before saving.
+bookings,6,booking_cancel,How do I cancel a booking?,Open the correct booking and choose Cancel if available. Review any cancellation notice and confirm the action.
+bookings,7,booking_approve,How do I approve a booking?,"If approval is part of your workflow, open the pending booking and use Approve only after checking the required details."
+bookings,8,booking_reject,How do I reject a booking?,"If your role permits it, open the pending booking, choose Reject, and provide a reason if the system requests one."
+bookings,9,booking_statuses,What do booking statuses mean?,"Use the status definitions configured by the website. Common examples in reservation systems include pending, approved, cancelled, and completed, but your system may differ."
+bookings,10,booking_pending,Why is a booking pending?,A pending booking may be waiting for review or another configured process. Check the booking details and approval workflow.
+bookings,11,booking_unavailable,Why can't I book a station?,"The station may not be eligible for booking, the requested period may be unavailable, required fields may be missing, or your account may lack permission."
+bookings,12,booking_conflict,Can two users book the same station at the same time?,The system should prevent overlapping reservations where conflict checking is implemented. Verify the booking rules and availability logic.
+bookings,13,booking_check_availability,How do I check booking availability?,Select the station and requested date/time in the booking workflow. Use the availability result returned by the system.
+bookings,14,booking_date_filter,Can I filter bookings by date?,Use the date-range filter if available. Specify both the start and end dates for a clear result.
+bookings,15,booking_status_filter,Can I filter bookings by status?,"Select one or more status values in the booking filter, if supported."
+bookings,16,booking_by_station,How do I see bookings for one station?,Search or filter by the station name or station identifier.
+bookings,17,booking_by_user,How do I see bookings for one user?,Search or filter by the user's permitted identifier. Access to another user's bookings may be restricted.
+bookings,18,booking_export,Can I export booking records?,Use the export option if available and authorized. Apply the correct date and status filters before exporting.
+bookings,19,booking_double_booking,What should I do about a double booking?,"Check both records, their time ranges, and the station identifier. Follow the site's conflict-resolution process and preserve an audit trail when correcting records."
+bookings,20,booking_reschedule,Can I change the booking time?,Open the booking and use the reschedule or edit option if available. Confirm the new period is available before saving.
+bookings,21,booking_field_date,What should I enter for the date in a booking?,Enter the date exactly as the booking form requests. Check the date format.
+bookings,22,booking_field_start,What should I enter for the start time in a booking?,Enter the start time exactly as the booking form requests. Check the system timezone.
+bookings,23,booking_field_duration,What should I enter for the duration in a booking?,Enter the duration exactly as the booking form requests. Allow for your vehicle's charging time.
+bookings,24,booking_field_station,What should I enter for the station in a booking?,Enter the station exactly as the booking form requests. Confirm the location first.
+bookings,25,booking_field_charger,What should I enter for the charger or port in a booking?,Enter the charger or port exactly as the booking form requests. This applies if ports are booked separately.
+bookings,26,booking_field_connector,What should I enter for the connector type in a booking?,Enter the connector type exactly as the booking form requests. It must match your vehicle.
+bookings,27,booking_field_vehicle,What should I enter for the vehicle details in a booking?,Enter the vehicle details exactly as the booking form requests. This applies if the form asks.
+bookings,28,booking_field_contact,What should I enter for the contact number in a booking?,Enter the contact number exactly as the booking form requests. Use a number you can answer.
+bookings,29,booking_field_notes,What should I enter for the remarks in a booking?,Enter the remarks exactly as the booking form requests. Do not include sensitive information.
+bookings,30,booking_bulkfilter_upcoming,How do I see upcoming bookings?,"Use the Bookings filters to show upcoming bookings, if supported. Sort by start time."
+bookings,31,booking_bulkfilter_past,How do I see past bookings?,"Use the Bookings filters to show past bookings, if supported. Choose an earlier date range."
+bookings,32,booking_bulkfilter_todays,How do I see today's bookings?,"Use the Bookings filters to show today's bookings, if supported. Set both dates to today."
+bookings,33,booking_bulkfilter_tomorrow,How do I see tomorrow's bookings?,"Use the Bookings filters to show tomorrow's bookings, if supported. Set both dates to tomorrow."
+bookings,34,booking_bulkfilter_week,How do I see this week's bookings?,"Use the Bookings filters to show this week's bookings, if supported. Set the week's start and end dates."
+bookings,35,booking_bulkfilter_month,How do I see this month's bookings?,"Use the Bookings filters to show this month's bookings, if supported. Set the month's date range."
+bookings,36,booking_bulkfilter_pending,How do I see pending bookings?,"Use the Bookings filters to show pending bookings, if supported. Select the pending status."
+bookings,37,booking_bulkfilter_approved,How do I see approved bookings?,"Use the Bookings filters to show approved bookings, if supported. Select the approved status."
+bookings,38,booking_bulkfilter_cancelled,How do I see cancelled bookings?,"Use the Bookings filters to show cancelled bookings, if supported. Select the cancelled status."
+bookings,39,booking_bulkfilter_completed,How do I see completed bookings?,"Use the Bookings filters to show completed bookings, if supported. Select the completed status."
+bookings,40,booking_bulkfilter_rejected,How do I see rejected bookings?,"Use the Bookings filters to show rejected bookings, if supported. Select the rejected status."
+bookings,41,booking_bulkfilter_my,How do I see my own bookings?,"Use the Bookings filters to show my own bookings, if supported. Your account may show these by default."
+bookings,42,booking_open,How do I open the Bookings page?,Select Bookings under Manage in the sidebar.
+bookings,43,booking_reference,What is a booking reference?,"An identifier for a reservation, if the system issues one."
+bookings,44,booking_lost_ref,I lost my booking reference,"Search by station, date and your account."
+bookings,45,booking_confirm,How do I know my booking was successful?,Look for a success message and find the record in Bookings.
+bookings,46,booking_confirmation_email,Will I get a confirmation email?,Only if email notifications are configured.
+bookings,47,booking_reminder,Will I be reminded before my booking?,Only if reminders are supported.
+bookings,48,booking_receipt,Can I get a booking receipt?,Use a receipt or print option if available.
+bookings,49,booking_print,How do I print my booking?,Open the record and use browser print.
+bookings,50,booking_calendar,Can I add a booking to my calendar?,"Use a calendar export if offered, or add it manually."
+bookings,51,booking_advance,How far in advance can I book?,Follow the configured booking window.
+bookings,52,booking_last_minute,Can I book for right now?,Only if same-time bookings are allowed and the slot is free.
+bookings,53,booking_past,Can I book a past date?,The system should reject past periods.
+bookings,54,booking_min,What is the minimum booking duration?,It is set by station or system rules.
+bookings,55,booking_max,What is the maximum booking duration?,It is set by station or system rules.
+bookings,56,booking_overnight,Can a booking cross midnight?,Only if the system supports multi-day periods.
+bookings,57,booking_multiple,Can I have more than one booking?,It depends on per-user limits. Check the rules shown.
+bookings,58,booking_recurring,Can I make a repeating booking?,Only if recurring reservations are supported.
+bookings,59,booking_group,Can I book several chargers at once?,Only if the form allows it and your role permits.
+bookings,60,booking_for_other,Can I book on behalf of someone else?,Only if your role supports booking for other users.
+bookings,61,booking_fee,Is there a booking fee?,Check the station or booking terms; I can't assume one.
+bookings,62,booking_payment,How do I pay for a booking?,Only use a payment option shown by the official system.
+bookings,63,booking_refund,Will I get a refund if I cancel?,Follow the published refund policy or contact the operator.
+bookings,64,booking_cancel_deadline,Until when can I cancel?,Check the cancellation rule shown for the booking.
+bookings,65,booking_cancel_button,Why is there no Cancel button?,"The status, deadline or your role may not allow cancellation."
+bookings,66,booking_undo_cancel,Can I restore a cancelled booking?,"Usually you make a new booking, unless restore is supported."
+bookings,67,booking_delete,Can I delete a booking?,Cancelling is safer than deleting because it keeps history.
+bookings,68,booking_who_cancelled,Who cancelled my booking?,"Check the record or History Log, if recorded and visible to you."
+bookings,69,booking_why_cancelled,Why was my booking cancelled?,"Check for a reason on the record, or contact the administrator."
+bookings,70,booking_why_rejected,Why was my booking rejected?,Check the stated reason or ask the approver.
+bookings,71,booking_approval_time,How long does approval take?,It depends on your organization's process.
+bookings,72,booking_auto_approve,Are bookings approved automatically?,Only if the system is configured that way.
+bookings,73,booking_resubmit,Can I resubmit a rejected booking?,Create a new request after fixing the reason.
+bookings,74,booking_extend,Can I extend my charging time?,Only if the slot after yours is free and edits are allowed.
+bookings,75,booking_shorten,Can I shorten my booking?,Edit the end time if permitted.
+bookings,76,booking_change_station,Can I move a booking to another station?,"Edit if allowed, or cancel and rebook."
+bookings,77,booking_change_charger,Can I change the charger in my booking?,Edit if ports are selectable and free.
+bookings,78,booking_late,What if I'm running late?,Check the grace-period rule and contact the operator.
+bookings,79,booking_noshow,What happens if I don't show up?,"Follow the no-show policy, if any."
+bookings,80,booking_early,Can I start charging early?,Only if the charger is free and the operator allows it.
+bookings,81,booking_checkin,How do I check in for a booking?,"Use a check-in feature if available, or follow on-site instructions."
+bookings,82,booking_complete,How is a booking marked completed?,"By the system or authorized staff, depending on workflow."
+bookings,83,booking_occupied,What if someone is using my reserved charger?,Contact the station operator with your booking details; don't unplug another vehicle.
+bookings,84,booking_broken,What if the charger is broken when I arrive?,Report it to the operator and look for another station.
+bookings,85,booking_station_closed,What if the station closes before my booking?,Check the record and rebook elsewhere if needed.
+bookings,86,booking_slots,How do I see open time slots?,Choose a station and date in the booking form.
+bookings,87,booking_no_slots,Why are no time slots showing?,"The day may be full, the station unavailable, or outside booking hours."
+bookings,88,booking_waitlist,Is there a waiting list?,Only if the system supports waitlists.
+bookings,89,booking_buffer,Is there a gap between bookings?,Only if a buffer time is configured.
+bookings,90,booking_timezone,Which timezone are booking times in?,The system setting decides; confirm before booking.
+bookings,91,booking_duplicate_submit,What if I clicked submit twice?,Check Bookings for duplicates and cancel the extra one.
+bookings,92,booking_error,Why did my booking fail to submit?,"Check required fields, connection and slot availability, then verify no record was created."
+bookings,93,booking_login,Do I need to log in to book?,"Booking normally requires an account, depending on configuration."
+bookings,94,booking_sort,Can I sort bookings by time?,Select the date or time column if sortable.
+bookings,95,booking_search_none,Why can't I find a booking?,"Clear filters and check the date range, reference and your access."
+bookings,96,booking_history_old,Can I see old bookings?,"Set an earlier date range, subject to retention rules."
+bookings,97,booking_status_change,How do I change a booking's status?,Use the permitted action on the record; some statuses are system-controlled.
+bookings,98,booking_notify_user,Is the user notified when I change their booking?,Don't assume so; confirm the notification feature or contact them.
+bookings,99,booking_disabled_user,Can a deactivated user have active bookings?,Possibly. Review and resolve them.
+bookings,100,booking_count_station,How many bookings does a station have?,Filter by station and date range and use the result count.
+reports,1,reports_overview,What is the Reports page?,"Reports provides summaries or extracts of system information, depending on the report types configured for your account."
+reports,2,reports_available,What reports can I generate?,"Available reports depend on the website configuration. Check the report-type selector for station, booking, user, activity, or planning reports if those are enabled."
+reports,3,report_generate,How do I generate a report?,"Choose a report type, set the required filters, and select Generate or the equivalent action."
+reports,4,report_stations,How do I generate a station report?,"Choose the station-related report, apply any location or status filters, and generate the result if the report is available."
+reports,5,report_bookings,How do I generate a booking report?,"Choose the booking report and set the required date range, station, or status filters before generating it."
+reports,6,report_users,How do I generate a user report?,Choose the user report if enabled. Only include user information that your role is authorized to access.
+reports,7,report_date_range,Can I generate a report for a specific date range?,Set the report's start date and end date. Check whether the end date is inclusive and which timezone the system uses.
+reports,8,report_pdf,Can I export a report as PDF?,PDF export is supported only if the report page provides a PDF option. Use the available export format shown by the system.
+reports,9,report_spreadsheet,Can I export a report to Excel or CSV?,Use the Excel or CSV export option if available. Confirm that the exported data reflects the selected filters.
+reports,10,report_empty,Why is my report empty?,"Check the date range, filters, selected report type, and whether matching records exist. Clear filters one at a time to identify the cause."
+reports,11,report_dashboard_mismatch,Why does the report total differ from the Dashboard?,"Compare date ranges, status inclusion rules, filters, and refresh times. Different modules may count different record categories."
+reports,12,report_schedule,Can I schedule reports automatically?,"Scheduled reporting requires a configured scheduling feature. If no schedule option is visible, the feature may not be enabled."
+reports,13,report_print,Can I print a report?,Use the print control or your browser's print function if the report layout supports printing.
+reports,14,report_monthly_trends,Can I see monthly booking trends?,"If trend reporting is enabled, select a monthly grouping and the required date range. Otherwise, this may require a custom report."
+reports,15,report_permissions,Who can access generated reports?,Report access should follow the user's role and the sensitivity of the underlying data.
+reports,16,report_type_utilisation,How do I generate a station utilisation report?,"Choose the station utilisation report, set its filters and generate it, if that type is configured. It needs a defined utilisation formula."
+reports,17,report_type_status,How do I generate a station status report?,"Choose the station status report, set its filters and generate it, if that type is configured. Note the date the statuses were retrieved."
+reports,18,report_type_cancellation,How do I generate a cancelled booking report?,"Choose the cancelled booking report, set its filters and generate it, if that type is configured. Set the date range."
+reports,19,report_type_pending,How do I generate a pending booking report?,"Choose the pending booking report, set its filters and generate it, if that type is configured. Useful for follow-up."
+reports,20,report_type_completed,How do I generate a completed booking report?,"Choose the completed booking report, set its filters and generate it, if that type is configured. Set the date range."
+reports,21,report_type_daily,How do I generate a daily summary report?,"Choose the daily summary report, set its filters and generate it, if that type is configured. Select the day."
+reports,22,report_type_weekly,How do I generate a weekly summary report?,"Choose the weekly summary report, set its filters and generate it, if that type is configured. Select the week."
+reports,23,report_type_monthly,How do I generate a monthly summary report?,"Choose the monthly summary report, set its filters and generate it, if that type is configured. Select the month."
+reports,24,report_type_annual,How do I generate a yearly summary report?,"Choose the yearly summary report, set its filters and generate it, if that type is configured. Check that records cover the whole year."
+reports,25,report_type_activity,How do I generate a user activity report?,"Choose the user activity report, set its filters and generate it, if that type is configured. Handle personal data carefully."
+reports,26,report_type_coverage,How do I generate a coverage report?,"Choose the coverage report, set its filters and generate it, if that type is configured. State the threshold used."
+reports,27,report_type_siting,How do I generate a siting results report?,"Choose the siting results report, set its filters and generate it, if that type is configured. State model assumptions."
+reports,28,report_type_connector,How do I generate a connector type report?,"Choose the connector type report, set its filters and generate it, if that type is configured. It needs connector data."
+reports,29,report_type_audit,How do I generate a audit trail report?,"Choose the audit trail report, set its filters and generate it, if that type is configured. It needs History Log access."
+reports,30,report_type_maintenance,How do I generate a maintenance report?,"Choose the maintenance report, set its filters and generate it, if that type is configured. It needs maintenance records."
+reports,31,report_type_area,How do I generate a per-area station report?,"Choose the per-area station report, set its filters and generate it, if that type is configured. It needs address or boundary data."
+reports,32,report_filter_station,Can I filter a report by station?,Filtering by station depends on the selected report type. Check the spelling or ID.
+reports,33,report_filter_user,Can I filter a report by user?,Filtering by user depends on the selected report type. Access may be restricted.
+reports,34,report_filter_status,Can I filter a report by status?,Filtering by status depends on the selected report type. Record which statuses were included.
+reports,35,report_filter_city,Can I filter a report by city?,Filtering by city depends on the selected report type. It needs complete addresses.
+reports,36,report_filter_connector,Can I filter a report by connector type?,Filtering by connector type depends on the selected report type. It needs connector data.
+reports,37,report_filter_role,Can I filter a report by user role?,Filtering by user role depends on the selected report type. This applies to user reports.
+reports,38,report_filter_module,Can I filter a report by module?,Filtering by module depends on the selected report type. This applies to activity reports.
+reports,39,report_content_revenue,Can a report show revenue?,A report can show revenue only if the data is recorded and the report includes it. It needs payment data.
+reports,40,report_content_energy,Can a report show energy consumed?,A report can show energy consumed only if the data is recorded and the report includes it. It needs kWh records.
+reports,41,report_content_peak,Can a report show peak hours?,A report can show peak hours only if the data is recorded and the report includes it. It needs booking times.
+reports,42,report_content_duration,Can a report show average booking duration?,A report can show average booking duration only if the data is recorded and the report includes it. State which statuses are averaged.
+reports,43,report_content_cancel_rate,Can a report show cancellation rate?,A report can show cancellation rate only if the data is recorded and the report includes it. It is cancelled bookings divided by all bookings in the period.
+reports,44,report_content_top,Can a report show the most-booked stations?,A report can show the most-booked stations only if the data is recorded and the report includes it. Rank by booking count.
+reports,45,report_content_growth,Can a report show growth over time?,A report can show growth over time only if the data is recorded and the report includes it. Compare equal periods.
+reports,46,report_open,How do I open the Reports page?,Select Reports under Manage in the sidebar.
+reports,47,report_button,Why is the Generate button disabled?,"A required filter may be missing, or your role may not permit it."
+reports,48,report_slow,Why is my report taking so long?,A wide date range or large dataset can slow it. Narrow the filters.
+reports,49,report_fail,Why did report generation fail?,Retry with a smaller range and note the error message.
+reports,50,report_timeout,What if the report times out?,Split it into shorter periods.
+reports,51,report_preview,Can I preview a report before exporting?,Use the on-screen view if provided.
+reports,52,report_edit,Can I edit a generated report?,Export to an editable format if available; keep the original unchanged.
+reports,53,report_save,Are generated reports saved?,Only if the system keeps report history. Download a copy if permitted.
+reports,54,report_history,Where are my previous reports?,Check a report list or your downloads folder.
+reports,55,report_download_where,Where did my downloaded report go?,Check your browser's downloads.
+reports,56,report_download_blocked,Why won't the report download?,"Allow downloads, check pop-up blocking and try again."
+reports,57,report_open_file,Why can't I open the exported file?,Check the format and that you have a compatible app.
+reports,58,report_garbled,Why are characters garbled in the CSV?,Import the file as UTF-8.
+reports,59,report_date_format,Why do dates look wrong in Excel?,Check regional settings or import the column as a date.
+reports,60,report_leading_zero,Why are leading zeros missing in Excel?,Import that column as text.
+reports,61,report_word,Can I export to Word?,Only if offered; otherwise copy from an export.
+reports,62,report_columns,Can I choose the report columns?,Only if column selection exists.
+reports,63,report_sort,Can I sort report results?,Use sortable headers or sort in the exported file.
+reports,64,report_group,Can I group results by station?,Use a grouping option or a spreadsheet pivot table.
+reports,65,report_chart,Can a report include charts?,Only if the report type draws them; otherwise chart the export.
+reports,66,report_custom,Can I create a custom report?,Only if a report builder exists.
+reports,67,report_template,Can I save report filters for reuse?,Only if saved templates are supported.
+reports,68,report_compare,Can I compare two periods?,Run the same report for each period with identical filters.
+reports,69,report_multi_station,Can I report on several stations at once?,Use multi-select if available.
+reports,70,report_all_time,Can I get an all-time report?,"Choose the widest range, subject to retention and performance limits."
+reports,71,report_empty_future,Can I report on future bookings?,Choose future dates if the report allows them.
+reports,72,report_email,Can a report be emailed automatically?,Only if scheduled delivery is configured.
+reports,73,report_share,How should I share a report?,Use approved channels and share only with authorized recipients.
+reports,74,report_personal,Does the report contain personal data?,Check the columns before sharing and remove what isn't needed.
+reports,75,report_redact,Can I hide names in a report?,"Remove or mask names in the export, or use an anonymized option."
+reports,76,report_header,Does the report show when it was generated?,Check the header; otherwise record the date yourself.
+reports,77,report_cite,What should I include when presenting a report?,"State the source, filters, date range and generation time."
+reports,78,report_total_wrong,Why is the report total wrong?,"Check filters, duplicate records and status inclusion against source data."
+reports,79,report_missing_record,Why is a record missing from the report?,Its date or status may fall outside the filters.
+reports,80,report_duplicate_rows,Why are there duplicate rows?,There may be duplicate records or multiple related entries per item.
+reports,81,report_blank_cells,Why are some cells blank?,The source record has no value for that field.
+reports,82,report_end_date,Why are end-date bookings missing?,The end date may be exclusive; extend it by one day and compare.
+reports,83,report_start_after_end,What if the start date is after the end date?,Correct the order; the range is invalid.
+reports,84,report_refresh,Does an open report update by itself?,Generate it again to get current data.
+reports,85,report_vs_export,Why does the export differ from the screen?,The export may include all rows or different columns.
+reports,86,report_row_limit,Is there a limit on exported rows?,There may be; check for pagination or truncation.
+reports,87,report_orientation,How do I fit a report on one page width?,Choose landscape and fit-to-width in print settings.
+reports,88,report_logo,Can I add our logo to a report?,Only if supported; otherwise add it to your own copy.
+reports,89,report_language,Can reports be in Filipino?,Only if localization is provided.
+reports,90,report_approval,Do reports need approval?,Follow your organization's process.
+reports,91,report_for_management,Which report is best for management?,"A summary of stations, bookings and trends for a clear period."
+reports,92,report_for_planning,Which data helps with planning new stations?,"Station, booking demand and coverage data for the same area and period."
+reports,93,report_archive,How long should reports be kept?,Follow your records retention policy.
+reports,94,report_delete,Can I delete a saved report?,Only if permitted; check retention rules first.
+reports,95,report_offline,Can I view a report offline?,A downloaded file can be opened offline.
+reports,96,report_password,Can I password-protect a report?,Use an approved tool on the exported file if the site has no option.
+reports,97,report_verify_sample,How do I spot-check a report?,Trace a few rows back to their source records.
+reports,98,report_zero_total,Why does the report total show zero?,"No records may match, or the counted status is excluded."
+reports,99,report_decimal,Why are numbers rounded differently?,The screen and export may use different precision.
+reports,100,report_name_file,How should I name exported reports?,"Include report type, date range and generation date."
+siting_optimiser,1,siting_overview,What is Siting Optimiser?,Siting Optimiser is the planning module intended to help evaluate potential locations for EV charging stations using configured criteria and available data.
+siting_optimiser,2,siting_purpose,What is the purpose of Siting Optimiser?,It supports evidence-based site evaluation so planners can compare candidate locations rather than choosing locations without a documented basis.
+siting_optimiser,3,siting_how_to,How do I use Siting Optimiser?,"Open Siting Optimiser, provide or select candidate locations and the available planning inputs, run the evaluation, and review the results and assumptions."
+siting_optimiser,4,siting_add_candidate,How do I add a candidate site?,Use the candidate-location input or add-site control if available. Provide valid location information and any required attributes.
+siting_optimiser,5,siting_inputs,What data is needed for site optimisation?,"Inputs depend on the model configured in your website. Potential inputs include candidate coordinates, existing station locations, demand indicators, road access, population, land-use constraints, and infrastructure data. Confirm which inputs your implementation actually uses."
+siting_optimiser,6,siting_ranking,How does the optimiser rank locations?,"Explain the scoring method configured in the application. If the method or weights are not exposed, do not invent a formula; direct the user to the model documentation or administrator."
+siting_optimiser,7,siting_score,What does the optimisation score mean?,The score should be interpreted using the scale and criteria defined by the implemented model. A higher score does not automatically guarantee a site is feasible.
+siting_optimiser,8,siting_criteria,Can I change the optimisation criteria?,Criteria can be changed only if the interface exposes editable weights or settings and your role permits it.
+siting_optimiser,9,siting_compare,Can I compare multiple candidate locations?,"If comparison is supported, select the candidate sites and review their scores and underlying criteria side by side."
+siting_optimiser,10,siting_explain_recommendation,Why was a location recommended?,Review the criteria and input values that contributed to the result. The system should show the factors behind a recommendation where explainability is implemented.
+siting_optimiser,11,siting_exclude,Can I exclude a location?,"Use an exclusion or constraint option if available, and record the reason. Do not treat an unconfigured constraint as enforced."
+siting_optimiser,12,siting_existing_stations,Does the optimiser consider existing EV stations?,It should only be claimed if existing station data is included in the configured model. Check the input sources or model settings.
+siting_optimiser,13,siting_demand_inputs,Does it consider traffic or population?,These factors are considered only if the relevant datasets are connected and included in the model. Verify the actual input configuration.
+siting_optimiser,14,siting_distance,Can I optimise for minimum distance between stations?,This depends on whether minimum-distance or spacing constraints are implemented. Check the optimiser's configured constraints.
+siting_optimiser,15,siting_max_coverage,Can I optimise for maximum coverage?,"If maximum-coverage optimisation is supported, select the relevant objective and review the assumptions, coverage threshold, and candidate set."
+siting_optimiser,16,siting_no_results,Why are there no recommended sites?,"Check that candidate locations exist, required input data is available, filters are not too restrictive, and constraints do not exclude every candidate."
+siting_optimiser,17,siting_export,Can I export the optimisation results?,Use the export control if available. Preserve the scenario settings and model assumptions with the exported results.
+siting_optimiser,18,siting_limitations,Are optimiser recommendations guaranteed to be the best real-world locations?,"No. Results depend on data quality, model assumptions, constraints, and the objective selected. Validate shortlisted sites through field assessment and relevant approvals."
+siting_optimiser,19,siting_scenarios,Can I save different optimisation scenarios?,"Scenario saving is available only if the module supports it. If available, give each scenario a clear name and record its inputs and assumptions."
+siting_optimiser,20,siting_factor_grid,Does the optimiser consider electrical grid capacity?,electrical grid capacity is considered only if that data is connected and included in the model. Confirm capacity with the utility.
+siting_optimiser,21,siting_factor_substation,Does the optimiser consider distance to substations?,distance to substations is considered only if that data is connected and included in the model. Check the input layers.
+siting_optimiser,22,siting_factor_land_cost,Does the optimiser consider land cost?,land cost is considered only if that data is connected and included in the model. Check current quotations.
+siting_optimiser,23,siting_factor_zoning,Does the optimiser consider zoning rules?,zoning rules is considered only if that data is connected and included in the model. Verify with the local government.
+siting_optimiser,24,siting_factor_flood,Does the optimiser consider flood risk?,flood risk is considered only if that data is connected and included in the model. Check official hazard maps.
+siting_optimiser,25,siting_factor_parking,Does the optimiser consider parking availability?,parking availability is considered only if that data is connected and included in the model. Verify on site.
+siting_optimiser,26,siting_factor_amenities,Does the optimiser consider nearby amenities?,nearby amenities is considered only if that data is connected and included in the model. Check point-of-interest inputs.
+siting_optimiser,27,siting_factor_malls,Does the optimiser consider shopping centers?,shopping centers is considered only if that data is connected and included in the model. Check point-of-interest inputs.
+siting_optimiser,28,siting_factor_highways,Does the optimiser consider highway access?,highway access is considered only if that data is connected and included in the model. Check the road data.
+siting_optimiser,29,siting_factor_ev_ownership,Does the optimiser consider EV ownership levels?,EV ownership levels is considered only if that data is connected and included in the model. Such data may be limited.
+siting_optimiser,30,siting_factor_income,Does the optimiser consider household income?,household income is considered only if that data is connected and included in the model. Consider equity effects.
+siting_optimiser,31,siting_factor_terminals,Does the optimiser consider public transport terminals?,public transport terminals is considered only if that data is connected and included in the model. Check point-of-interest inputs.
+siting_optimiser,32,siting_factor_install,Does the optimiser consider installation cost?,installation cost is considered only if that data is connected and included in the model. It needs a cost model.
+siting_optimiser,33,siting_factor_safety,Does the optimiser consider site safety and lighting?,site safety and lighting is considered only if that data is connected and included in the model. Field inspection is still needed.
+siting_optimiser,34,siting_factor_competitors,Does the optimiser consider other operators' stations?,other operators' stations is considered only if that data is connected and included in the model. The station dataset must include them.
+siting_optimiser,35,siting_factor_future,Does the optimiser consider future demand growth?,future demand growth is considered only if that data is connected and included in the model. It needs a stated forecast assumption.
+siting_optimiser,36,siting_concept_candidate,What is a candidate site in site selection?,a candidate site. It is a possible location being evaluated
+siting_optimiser,37,siting_concept_criterion,What is a criterion in site selection?,a criterion. It is a factor used to judge a site
+siting_optimiser,38,siting_concept_weight,What is a criterion weight in site selection?,a criterion weight. It is the relative importance given to a criterion
+siting_optimiser,39,siting_concept_constraint,What is a constraint in site selection?,a constraint. It is a condition a site must satisfy
+siting_optimiser,40,siting_concept_objective,What is an objective function in site selection?,an objective function. It is the quantity the model tries to maximize or minimize
+siting_optimiser,41,siting_concept_normalise,What is score normalisation in site selection?,score normalisation. It puts different measures on a comparable scale
+siting_optimiser,42,siting_concept_mcdm,What is multi-criteria decision analysis in site selection?,multi-criteria decision analysis. It compares options across several weighted factors
+siting_optimiser,43,siting_concept_sensitivity,What is sensitivity analysis in site selection?,sensitivity analysis. It tests how results change when inputs or weights change
+siting_optimiser,44,siting_concept_mclp,What is maximal covering location in site selection?,maximal covering location. It picks a limited number of sites to cover the most demand
+siting_optimiser,45,siting_concept_pmedian,What is the p-median approach in site selection?,the p-median approach. It picks sites that minimize total weighted distance to demand
+siting_optimiser,46,siting_concept_gravity,What is demand weighting in site selection?,demand weighting. It gives locations with more expected demand more influence
+siting_optimiser,47,siting_open,How do I open Siting Optimiser?,Select Siting Optimiser under Analytics.
+siting_optimiser,48,siting_run,How do I run the optimiser?,"Set candidates and criteria, then use the run or optimise control."
+siting_optimiser,49,siting_prereq,What should I prepare before running it?,"A clear objective, candidate sites, current station data and known constraints."
+siting_optimiser,50,siting_who,Who can run the optimiser?,Users whose role permits planning functions.
+siting_optimiser,51,siting_multi_sites,Can it recommend more than one site?,Only if the model lets you set the number of sites.
+siting_optimiser,52,siting_set_number,How do I set the number of sites to recommend?,Use the site-count setting if present.
+siting_optimiser,53,siting_budget,Can I set a budget limit?,Only if the model has a budget constraint.
+siting_optimiser,54,siting_area,Can I limit the search to one area?,Use a boundary or area filter if provided.
+siting_optimiser,55,siting_pick_map,Can I add a candidate by clicking the map?,Only if map selection is supported.
+siting_optimiser,56,siting_import_candidates,Can I import candidate sites?,Only if import exists; validate coordinates first.
+siting_optimiser,57,siting_edit_candidate,How do I edit a candidate site?,"Select it, change the values and save, if supported."
+siting_optimiser,58,siting_remove_candidate,How do I remove a candidate site?,Use the remove control; it should not delete an existing station.
+siting_optimiser,59,siting_candidate_vs_station,Is a candidate site already a station?,No. It is a proposal under evaluation.
+siting_optimiser,60,siting_missing_value,What if a candidate has missing data?,It may be skipped or scored unfairly. Complete it or note the gap.
+siting_optimiser,61,siting_weights,How should I set criteria weights?,Agree on them with stakeholders and document the reason.
+siting_optimiser,62,siting_weights_total,Should weights add up to 100%?,Follow the model's rule; many weighted methods require it.
+siting_optimiser,63,siting_weights_reset,How do I restore default weights?,Use a reset control if available.
+siting_optimiser,64,siting_weights_effect,What happens if I change a weight?,Scores and ranking may change; rerun and compare.
+siting_optimiser,65,siting_negative,How are costs or risks scored?,"They should lower suitability, but check the model's direction settings."
+siting_optimiser,66,siting_tie,What if two sites have the same score?,Compare individual criteria and do field checks.
+siting_optimiser,67,siting_low_top,Why is the top site's score still low?,All candidates may be weak on the chosen criteria.
+siting_optimiser,68,siting_score_max,What is the highest possible score?,It depends on the model's scale.
+siting_optimiser,69,siting_score_compare,Can I compare scores from different runs?,"Only if inputs, weights and scaling are the same."
+siting_optimiser,70,siting_rank_change,Why did the ranking change?,"Data, weights, constraints or candidates may have changed."
+siting_optimiser,71,siting_same_result,Why is the result unchanged after editing?,Save the change and rerun; some inputs may have little effect.
+siting_optimiser,72,siting_slow,Why is optimisation slow?,Many candidates or large datasets increase run time.
+siting_optimiser,73,siting_error,Why did the optimisation fail?,"Check missing inputs, invalid coordinates and the error message."
+siting_optimiser,74,siting_cancel_run,Can I stop a running optimisation?,Use a cancel control if provided.
+siting_optimiser,75,siting_view_map,Can I see recommendations on a map?,Only if results have a map view.
+siting_optimiser,76,siting_result_table,What should the results show?,"Ideally rank, site, score, factor contributions and constraints."
+siting_optimiser,77,siting_validate,How do I validate a recommended site?,"Visit the site and check power supply, access, ownership, hazards and permits."
+siting_optimiser,78,siting_permit,Does a recommendation mean I can build there?,"No. Permits, land rights and utility approval are still required."
+siting_optimiser,79,siting_stakeholders,Who should review the results?,"Planners, engineers, utility, local government and affected communities."
+siting_optimiser,80,siting_equity,Can the model account for underserved communities?,Only if equity indicators are included.
+siting_optimiser,81,siting_bias,Can the results be biased?,"Yes, if data or weights favor certain areas. Review them."
+siting_optimiser,82,siting_data_age,How current should input data be?,As current as possible; record each dataset's date.
+siting_optimiser,83,siting_data_source,Where does the input data come from?,Check the dataset documentation; don't assume a source.
+siting_optimiser,84,siting_upload_data,Can I upload my own demand data?,Only if data upload is supported.
+siting_optimiser,85,siting_document,How do I document a siting decision?,"Record candidates, criteria, weights, data dates, results and reviewers."
+siting_optimiser,86,siting_present,How do I present results to decision makers?,"Show a ranked table, map, assumptions, risks and alternatives."
+siting_optimiser,87,siting_apply,How do I turn a recommendation into a station?,"After approval and verification, add it in Stations."
+siting_optimiser,88,siting_coverage_check,How do I check a recommended site's coverage effect?,Compare baseline and proposed scenarios in Coverage Planner.
+siting_optimiser,89,siting_reload_scenario,How do I open a saved scenario?,"Select it from the scenario list, if saving is supported."
+siting_optimiser,90,siting_delete_scenario,How do I delete a scenario?,Use delete if permitted; keep records needed for decisions.
+siting_optimiser,91,siting_duplicate_scenario,Can I copy a scenario?,"Use duplicate if available, or recreate and rename it."
+siting_optimiser,92,siting_share,Can I share a scenario with a colleague?,Only if sharing exists; otherwise export the results.
+siting_optimiser,93,siting_vs_manual,Why use the optimiser instead of choosing manually?,"It applies consistent, documented criteria; human judgment is still needed."
+siting_optimiser,94,siting_fast_slow,Can it suggest fast or slow chargers for a site?,Only if the model includes charger type.
+siting_optimiser,95,siting_charger_qty,Can it tell how many chargers to install?,Only if capacity sizing is implemented.
+siting_optimiser,96,siting_roi,Can it estimate return on investment?,Only if a financial model is included.
+siting_optimiser,97,siting_algorithm,Which algorithm does the optimiser use?,Check the implementation documentation; I can't confirm it.
+siting_optimiser,98,siting_no_candidates,What if I have no candidate sites yet?,Start with gaps from Coverage Planner and shortlist accessible locations.
+siting_optimiser,99,siting_min_candidates,How many candidates should I enter?,Include enough realistic alternatives to compare; the model may set a minimum.
+siting_optimiser,100,siting_reproduce,How can I reproduce a previous result?,"Use the same candidates, data version, weights, constraints and algorithm settings."
+coverage_planner,1,coverage_overview,What is Coverage Planner?,Coverage Planner is the planning module intended to assess how well selected areas are served by EV charging stations using the configured coverage method.
+coverage_planner,2,coverage_check_area,How do I check coverage in an area?,"Open Coverage Planner, select or define the area, run the coverage analysis, and review the resulting map or metrics if provided."
+coverage_planner,3,coverage_definition,What does charging-station coverage mean?,"Coverage describes how much of a defined area or target population is served under the planner's chosen distance, travel-time, or other coverage rule."
+coverage_planner,4,coverage_method,How is coverage calculated?,"Use the method configured in the application. It may use distance buffers, travel-time areas, grid cells, population, or another model; do not assume which method applies."
+coverage_planner,5,coverage_radius,What is a coverage radius?,A coverage radius is a distance threshold around a station when the planner uses circular-distance coverage. Check the configured unit and threshold.
+coverage_planner,6,coverage_change_radius,Can I change the coverage radius?,"If the planner exposes a radius setting and your role allows it, update the value and rerun the analysis."
+coverage_planner,7,coverage_scenario_compare,Can I compare coverage before and after adding a station?,"If scenario comparison is available, run a baseline scenario and a scenario with the proposed station, then compare the same metrics and area."
+coverage_planner,8,coverage_gaps,Which areas have poor EV charging coverage?,"Review the coverage gaps or underserved-area output if available. The result depends on the selected boundary, station dataset, and coverage rule."
+coverage_planner,9,coverage_underserved,How do I identify underserved locations?,Run the coverage analysis and inspect areas outside the defined service threshold. Validate the result against the data and the chosen threshold.
+coverage_planner,10,coverage_population,Does Coverage Planner use population data?,Population-weighted coverage is available only if population data is included in the configured analysis.
+coverage_planner,11,coverage_road_network,Does it consider road networks?,Road-network or travel-time coverage should only be claimed if routing data is connected and used by the planner.
+coverage_planner,12,coverage_distance_vs_time,What is the difference between distance coverage and travel-time coverage?,Distance coverage measures proximity using a distance rule; travel-time coverage estimates access using a route or travel-time model. The module's actual method determines which result is shown.
+coverage_planner,13,coverage_uncovered,Why is an area shown as uncovered?,"The area may fall outside the configured threshold, have no mapped stations, or be affected by missing location or boundary data. Review the selected method and inputs."
+coverage_planner,14,coverage_decrease,Why did coverage decrease after I added a station?,"Check whether the scenario, filters, boundary, threshold, or dataset changed. A new station should not normally reduce simple union coverage under identical assumptions, so verify the calculation and data."
+coverage_planner,15,coverage_export_map,Can I export a coverage map?,"Use the map export or report option if provided. If unavailable, check whether a coverage report can be generated."
+coverage_planner,16,coverage_save_scenario,Can I save a coverage-planning scenario?,"Scenario saving depends on the module's features. If supported, save the boundary, station set, thresholds, and assumptions together."
+coverage_planner,17,coverage_improvement,How can I improve coverage in a low-coverage area?,"Use the uncovered-area output to identify candidate locations, then evaluate them in Siting Optimiser. Re-run Coverage Planner to compare the proposed result."
+coverage_planner,18,coverage_100_percent,Is 100% coverage always achievable?,"Not necessarily. Geography, demand, infrastructure cost, land constraints, and the selected coverage threshold can make full coverage impractical."
+coverage_planner,19,coverage_setting_area,How do I set the study area in Coverage Planner?,"Set the study area in the planner's options, if that setting is exposed. Record the boundary used."
+coverage_planner,20,coverage_setting_radius,How do I set the service radius in Coverage Planner?,"Set the service radius in the planner's options, if that setting is exposed. Check the unit."
+coverage_planner,21,coverage_setting_time,How do I set the travel-time limit in Coverage Planner?,"Set the travel-time limit in the planner's options, if that setting is exposed. It needs routing data."
+coverage_planner,22,coverage_setting_mode,How do I set the travel mode in Coverage Planner?,"Set the travel mode in the planner's options, if that setting is exposed. It needs routing support."
+coverage_planner,23,coverage_setting_stations,How do I set the stations to include in Coverage Planner?,"Set the stations to include in the planner's options, if that setting is exposed. Decide whether planned ones count."
+coverage_planner,24,coverage_setting_status,How do I set the station statuses to include in Coverage Planner?,"Set the station statuses to include in the planner's options, if that setting is exposed. Usually only operational stations for a baseline."
+coverage_planner,25,coverage_setting_connector,How do I set the connector type to analyse in Coverage Planner?,"Set the connector type to analyse in the planner's options, if that setting is exposed. It needs connector data."
+coverage_planner,26,coverage_setting_power,How do I set the minimum charger power in Coverage Planner?,"Set the minimum charger power in the planner's options, if that setting is exposed. Power is in kW."
+coverage_planner,27,coverage_setting_grid,How do I set the grid cell size in Coverage Planner?,"Set the grid cell size in the planner's options, if that setting is exposed. Smaller cells give detail but run slower."
+coverage_planner,28,coverage_setting_target,How do I set the target coverage percentage in Coverage Planner?,"Set the target coverage percentage in the planner's options, if that setting is exposed. It is a goal, not a result."
+coverage_planner,29,coverage_metric_area_pct,What does the covered area percentage metric mean?,"If shown, the covered area percentage metric should be read using the planner's definition. It is the share of the study area within the threshold."
+coverage_planner,30,coverage_metric_pop_pct,What does the covered population percentage metric mean?,"If shown, the covered population percentage metric should be read using the planner's definition. It is the share of the population within the threshold."
+coverage_planner,31,coverage_metric_uncovered_area,What does the uncovered area metric mean?,"If shown, the uncovered area metric should be read using the planner's definition. It is the area outside the threshold."
+coverage_planner,32,coverage_metric_uncovered_pop,What does the uncovered population metric mean?,"If shown, the uncovered population metric should be read using the planner's definition. It needs population data."
+coverage_planner,33,coverage_metric_overlap,What does the overlap metric mean?,"If shown, the overlap metric should be read using the planner's definition. It is area served by more than one station."
+coverage_planner,34,coverage_metric_avg_dist,What does the average distance to a station metric mean?,"If shown, the average distance to a station metric should be read using the planner's definition. State whether it is straight-line or road distance."
+coverage_planner,35,coverage_metric_max_dist,What does the maximum distance to a station metric mean?,"If shown, the maximum distance to a station metric should be read using the planner's definition. It shows the worst-served point."
+coverage_planner,36,coverage_metric_gain,What does the coverage gain metric mean?,"If shown, the coverage gain metric should be read using the planner's definition. It is the change from baseline to scenario."
+coverage_planner,37,coverage_metric_density,What does the station density metric mean?,"If shown, the station density metric should be read using the planner's definition. It is stations per unit area or population."
+coverage_planner,38,coverage_open,How do I open Coverage Planner?,Select Coverage Planner under Analytics.
+coverage_planner,39,coverage_run,How do I run a coverage analysis?,"Choose the area and settings, then run the analysis."
+coverage_planner,40,coverage_rerun,Do I need to rerun after changing settings?,"Yes, unless results update automatically."
+coverage_planner,41,coverage_select_city,Can I analyse a whole city?,"Yes, if its boundary is available."
+coverage_planner,42,coverage_multi_area,Can I analyse several areas together?,Only if multiple selection is supported.
+coverage_planner,43,coverage_compare_cities,Can I compare two cities?,Run both with identical settings and compare percentages.
+coverage_planner,44,coverage_draw,Can I draw my own study area?,Only if drawing tools exist.
+coverage_planner,45,coverage_upload_boundary,Can I upload a boundary file?,Only if boundary import is supported.
+coverage_planner,46,coverage_colors,What do the colors on the coverage map mean?,"Check the legend; they may show covered, uncovered or density."
+coverage_planner,47,coverage_circles,What are the circles around stations?,"Usually service radii, when distance coverage is used."
+coverage_planner,48,coverage_irregular,Why is the service area an irregular shape?,It may be based on roads or travel time.
+coverage_planner,49,coverage_overlap_bad,Is overlapping coverage bad?,"Not necessarily; it can add capacity and redundancy, but may signal crowding."
+coverage_planner,50,coverage_capacity,Does covered mean there are enough chargers?,"No. Coverage shows access, not capacity or waiting time."
+coverage_planner,51,coverage_availability,Does covered mean a charger is free?,No. It doesn't reflect live availability.
+coverage_planner,52,coverage_compatibility,Does coverage consider my vehicle?,Only if filtered by connector and power.
+coverage_planner,53,coverage_barriers,Does it account for rivers or barriers?,Road-based methods may; straight-line radius does not.
+coverage_planner,54,coverage_radius_choose,What coverage radius should I use?,"Justify it from your planning standard, area type and users."
+coverage_planner,55,coverage_urban_rural,Should urban and rural thresholds differ?,"Often, if your planning standard supports it. Document both."
+coverage_planner,56,coverage_radius_effect,What happens if I increase the radius?,"Coverage usually rises, though service is not actually better."
+coverage_planner,57,coverage_time_effect,Why does travel-time coverage change by time of day?,Only if traffic-aware routing is used.
+coverage_planner,58,coverage_add_proposed,How do I test a proposed station?,"Add it to a scenario, if supported, without saving it as operational."
+coverage_planner,59,coverage_remove_station,Can I see the effect of removing a station?,Exclude it in a scenario and compare.
+coverage_planner,60,coverage_offline_station,What happens to coverage if a station is down?,Exclude it and rerun to see the gap.
+coverage_planner,61,coverage_planned,Are planned stations counted?,Only if your settings include them.
+coverage_planner,62,coverage_no_result,Why is there no coverage result?,"Check the area, stations included and required data."
+coverage_planner,63,coverage_zero,Why is coverage zero percent?,"No stations may match, or coordinates or boundary may be wrong."
+coverage_planner,64,coverage_full,Why does coverage show 100 percent?,The radius may be large relative to the area. Check settings.
+coverage_planner,65,coverage_slow,Why is the analysis slow?,"Large areas, fine grids or routing increase run time."
+coverage_planner,66,coverage_error,What should I do if the analysis fails?,"Check inputs, reduce the area and record the error."
+coverage_planner,67,coverage_mismatch_map,Why does the planner use fewer stations than the map?,Status filters or missing coordinates may exclude some.
+coverage_planner,68,coverage_outside,Do stations outside the boundary count?,It depends on the implementation; nearby ones can affect edges.
+coverage_planner,69,coverage_water,Are water or uninhabited areas counted?,They may lower area coverage unless excluded.
+coverage_planner,70,coverage_area_vs_pop,Should I use area or population coverage?,Population shows people served; area shows geography. Report both if available.
+coverage_planner,71,coverage_data_date,How current is the population data?,Check and cite the dataset's date.
+coverage_planner,72,coverage_accuracy,How accurate is the coverage result?,"It depends on station data, boundary, method and threshold."
+coverage_planner,73,coverage_formula,What is the basic coverage percentage formula?,"Covered area or population divided by the total, times 100."
+coverage_planner,74,coverage_overlap_count,Are overlapping areas counted twice?,They should be counted once in total coverage.
+coverage_planner,75,coverage_priority,Which gap should be addressed first?,"Weigh population, demand, road access and feasibility."
+coverage_planner,76,coverage_baseline,What is a baseline scenario?,"Coverage with current stations, used for comparison."
+coverage_planner,77,coverage_name_scenario,How should I name a scenario?,"Include area, threshold, version and date."
+coverage_planner,78,coverage_load,How do I open a saved coverage scenario?,"Choose it from the saved list, if supported."
+coverage_planner,79,coverage_delete,How do I delete a coverage scenario?,Use delete if permitted and not needed for records.
+coverage_planner,80,coverage_edit_saved,Can I update a saved scenario?,Edit and save as a new version where possible.
+coverage_planner,81,coverage_export_data,Can I export coverage figures?,"Use an export if available, including settings."
+coverage_planner,82,coverage_print,How do I print the coverage map?,Use browser print and include the legend.
+coverage_planner,83,coverage_report,What should a coverage report contain?,"Area, method, threshold, data dates, metrics, gaps and limitations."
+coverage_planner,84,coverage_to_siting,Can I send gaps to Siting Optimiser?,Use a transfer feature if present; otherwise enter candidates manually.
+coverage_planner,85,coverage_roles,Who can use Coverage Planner?,Roles granted planning access.
+coverage_planner,86,coverage_change_live,Does running an analysis change station records?,Analysis should be read-only. Report any unexpected change.
+coverage_planner,87,coverage_open_gap,How do I see the details of a coverage gap?,Select the gap on the map if it is interactive.
+coverage_planner,88,coverage_ev_demand,Does coverage show where demand is highest?,Only if demand data is included.
+coverage_planner,89,coverage_new_area,Can I add a new municipality to analyse?,Its boundary data must be available or importable.
+coverage_planner,90,coverage_min_stations,How many stations are needed to reach the target?,This needs an optimization feature; otherwise test scenarios.
+coverage_planner,91,coverage_fast_only,Can I check coverage for fast chargers only?,"Filter by minimum power or DC type, if supported."
+coverage_planner,92,coverage_by_barangay,Can I see coverage per barangay?,Only if barangay boundaries are available.
+coverage_planner,93,coverage_no_change,Why didn't coverage change after adding a station?,"Its area may already be covered, or it may be excluded by filters."
+coverage_planner,94,coverage_overlap_reduce,How do I reduce too much overlap?,Test alternative locations farther into uncovered areas.
+coverage_planner,95,coverage_negative_gain,What does a negative coverage gain mean?,The scenarios likely differ in stations or settings.
+coverage_planner,96,coverage_legend_missing,The coverage map has no legend. What should I do?,Don't interpret colors by guess; check documentation or report it.
+coverage_planner,97,coverage_validate,How do I validate coverage results?,Spot-check distances from sample points and verify station records.
+coverage_planner,98,coverage_presentation,How do I explain coverage to non-technical people?,"State what counts as covered, show the map and name the limits."
+coverage_planner,99,coverage_refresh_stations,Will newly added stations be included?,Rerun the analysis and confirm they meet the filters.
+coverage_planner,100,coverage_history,Can I see how coverage changed over time?,Only if past results or station snapshots are saved.
+history_log,1,history_overview,What is History Log?,"History Log is intended to show recorded system events or actions, subject to the logging features and permissions configured for your account."
+history_log,2,history_recent,How do I view recent activities?,Open History Log and review the newest entries. Use available filters to narrow the results.
+history_log,3,history_search,How do I search the History Log?,"Use the search or filter controls if available. Search by event type, user, module, or date where those fields are supported."
+history_log,4,history_date_filter,Can I filter history by date?,"Choose the required date range using the History Log filters, if available."
+history_log,5,history_station_change,Can I see who changed a station?,Search for the station-related event. The log can identify the actor only if the application records that information.
+history_log,6,history_booking_cancel,Can I see when a booking was cancelled?,Search for the booking reference or cancellation event and inspect the timestamp if it was logged.
+history_log,7,history_failed_login,Can I see failed login attempts?,Failed-login events are visible only if authentication events are included in the system's audit logging and your role can view them.
+history_log,8,history_delete_actor,Can I see who deleted a record?,Search for the relevant deletion event. Actor and record details are available only if the system records them.
+history_log,9,history_immutable,Can History Log entries be edited?,Audit logs should generally be protected from ordinary editing. Follow your organization's retention and audit policies.
+history_log,10,history_delete,Can I delete History Log entries?,Log deletion should be restricted and governed by retention policy. The Assistant should not recommend deleting audit evidence to hide an action.
+history_log,11,history_missing_event,Why can't I find an activity?,"The event may not be logged, may fall outside the selected date range, or may be hidden by filters or permissions."
+history_log,12,history_timestamp,What does an event timestamp mean?,The timestamp indicates when the event was recorded. Check the website's timezone setting when comparing it with another system.
+history_log,13,history_export,Can I export the History Log?,Use the export control if available and authorized. Treat exported audit data as sensitive.
+history_log,14,history_permissions,Who can view History Log?,Access should be controlled by role because activity records may contain sensitive operational or account information.
+history_log,15,history_event_station_created,Can I see when a station creation happened?,Search History Log for that event. A station creation appears only if the system records it. Filter by station.
+history_log,16,history_event_station_status,Can I see when a station status change happened?,Search History Log for that event. A station status change appears only if the system records it. Check old and new values if stored.
+history_log,17,history_event_station_deleted,Can I see when a station deletion happened?,Search History Log for that event. A station deletion appears only if the system records it. Note the actor and time.
+history_log,18,history_event_station_import,Can I see when a station import happened?,Search History Log for that event. A station import appears only if the system records it. Check the number of records.
+history_log,19,history_event_user_created,Can I see when a user account creation happened?,Search History Log for that event. A user account creation appears only if the system records it. Access may be restricted.
+history_log,20,history_event_role_change,Can I see when a role change happened?,Search History Log for that event. A role change appears only if the system records it. Review privileged changes.
+history_log,21,history_event_deactivation,Can I see when a account deactivation happened?,Search History Log for that event. A account deactivation appears only if the system records it. Check who performed it.
+history_log,22,history_event_password_reset,Can I see when a password reset happened?,Search History Log for that event. A password reset appears only if the system records it. Passwords themselves must never be logged.
+history_log,23,history_event_login,Can I see when a successful sign-in happened?,Search History Log for that event. A successful sign-in appears only if the system records it. It needs authentication logging.
+history_log,24,history_event_logout,Can I see when a sign-out happened?,Search History Log for that event. A sign-out appears only if the system records it. Session expiry may not be logged.
+history_log,25,history_event_booking_created,Can I see when a booking creation happened?,Search History Log for that event. A booking creation appears only if the system records it. Search by reference.
+history_log,26,history_event_booking_edit,Can I see when a booking change happened?,Search History Log for that event. A booking change appears only if the system records it. Check the previous time if stored.
+history_log,27,history_event_approval,Can I see when a booking approval happened?,Search History Log for that event. A booking approval appears only if the system records it. Check the approver.
+history_log,28,history_event_rejection,Can I see when a booking rejection happened?,Search History Log for that event. A booking rejection appears only if the system records it. Check the reason if stored.
+history_log,29,history_event_report_gen,Can I see when a report generation happened?,Search History Log for that event. A report generation appears only if the system records it. Many systems don't log views.
+history_log,30,history_event_data_export,Can I see when a data export happened?,Search History Log for that event. A data export appears only if the system records it. Exports of personal data deserve review.
+history_log,31,history_event_optimiser_run,Can I see when a siting optimiser run happened?,Search History Log for that event. A siting optimiser run appears only if the system records it. Settings may or may not be stored.
+history_log,32,history_event_coverage_run,Can I see when a coverage analysis run happened?,Search History Log for that event. A coverage analysis run appears only if the system records it. Settings may or may not be stored.
+history_log,33,history_filter_user,Can I filter history by user?,Filtering by user is possible only if the log offers that filter. It helps review one person's actions.
+history_log,34,history_filter_action,Can I filter history by action type?,"Filtering by action type is possible only if the log offers that filter. Choose create, edit or delete where available."
+history_log,35,history_filter_module,Can I filter history by module?,Filtering by module is possible only if the log offers that filter. For example Stations or Bookings.
+history_log,36,history_filter_station,Can I filter history by station?,Filtering by station is possible only if the log offers that filter. Name or ID search may work.
+history_log,37,history_filter_booking,Can I filter history by booking reference?,Filtering by booking reference is possible only if the log offers that filter. Enter the exact reference.
+history_log,38,history_filter_time,Can I filter history by time of day?,Filtering by time of day is possible only if the log offers that filter. Check the timezone.
+history_log,39,history_filter_result,Can I filter history by success or failure?,Filtering by success or failure is possible only if the log offers that filter. It needs outcomes to be recorded.
+history_log,40,history_open,How do I open the History Log?,Select History Log under Analytics.
+history_log,41,history_record_fields,What does a log entry contain?,"Typically time, actor, action and affected record."
+history_log,42,history_actor,What does the user column mean?,The account associated with the event.
+history_log,43,history_system_actor,What does 'System' as the actor mean?,It likely indicates an automated process; confirm with an administrator.
+history_log,44,history_old_new,Can I see the old and new values?,Only if the log stores field changes.
+history_log,45,history_details,How do I view more details of an event?,Select the entry if it expands.
+history_log,46,history_ip,Does the log show IP addresses?,Only if captured and visible to your role.
+history_log,47,history_device,Does it show which device was used?,Only if device information is recorded.
+history_log,48,history_order,Why is the oldest entry first?,Change the time sort if the column allows it.
+history_log,49,history_sort,How do I sort by newest?,Select the timestamp header.
+history_log,50,history_pagination,How do I see older entries?,Use page controls or an earlier date range.
+history_log,51,history_retention,How long are log entries kept?,According to the configured retention policy.
+history_log,52,history_archive,Can old logs be archived?,Administrators may archive them under policy.
+history_log,53,history_old_missing,Why are old events missing?,"They may be archived, purged by retention, or predate logging."
+history_log,54,history_new_missing,Why is my latest action not listed?,Refresh and clear filters; some actions aren't logged.
+history_log,55,history_wrong_time,Why is the time off by several hours?,"The log may use a different timezone, such as UTC."
+history_log,56,history_wrong_user,Why does an entry show an unexpected user?,Check for shared accounts and report suspected misuse.
+history_log,57,history_suspicious,What should I do about suspicious activity?,Preserve the entries and report to the administrator or security contact.
+history_log,58,history_unauthorized,I see a change I didn't make,Change your password and report it with the time and record.
+history_log,59,history_revert,Can I undo a change from the log?,The log normally records; correct the record unless a revert feature exists.
+history_log,60,history_restore,Can I recover deleted data using the log?,Only if the log stores it or backups exist.
+history_log,61,history_add_note,Can I add a note to a log entry?,Keep audit entries unchanged; record notes separately unless annotations are supported.
+history_log,62,history_manual_entry,Can I add an entry manually?,Audit entries should be system-generated.
+history_log,63,history_tamper,How do I know the log wasn't altered?,"It depends on controls such as restricted, append-only storage."
+history_log,64,history_evidence,Can the log be used as evidence?,It can support a review; its weight depends on integrity controls.
+history_log,65,history_personal,Does the log contain personal data?,It may; limit access and sharing.
+history_log,66,history_secrets,Are passwords recorded in the log?,They must never be. Report immediately if seen.
+history_log,67,history_view_own,Can I see my own activity?,Only if your role allows it.
+history_log,68,history_others,Can regular users see everyone's actions?,This should be restricted by role.
+history_log,69,history_request_access,How do I get access to the History Log?,Request it from an administrator with your reason.
+history_log,70,history_print,Can I print log entries?,Print only what is needed and secure the copy.
+history_log,71,history_export_csv,Can I export history to CSV?,Use CSV export if available and authorized.
+history_log,72,history_export_range,How do I export one month of logs?,"Set the month's range before exporting, if supported."
+history_log,73,history_count,How many actions happened today?,Filter to today and use the result count.
+history_log,74,history_most_active,Who is the most active user?,"Group entries by actor, if permitted; activity count is not performance."
+history_log,75,history_error_events,Does the log show system errors?,Application errors are often kept in separate technical logs.
+history_log,76,history_api_events,Are API or imported changes logged?,Only if those paths write audit entries.
+history_log,77,history_bulk,How are bulk changes recorded?,"As one summary or many entries, depending on design."
+history_log,78,history_link_record,Can I open the record from a log entry?,Use the link if present; deleted records may not open.
+history_log,79,history_search_none,Why does my log search find nothing?,Clear filters and try an ID or a wider date range.
+history_log,80,history_exact_time,How do I find an event at a specific time?,"Filter to the date, then sort by time."
+history_log,81,history_between,Can I view events between two dates?,"Set start and end dates, if supported."
+history_log,82,history_realtime,Does the log update live?,Only if implemented; otherwise refresh.
+history_log,83,history_notifications,Can I be alerted about certain events?,Only if alerting is configured.
+history_log,84,history_review,How often should logs be reviewed?,"Regularly, following your security policy."
+history_log,85,history_troubleshoot,How can the log help with troubleshooting?,It shows what changed and when before the problem.
+history_log,86,history_vs_report,What is the difference between History Log and Reports?,The log lists events; reports summarize data.
+history_log,87,history_vs_booking_history,Is History Log the same as booking history?,No. Booking history lists reservations; the log lists recorded actions.
+history_log,88,history_load_error,Why won't the History Log load?,"Narrow the date range, refresh and record any error."
+history_log,89,history_slow,Why is the log slow?,Large volumes can slow it; use filters.
+history_log,90,history_status_reason,Can I see why a change was made?,Only if a reason field is captured.
+history_log,91,history_after_delete_user,Do log entries remain after a user is deleted?,"They should be retained under policy, though the display of the name may change."
+history_log,92,history_station_timeline,Can I see the full history of one station?,Filter by the station; only logged events appear.
+history_log,93,history_booking_timeline,Can I trace a booking from start to finish?,Search its reference and sort by time.
+history_log,94,history_non_working,Can I see actions done outside office hours?,"Filter by time, or review an export."
+history_log,95,history_read_only,Does viewing the log change anything?,Viewing should not alter records.
+history_log,96,history_verify_change,How do I confirm my change was recorded?,Refresh the log and look for the record and time.
+history_log,97,history_empty,Why is the History Log empty?,"Filters, permissions, retention or disabled logging may be the cause."
+history_log,98,history_copy,Can I copy an entry into an incident report?,"Yes if authorized; include timestamp, actor, action and record."
+history_log,99,history_event_types,What event types are recorded?,Check the event filter or ask an administrator.
+history_log,100,history_email_events,Are sent emails logged?,Only if the system records notification events.
+cross_module,1,nav_stations,Where do I manage charging stations?,Open Stations in the Manage section of the sidebar.
+cross_module,2,nav_map,Where can I see station locations?,Open Live Map to view station locations geographically.
+cross_module,3,nav_users,Where can I manage user accounts?,Open Users in the Manage section. Access may depend on your role.
+cross_module,4,nav_bookings,Where can I manage reservations?,Open Bookings in the Manage section.
+cross_module,5,nav_reports,Where can I view reports?,Open Reports in the Manage section.
+cross_module,6,nav_siting,Where can I evaluate candidate locations?,Open Siting Optimiser in the Analytics section.
+cross_module,7,nav_coverage,Where can I assess service coverage?,Open Coverage Planner in the Analytics section.
+cross_module,8,nav_history,Where can I review recorded actions?,Open History Log in the Analytics section.
+cross_module,9,compare_stations_map,What is the difference between Stations and Live Map?,Stations is for reviewing or managing station records; Live Map presents station locations geographically. The exact controls depend on your implementation.
+cross_module,10,compare_siting_coverage,What is the difference between Siting Optimiser and Coverage Planner?,Siting Optimiser evaluates candidate locations; Coverage Planner assesses how well an area is served by the selected stations and coverage method.
+cross_module,11,workflow_new_station,How do I plan a new station from start to finish?,"Review existing stations in Stations and Live Map, identify gaps in Coverage Planner, evaluate candidate sites in Siting Optimiser, then create an approved station record in Stations."
+cross_module,12,workflow_booking_issue,How do I investigate a booking issue?,"Find the record in Bookings, review its current details and status, and check History Log for recorded changes. Follow the authorized correction process."
+cross_module,13,workflow_verify_report,How do I verify a report result?,"Compare the report filters with the source records in Stations, Bookings, or Users, and check relevant activity in History Log."
+cross_module,14,general_permissions,Why do I see an access denied message?,Your role may not include permission for that page or action. Contact the administrator and request only the access needed for your task.
+cross_module,15,general_page_error,The page is not loading. What should I do?,"Refresh the page, check your connection, and try again. If the issue continues, record the page name and error message and contact support."
+cross_module,16,general_stale_data,The data looks outdated. What should I do?,"Refresh the page and verify that the latest record was saved. If the issue remains, check data synchronization and system update status with an administrator."
+cross_module,17,general_support,How do I report a system problem?,"Record the affected module, the action you took, the time, and the exact error message. Send those details through your site's support process."
+cross_module,18,general_mobile,Can I use the website on a mobile phone?,Mobile support depends on the website's responsive design and browser compatibility. Open the site on your device and report any layout or control problems.
+cross_module,19,general_data_quality,Is the information in the planner always accurate?,"Results depend on the completeness, accuracy, and freshness of station, booking, map, and planning data. Verify important decisions against authoritative sources."
+cross_module,20,nav_task_add_station,Where do I go to add a station?,"To add a station, use this route: open Stations."
+cross_module,21,nav_task_edit_location,Where do I go to fix a station's location?,"To fix a station's location, use this route: open Stations and edit the record."
+cross_module,22,nav_task_find_near,Where do I go to find a nearby charger?,"To find a nearby charger, use this route: open Live Map."
+cross_module,23,nav_task_make_booking,Where do I go to make a booking?,"To make a booking, use this route: open Bookings."
+cross_module,24,nav_task_cancel_booking,Where do I go to cancel a booking?,"To cancel a booking, use this route: open Bookings and select the record."
+cross_module,25,nav_task_approve,Where do I go to approve a booking?,"To approve a booking, use this route: open Bookings, if approval is used."
+cross_module,26,nav_task_add_user,Where do I go to add a user?,"To add a user, use this route: open Users."
+cross_module,27,nav_task_change_role,Where do I go to change a user's role?,"To change a user's role, use this route: open Users."
+cross_module,28,nav_task_download,Where do I go to download a booking report?,"To download a booking report, use this route: open Reports."
+cross_module,29,nav_task_evaluate,Where do I go to compare candidate sites?,"To compare candidate sites, use this route: open Siting Optimiser."
+cross_module,30,nav_task_gaps,Where do I go to find coverage gaps?,"To find coverage gaps, use this route: open Coverage Planner."
+cross_module,31,nav_task_audit,Where do I go to check who changed something?,"To check who changed something, use this route: open History Log."
+cross_module,32,nav_task_overview,Where do I go to see an overall summary?,"To see an overall summary, use this route: open Dashboard."
+cross_module,33,nav_task_ask,Where do I go to ask for help?,"To ask for help, use this route: open Assistant."
+cross_module,34,compare_dash_reports,What is the difference between Dashboard and Reports?,Here is how Dashboard and Reports differ: the Dashboard is a quick overview; Reports produces filtered summaries.
+cross_module,35,compare_book_history,What is the difference between Bookings and History Log?,Here is how Bookings and History Log differ: Bookings manages reservations; History Log records actions.
+cross_module,36,compare_users_history,What is the difference between Users and History Log?,Here is how Users and History Log differ: Users manages accounts; History Log records activity.
+cross_module,37,compare_map_coverage,What is the difference between Live Map and Coverage Planner?,Here is how Live Map and Coverage Planner differ: the map shows locations; the planner analyses service areas.
+cross_module,38,compare_map_siting,What is the difference between Live Map and Siting Optimiser?,Here is how Live Map and Siting Optimiser differ: the map shows stations; the optimiser evaluates proposed sites.
+cross_module,39,compare_dash_history,What is the difference between Dashboard and History Log?,Here is how Dashboard and History Log differ: the Dashboard summarizes figures; the log lists events.
+cross_module,40,workflow_onboard_station,How do I put a new station into operation in the system?,"Add the record, verify it on Live Map, then set it active after checks."
+cross_module,41,workflow_close_station,What steps do I take when a station closes?,"Update its status, handle affected bookings, notify users and check the map."
+cross_module,42,workflow_maintenance,How do I manage station maintenance end to end?,"Set maintenance status, review bookings, notify users, verify repair, then reactivate."
+cross_module,43,workflow_new_staff,How do I set up a new staff member?,"Create the account, assign the lowest suitable role and confirm sign-in."
+cross_module,44,workflow_offboard,How do I offboard a staff member?,"Deactivate the account, reassign pending work and review History Log."
+cross_module,45,workflow_double_book,How do I resolve a double booking completely?,"Verify both records, follow priority rules, rebook one user and document it."
+cross_module,46,workflow_monthly_report,How do I prepare a monthly management report?,"Verify records, generate reports for the month and note assumptions."
+cross_module,47,workflow_expansion,How do I plan network expansion?,"Assess baseline coverage, identify gaps, score candidates and validate on site."
+cross_module,48,workflow_data_cleanup,How do I clean up station data?,"Export, find blanks and duplicates, correct records and verify the map."
+cross_module,49,workflow_complaint,How do I handle a user complaint?,"Record details, check the booking and station, review the log and respond."
+cross_module,50,workflow_incident,What do I do after a charger safety incident?,"Ensure safety first, call responders if needed, mark the station unavailable and document."
+cross_module,51,first_login,What should I do on my first login?,"Update your password if asked, review your profile and explore your permitted pages."
+cross_module,52,sidebar,What is in the sidebar?,"Dashboard, Live Map, Assistant, Stations, Users, Bookings, Reports, Siting Optimiser, Coverage Planner and History Log."
+cross_module,53,sidebar_missing,Why is a sidebar item missing?,Your role or screen size may hide it. Check for a menu button.
+cross_module,54,sidebar_collapse,Can I collapse the sidebar?,Use the toggle if provided.
+cross_module,55,sections,What are the Manage and Analytics sections?,Manage handles records and reports; Analytics covers planning and history.
+cross_module,56,breadcrumb,How do I go back to the previous page?,Use the browser Back button or the sidebar.
+cross_module,57,global_search,Is there a search for the whole system?,Only if a global search exists; otherwise search within a module.
+cross_module,58,browser,Which browser should I use?,A current version of a mainstream browser.
+cross_module,59,cache,Should I clear my browser cache?,Try a hard refresh first; clear cache if old pages persist.
+cross_module,60,javascript,Why do buttons do nothing?,Check that JavaScript is enabled and no extension is blocking the site.
+cross_module,61,popup,Why doesn't a window open?,Allow pop-ups for this site if you trust it.
+cross_module,62,internet,Do I need an internet connection?,"Normally yes, for a web system."
+cross_module,63,offline_save,Will my changes save if I lose connection?,Don't assume so. Reconnect and verify the record.
+cross_module,64,maintenance_window,Why is the system unavailable?,It may be under maintenance. Check announcements or contact support.
+cross_module,65,error_404,I get a 'page not found' error,Return through the sidebar; report the address if it repeats.
+cross_module,66,error_500,I get a server error,"Wait and retry, then report the time and action. Check whether the change saved."
+cross_module,67,error_403,I get a 'forbidden' error,Your role lacks access. Contact an administrator.
+cross_module,68,session_expired,It says my session expired,Sign in again and verify whether your last change saved.
+cross_module,69,form_validation,Why is a field highlighted in red?,Its value is missing or invalid; read the message.
+cross_module,70,date_format,What date format should I use?,Follow the format or date picker on the form.
+cross_module,71,units,What units does the system use?,Check field labels; power is normally kW and energy kWh.
+cross_module,72,language_setting,Can I change the system language?,Only if a language setting exists.
+cross_module,73,accessibility,Is the website accessible?,Accessibility needs testing; report barriers such as low contrast or keyboard traps.
+cross_module,74,font_size,Can I make text bigger?,Use browser zoom.
+cross_module,75,notifications,Where do I see notifications?,"Look for a notification icon, if implemented."
+cross_module,76,settings,Where are the settings?,Check the account menu; options depend on role.
+cross_module,77,backup,Is the data backed up?,Ask the administrator about backup and recovery policy.
+cross_module,78,security,Is my data secure?,Ask for the system's security policy; use a strong password and log out on shared devices.
+cross_module,79,privacy_policy,Where is the privacy policy?,"Check the footer or sign-in page, or ask an administrator."
+cross_module,80,terms,Where are the terms of use?,Check the footer or sign-in page.
+cross_module,81,manual,Is there a user manual?,Ask the administrator or check a help page.
+cross_module,82,training,Can staff be trained on the system?,Ask your organization; I can introduce each module.
+cross_module,83,suggest_feature,How do I request a new feature?,"Send the need, use case and priority to the system owner."
+cross_module,84,bug_report,What makes a good bug report?,"Steps to reproduce, expected and actual results, time, browser and a safe screenshot."
+cross_module,85,undo_general,Can I undo a mistake?,It depends on the action. Check the record and report important errors.
+cross_module,86,confirm_dialog,Why does the system ask me to confirm?,To prevent accidental destructive changes.
+cross_module,87,concurrent,Can several people use the system at once?,Web systems usually allow it; refresh before editing shared records.
+cross_module,88,data_flow,"If I update a station, where else does it change?","Views using that record, such as the map and reports, should reflect it after refresh."
+cross_module,89,export_all,Can I export all system data?,"Only authorized administrators, where a supported feature exists."
+cross_module,90,integration,Does the system connect to charger hardware?,Only if an integration is implemented.
+cross_module,91,api,Is there an API?,Check technical documentation or ask the developer.
+cross_module,92,payment_gateway,Does the system accept online payments?,Only if a payment module is present.
+cross_module,93,nav_dashboard,Where can I see summary figures?,Open the Dashboard.
+cross_module,94,nav_assistant,Where can I chat with the assistant?,Open Assistant in the sidebar.
+cross_module,95,nav_profile,Where is my profile?,"Check the account menu, if provided."
+cross_module,96,nav_logout,Where is the logout button?,Check the account menu or bottom of the sidebar.
+cross_module,97,role_start_admin,What should an administrator check daily?,"Unavailable stations, pending bookings, account requests and unusual log entries."
+cross_module,98,role_start_planner,I'm a planner. Which modules will I use?,"Live Map, Coverage Planner, Siting Optimiser and Reports."
+cross_module,99,role_start_driver,I'm a driver. Which modules will I use?,"Live Map and Bookings, depending on your access."
+cross_module,100,role_start_operator,I manage a station. Which modules will I use?,"Stations, Bookings and Reports, depending on your role."

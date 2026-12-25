@@ -146,6 +146,36 @@ $norm              = aiNorm($message);
 [$intent, $conf]   = aiMatch($norm);
 $entities          = aiEntities($norm);
 
+// ── Arbitration between the two matchers ────────────────────
+// Several intents match on two groups of common words, so "how" plus
+// "do" claimed every "how do I ..." question and "station" alone was
+// enough to infer a search. Those matches score 0.6 or less, which is
+// the matcher saying it recognised a shape rather than a question.
+//
+// When the corpus has a strongly overlapping entry and the intent match
+// is only that weak, the corpus is the better answer — it matched the
+// user's actual words. A confident intent match is never overridden, so
+// live-data answers keep their precedence.
+if ($conf <= 0.6) {
+    // The bar is two-thirds of the user's content words. Written as 0.6
+    // rather than 0.67 because the common case is literally 2 words out
+    // of 3, and 0.66666... is not >= 0.67 — a threshold that excluded
+    // precisely the value it was meant to admit.
+    $early = aiKbSearch($message, isAdmin());
+    if ($early && $early['overlap'] >= 0.6) {
+        jsonOut(true, 'ok', [
+            'intent' => 'kb:' . $early['intent'], 'confidence' => round((float)$early['overlap'], 2),
+            'reply'  => $early['answer'], 'cards' => [], 'bookings' => [], 'proposal' => null,
+            'context' => null,
+            'chips'  => array_merge(
+                array_map(fn($a) => mb_strlen($a['question']) > 48
+                    ? mb_substr($a['question'], 0, 45) . '…' : $a['question'], $early['alternatives']),
+                ['What else can I ask?']
+            ),
+        ]);
+    }
+}
+
 // Everything below fills this shape. `cards` render as station tiles,
 // `proposal` renders as a confirm-before-booking card, `chips` are the
 // tappable follow-ups that keep a conversation moving without typing.
@@ -561,6 +591,38 @@ switch ($intent) {
         break;
 
     default:
+        // Last resort before admitting the miss: the imported knowledge
+        // base. It sits here, after every hand-written intent, on purpose.
+        // Those answer from live data — the real station count, this
+        // user's bookings, today's rates — while the corpus is written
+        // generically. Reaching it first would trade a fact for a
+        // paraphrase.
+        $kb = aiKbSearch($message, isAdmin());
+        if ($kb) {
+            // A thin match is offered rather than asserted. The corpus is
+            // large enough that something always scores; saying "the
+            // closest thing I have" when overlap is weak is the
+            // difference between helpful and confidently wrong.
+            $out['intent']     = 'kb:' . $kb['intent'];
+            $out['confidence'] = round(min(1.0, (float)$kb['overlap']), 2);
+            $out['reply']      = ($kb['confident'] ? ''
+                                    : "I am not certain this is what you meant, but the closest thing I have is:\n\n**"
+                                      . $kb['question'] . "**\n\n")
+                               . $kb['answer'];
+
+            $chips = [];
+            foreach ($kb['alternatives'] as $a) {
+                // Re-asking a stored question verbatim lands on that
+                // entry, since its text is exactly what was indexed.
+                $chips[] = mb_strlen($a['question']) > 48
+                    ? mb_substr($a['question'], 0, 45) . '…'
+                    : $a['question'];
+            }
+            $chips[] = 'What else can I ask?';
+            $out['chips'] = $chips;
+            break;
+        }
+
         // Never guess on a weak match — a wrong guess that books something
         // is far worse than admitting the miss.
         // A dead end is the worst outcome here, so a miss always comes with

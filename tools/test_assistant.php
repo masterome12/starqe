@@ -283,6 +283,55 @@ foreach (['my car is charging right now', 'this charger is broken', 'how do i re
     printf("    %-38s -> %-14s conf=%.1f\n", '"' . $t . '"', $g, $c);
 }
 
+// ── Knowledge-base retrieval ────────────────────────────────
+// The gate, not the content. A corpus of 1,100 entries always has a
+// top-scoring row, so what matters is that it declines when the question
+// is not one of them — and that admin-only entries stay admin-only.
+$kbFail = 0;
+if (dbOne("SHOW TABLES LIKE 'kb_entries'")) {
+    $total = (int)(dbOne('SELECT COUNT(*) c FROM kb_entries')['c'] ?? 0);
+    printf("\n== knowledge base (%d entries) ==\n", $total);
+
+    // Must retrieve.
+    foreach ([
+        'how do i export station data',
+        'why is my station not showing on the map',
+        'how do i view recent activities',
+        'what reports can i generate',
+        'can i filter bookings by status',
+    ] as $q) {
+        if (!aiKbSearch($q, false)) { printf("    FAIL no match for \"%s\"\n", $q); $kbFail++; }
+    }
+
+    // Must decline. These score non-zero on relevance alone — the
+    // content-word overlap gate is what rejects them.
+    foreach ([
+        'tell me a joke',
+        'what is the capital of japan',
+        'who is the president',
+        'whats for lunch',
+        'asdfghjkl',
+    ] as $q) {
+        $r = aiKbSearch($q, false);
+        if ($r) { printf("    FAIL answered noise \"%s\" with %s (ov=%.2f)\n", $q, $r['intent'], $r['overlap']); $kbFail++; }
+    }
+
+    // Admin-only entries must not reach a non-admin caller.
+    $leak = dbOne("SELECT question FROM kb_entries WHERE admin_only=1 LIMIT 1");
+    if ($leak) {
+        $asUser = aiKbSearch($leak['question'], false);
+        if ($asUser && (int)($asUser['admin_only'] ?? 0) === 1) {
+            printf("    FAIL admin-only entry returned to a non-admin\n"); $kbFail++;
+        }
+        if (!aiKbSearch($leak['question'], true)) {
+            printf("    FAIL admin caller could not retrieve an admin entry\n"); $kbFail++;
+        }
+    }
+    printf("  %s\n", $kbFail ? "$kbFail failures" : 'retrieval gate ok — answers real questions, declines noise, respects admin scope');
+} else {
+    printf("\n== knowledge base ==\n  skipped (kb_entries not present)\n");
+}
+
 // ── Entity extraction ───────────────────────────────────────
 $E = [
     ['book a station for 2 hours',            ['duration_hours' => 2]],
@@ -321,4 +370,4 @@ for ($i = 0; $i < 48; $i++) {
 }
 printf("\n== slot suggestion ==\n  %s (%d/48 in the past)\n", $bad ? 'FAIL' : 'ok — always future', $bad);
 
-exit($fails || $ef || $hf || $nf || $bad ? 1 : 0);
+exit($fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);

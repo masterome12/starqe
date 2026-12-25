@@ -75,7 +75,12 @@ function aiIntents(): array {
         ],
         'favorites' => [
             'exact' => ['my favorites', 'saved stations', 'my saved stations', 'favorite stations', 'paborito'],
-            'all'   => [['my', 'show', 'list', 'saved', 'favorite', 'favourite', 'paborito'],
+            // "my" and "show" are gone from the first group for the same
+            // reason: paired with "station" in the second, they claimed
+            // any sentence mentioning my station at all — "why is my
+            // station not showing on the map" was answered with a list of
+            // saved stations. A favourites question says so.
+            'all'   => [['saved', 'favorite', 'favourite', 'favorites', 'favourites', 'paborito'],
                         ['favorite', 'favourite', 'favorites', 'favourites', 'saved', 'station', 'stations', 'paborito']],
             'any'   => [],
         ],
@@ -87,8 +92,13 @@ function aiIntents(): array {
                         'total stations', 'number of stations', 'station count', 'how many are there',
                         'ilan ang station', 'ilan ang stations', 'ilang station', 'how many do we have',
                         'how many stations are there', 'count of stations', 'how many locations'],
-            'all'   => [['how', 'total', 'number', 'count', 'ilan', 'ilang'],
-                        ['many', 'station', 'charger', 'location', 'site', 'stations']],
+            // "how" is deliberately absent. With it in the first group and
+            // "station" in the second, any "how ... station ..." question
+            // scored as a count — "how do I export station data" became
+            // "we have 59 stations". The quantity word is the actual
+            // signal, so it has to be the one that is required.
+            'all'   => [['many', 'total', 'number', 'count', 'ilan', 'ilang'],
+                        ['station', 'charger', 'location', 'site', 'stations']],
             'any'   => [],
         ],
         'station_report' => [
@@ -319,6 +329,13 @@ function aiMatch(string $norm): array {
         return ['book_nearest', 1.0];
     }
 
+    // A page_help match that actually resolves to a page in the registry
+    // is strong evidence, not the 0.6 a two-group match scores. Without
+    // this, "take me to the map" sat at 0.6 and lost arbitration to the
+    // knowledge base — which answers it worse, since the page entry knows
+    // the destination and can offer to open it.
+    if ($best[0] === 'page_help' && aiPageMatch($norm) !== null) return ['page_help', 1.0];
+
     // Bare "book" scores 2 on one weak keyword, and would otherwise answer
     // a single ambiguous word with a specific station, time and price.
     // Scoped to very short input rather than to the score alone: "book one
@@ -469,6 +486,106 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int 
 // the amount they are actually charged.
 function aiEstimate(array $s, int $hours): float {
     return round($s['power_capacity'] * $s['price_per_kwh'] * $hours, 2);
+}
+
+// ── Knowledge base ──────────────────────────────────────────
+// Retrieval over the imported corpus, used only after the hand-written
+// intents decline. Those answer from live data — the real station count,
+// this user's bookings, today's rates — while these entries are written
+// generically. Letting the corpus answer "how many stations do we have"
+// instead of COUNT(*) would trade a fact for a paraphrase.
+//
+// Scoring is MySQL's FULLTEXT relevance rather than token overlap in
+// PHP: it already weights rare words above common ones, which is the
+// behaviour that matters when every stored question contains "station".
+//
+// The threshold is the whole safety property. Without it the top row of
+// a corpus this size is never empty, and the assistant answers gibberish
+// with whichever entry happened to score least badly.
+// Two signals, because neither alone separates a real question from
+// noise. Measured over the imported corpus:
+//
+//   relevance only   real 6.3-17.5, noise 1.7-23.6   ranges overlap
+//   overlap only     real 0.33-1.0, noise 0.00-0.33  one tie
+//
+// "the weather is nice today" scores 23.6 — higher than any genuine
+// question — because a single distinctive term can carry FULLTEXT on its
+// own. Requiring that the user's own content words actually appear in
+// the matched question is what catches that, and it drops four of five
+// noise probes to zero overlap.
+const AI_KB_MIN_SCORE   = 4.0;
+const AI_KB_STRONG_OVER = 0.5;   // below this the answer is offered, not asserted
+
+// Question words and filler carry no topic. "who" sitting in this list is
+// the difference between "who is the president" scoring 0.50 overlap on
+// an audit-navigation entry and scoring 0.00.
+function aiKbTokens(string $s): array {
+    static $stop = null;
+    if ($stop === null) {
+        $stop = array_flip(['the','a','an','is','are','was','were','do','does','did','how','what','when',
+            'where','why','who','whom','whose','which','can','could','would','should','i','me','my','mine',
+            'you','your','to','in','on','of','for','and','or','it','its','this','that','these','those','with',
+            'be','been','being','if','so','at','by','not','no','yes','get','got','am','we','us','our','there',
+            'here','from','into','about','like','want','need','see','tell','give','make','take','know','think',
+            'good','nice','please','any','all','some','more','most','very','just','only','also','than','then',
+            'now','one','two','use','used','using']);
+    }
+    $out = [];
+    foreach (preg_split('/[^a-z0-9]+/', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) as $t) {
+        if (strlen($t) < 3) continue;
+        // Same plural handling the intent matcher uses, so "bookings" and
+        // "booking" are one token on both sides of the comparison.
+        if (strlen($t) > 3 && substr($t, -1) === 's' && substr($t, -2) !== 'ss') $t = substr($t, 0, -1);
+        if (isset($stop[$t])) continue;
+        $out[$t] = true;
+    }
+    return $out;
+}
+
+function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
+    $q = trim($text);
+    // Below this a query is mostly stopwords and FULLTEXT has nothing
+    // selective to work with.
+    if (mb_strlen($q) < 6) return null;
+    $qt = aiKbTokens($q);
+    if (!$qt) return null;
+
+    $w    = $includeAdmin ? '' : ' AND admin_only = 0';
+    $rows = dbAll(
+        "SELECT kb_id, module, intent, question, answer,
+                MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
+           FROM kb_entries
+          WHERE MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE)$w
+          ORDER BY score DESC, kb_id ASC LIMIT 5",
+        [$q, $q]
+    );
+    if (!$rows) return null;
+
+    // Re-rank on overlap, since the top FULLTEXT row is not always the
+    // one that shares the most of the user's actual words.
+    foreach ($rows as &$r) {
+        $hits = count(array_intersect_key($qt, aiKbTokens($r['question'])));
+        $r['overlap'] = $hits / count($qt);
+    }
+    unset($r);
+    usort($rows, fn($a, $b) => [$b['overlap'], $b['score']] <=> [$a['overlap'], $a['score']]);
+
+    $best = $rows[0];
+    // Zero overlap means the relevance score came entirely from words the
+    // user did not write. That is the noise case, every time.
+    if ($best['overlap'] <= 0 || (float)$best['score'] < AI_KB_MIN_SCORE) return null;
+
+    $best['confident'] = $best['overlap'] >= AI_KB_STRONG_OVER;
+
+    // Near matches become follow-up suggestions rather than being
+    // discarded: when several entries score alike the question was
+    // ambiguous, and showing the options beats picking one silently.
+    $alts = [];
+    foreach (array_slice($rows, 1) as $r) {
+        if ($r['overlap'] > 0 && (float)$r['score'] >= AI_KB_MIN_SCORE) $alts[] = $r;
+    }
+    $best['alternatives'] = array_slice($alts, 0, 2);
+    return $best;
 }
 
 // ── Page registry ───────────────────────────────────────────
