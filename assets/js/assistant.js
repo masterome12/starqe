@@ -8,8 +8,9 @@
 (function () {
   'use strict';
 
+  // APP.post() appends the CSRF token from the meta tag itself, so no
+  // call below passes one explicitly.
   const BASE = document.querySelector('meta[name="base-url"]').content;
-  const CSRF = document.querySelector('meta[name="csrf"]').content;
 
   const stage    = document.getElementById('ai-stage');
   const thread   = document.getElementById('ai-thread');
@@ -151,8 +152,7 @@
       booking_date:   p.booking_date,
       booking_time:   p.booking_time,
       duration_hours: p.duration_hours,
-      notes:          'Booked via assistant',
-      csrf:           CSRF
+      notes:          'Booked via assistant'
     });
 
     box.querySelector('.ai-prop-actions').remove();
@@ -206,8 +206,7 @@
     const res = await APP.post(BASE + '/api/assistant.php', {
       message: text,
       lat: loc ? loc.lat : '',
-      lng: loc ? loc.lng : '',
-      csrf: CSRF
+      lng: loc ? loc.lng : ''
     });
 
     dots.remove();
