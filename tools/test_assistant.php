@@ -327,6 +327,22 @@ if (dbOne("SHOW TABLES LIKE 'kb_entries'")) {
             printf("    FAIL admin caller could not retrieve an admin entry\n"); $kbFail++;
         }
     }
+    // Live answers replacing hedged corpus entries. 190 of the 1,100
+    // imported answers hedge; these are the ones this system can answer
+    // with a real figure, or can honestly say it does not have.
+    $liveFail = 0;
+    foreach (['dash_count_pending_bookings', 'dash_count_approved_bookings', 'dash_count_cancelled_bookings',
+              'dash_count_completed_bookings', 'dash_count_todays_bookings', 'dash_count_admin_users',
+              'dash_count_active_users', 'dash_count_inactive_users', 'dash_count_maintenance_stations',
+              'booking_max', 'booking_min', 'booking_advance', 'siting_max_coverage',
+              'dash_count_rejected_bookings', 'dash_count_candidate_sites', 'dash_count_saved_scenarios'] as $i) {
+        if (aiKbLive($i, true) === null) { printf("    FAIL no live answer for %s\n", $i); $liveFail++; }
+    }
+    // An unmapped intent must fall through to the stored answer rather
+    // than inventing one.
+    if (aiKbLive('map_overview', true) !== null) { printf("    FAIL live answer invented for an unmapped intent\n"); $liveFail++; }
+    $kbFail += $liveFail;
+    printf("  live answers: %s\n", $liveFail ? "$liveFail missing" : '16 hedged entries answered from live data');
     printf("  %s\n", $kbFail ? "$kbFail failures" : 'retrieval gate ok — answers real questions, declines noise, respects admin scope');
 } else {
     printf("\n== knowledge base ==\n  skipped (kb_entries not present)\n");

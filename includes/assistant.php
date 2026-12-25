@@ -329,6 +329,17 @@ function aiMatch(string $norm): array {
         return ['book_nearest', 1.0];
     }
 
+    // A count question carrying a station-status qualifier — "how many
+    // busy stations", "how many are under maintenance" — is a live-data
+    // question this system answers exactly. Left at its group score of
+    // 0.6 it lost arbitration to the corpus, which answers it with "the
+    // total should be calculated from station records".
+    if (preg_match('/\b(many|count|total|number)\b/', $norm)
+        && preg_match('/\b(maintenance|busy|full|available|offline|free)\b/', $norm)
+        && array_intersect(array_keys($set), ['station', 'charger'])) {
+        return ['station_count', 1.0];
+    }
+
     // A page_help match that actually resolves to a page in the registry
     // is strong evidence, not the 0.6 a two-group match scores. Without
     // this, "take me to the map" sat at 0.6 and lost arbitration to the
@@ -540,6 +551,102 @@ function aiKbTokens(string $s): array {
         $out[$t] = true;
     }
     return $out;
+}
+
+// ── Live answers for hedged corpus entries ──────────────────
+// 190 of the 1,100 imported answers hedge rather than answer — "depends
+// on configuration", "if that is enabled", "should be queried from
+// current records". Twelve of them are asked as a direct count and
+// answered with that last phrase, which is an instruction to go and look
+// rather than an answer.
+//
+// This system can run the query. Where it can, the number replaces the
+// hedge; where the corpus describes something this system does not have,
+// saying so is still better than implying it exists somewhere.
+//
+// Keyed on the stable intent id rather than question text, so rewording
+// a question in the source CSV cannot silently detach its live answer.
+function aiKbLive(string $intent, bool $isAdmin): ?string {
+    $one = function (string $sql, array $p = []) { return (int)(dbOne($sql, $p)['c'] ?? 0); };
+
+    // Network-wide account and booking totals are operator data. A driver
+    // asking gets their own figure where the question has a personal
+    // reading, and a plain no where it does not.
+    $mine = fn(string $st) => $one("SELECT COUNT(*) c FROM bookings WHERE user_id=? AND status=?", [currentUserId(), $st]);
+
+    switch ($intent) {
+        // ── Counts this system can run ──────────────────────
+        case 'dash_count_pending_bookings':
+        case 'dash_count_approved_bookings':
+        case 'dash_count_cancelled_bookings':
+        case 'dash_count_completed_bookings': {
+            // The corpus says "approved"; this schema says "confirmed".
+            // Naming the mapping avoids a number that looks wrong.
+            $map = ['dash_count_pending_bookings'   => ['pending',   'pending'],
+                    'dash_count_approved_bookings'  => ['confirmed', 'approved (confirmed, in this system)'],
+                    'dash_count_cancelled_bookings' => ['cancelled', 'cancelled'],
+                    'dash_count_completed_bookings' => ['completed', 'completed']];
+            [$status, $label] = $map[$intent];
+            if (!$isAdmin) {
+                if (!isUser()) return null;
+                return 'You have **' . $mine($status) . '** ' . $label . ' booking(s). '
+                     . 'I can only count your own — network totals are for administrators.';
+            }
+            return 'There are **' . $one("SELECT COUNT(*) c FROM bookings WHERE status=?", [$status])
+                 . '** ' . $label . ' bookings across the network right now.';
+        }
+        case 'dash_count_todays_bookings':
+            if (!$isAdmin) return null;
+            return 'There are **' . $one("SELECT COUNT(*) c FROM bookings WHERE booking_date=CURDATE()")
+                 . '** bookings scheduled for today (' . date('M j, Y') . ').';
+        case 'dash_count_admin_users':
+            if (!$isAdmin) return null;
+            return 'There are **' . $one("SELECT COUNT(*) c FROM users WHERE role='admin'") . '** administrator accounts.';
+        case 'dash_count_active_users':
+            if (!$isAdmin) return null;
+            return 'There are **' . $one("SELECT COUNT(*) c FROM users WHERE status='enabled'")
+                 . '** enabled accounts, out of ' . $one("SELECT COUNT(*) c FROM users") . ' registered.';
+        case 'dash_count_inactive_users':
+            if (!$isAdmin) return null;
+            return 'There are **' . $one("SELECT COUNT(*) c FROM users WHERE status='disabled'") . '** disabled accounts.';
+        case 'dash_count_maintenance_stations':
+            return 'There ' . ($one("SELECT COUNT(*) c FROM stations WHERE status='maintenance'") === 1 ? 'is' : 'are')
+                 . ' **' . $one("SELECT COUNT(*) c FROM stations WHERE status='maintenance'")
+                 . '** station(s) under maintenance, of ' . $one("SELECT COUNT(*) c FROM stations") . ' in total.';
+
+        // ── Limits this system actually enforces ────────────
+        case 'booking_max': {
+            $cfg = getSettings();
+            return 'The maximum is **' . (int)$cfg['max_booking_hours'] . ' hours** per booking. '
+                 . 'It is a system setting, not per-station, and the booking endpoint rejects anything longer.';
+        }
+        case 'booking_min':
+            return 'The minimum is **1 hour**. Bookings are made in whole hours, so that is the smallest slot.';
+        case 'booking_advance': {
+            $cfg = getSettings();
+            return 'You can book up to **' . (int)$cfg['booking_advance_days'] . ' days ahead**. '
+                 . 'Anything further out is refused when the booking is submitted.';
+        }
+        case 'siting_max_coverage':
+            return 'Yes — that is exactly what the Siting Optimiser does. It solves the maximal covering '
+                 . 'location problem: given a budget of p stations and a service radius, it picks the sites '
+                 . 'that put the most currently-unserved demand within range.';
+
+        // ── Things this system does not have ────────────────
+        // The corpus implies these exist. Saying plainly that they do not
+        // is more useful than "query it from current records", which
+        // sends someone looking for a screen that is not there.
+        case 'dash_count_rejected_bookings':
+            return 'STARQE has no "rejected" status. A booking is pending, confirmed, cancelled or completed — '
+                 . 'a request that is turned down is recorded as **cancelled**.';
+        case 'dash_count_candidate_sites':
+            return 'Candidate sites are not stored. The Siting Optimiser builds them from barangay centroids '
+                 . 'each time it runs, so there is no saved set to count.';
+        case 'dash_count_saved_scenarios':
+            return 'Planning scenarios are not saved in this system. The Siting Optimiser runs against the '
+                 . 'parameters on screen and the result is not persisted.';
+    }
+    return null;
 }
 
 function aiKbSearch(string $text, bool $includeAdmin = false): ?array {

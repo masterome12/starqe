@@ -163,9 +163,12 @@ if ($conf <= 0.6) {
     // precisely the value it was meant to admit.
     $early = aiKbSearch($message, isAdmin());
     if ($early && $early['overlap'] >= 0.6) {
+        // A real figure beats the stored hedge whenever this system can
+        // produce one.
+        $live = aiKbLive($early['intent'], isAdmin());
         jsonOut(true, 'ok', [
             'intent' => 'kb:' . $early['intent'], 'confidence' => round((float)$early['overlap'], 2),
-            'reply'  => $early['answer'], 'cards' => [], 'bookings' => [], 'proposal' => null,
+            'reply'  => $live ?? $early['answer'], 'cards' => [], 'bookings' => [], 'proposal' => null,
             'context' => null,
             'chips'  => array_merge(
                 array_map(fn($a) => mb_strlen($a['question']) > 48
@@ -348,6 +351,33 @@ switch ($intent) {
 
     case 'station_count': {
         $tot  = (int)(dbOne('SELECT COUNT(*) c FROM stations')['c'] ?? 0);
+
+        // "How many stations under maintenance" is a count question with a
+        // qualifier, and the exact phrase "how many stations" matched it at
+        // full confidence — so it was answered with the network total,
+        // which is a different number to the one asked for.
+        $statusWord = null;
+        foreach (['maintenance' => 'maintenance', 'under repair' => 'maintenance', 'offline' => 'maintenance',
+                  'busy' => 'busy', 'full' => 'full', 'available' => 'available', 'free' => 'available'] as $word => $st) {
+            if (strpos($norm, $word) !== false) { $statusWord = $st; break; }
+        }
+        if ($statusWord !== null) {
+            $n = (int)(dbOne('SELECT COUNT(*) c FROM stations WHERE status=?', [$statusWord])['c'] ?? 0);
+            // The enum value is not a phrase — "currently maintenance"
+            // reads as a typo. Each status gets wording that fits a
+            // sentence.
+            $phrase = ['maintenance' => 'under maintenance', 'busy' => 'busy',
+                       'full' => 'full', 'available' => 'available and free to book'][$statusWord];
+            $out['reply'] = 'There ' . ($n === 1 ? 'is' : 'are') . ' **' . $n . '** station' . ($n === 1 ? '' : 's')
+                . ' ' . $phrase . ' right now, out of ' . $tot . ' in total.';
+            if ($statusWord === 'maintenance' && $n > 0) {
+                $names = array_column(dbAll("SELECT station_name FROM stations WHERE status='maintenance' LIMIT 5"), 'station_name');
+                $out['reply'] .= ' (' . implode(', ', $names) . ')';
+            }
+            $out['chips'] = ['How many stations do we have?', 'Find the nearest station'];
+            break;
+        }
+
         $open = (int)(dbOne("SELECT COUNT(*) c FROM stations WHERE status='available' AND available_ports>0")['c'] ?? 0);
         $pts  = (int)(dbOne('SELECT COALESCE(SUM(total_ports),0) c FROM stations')['c'] ?? 0);
         $cty  = (int)(dbOne('SELECT COUNT(DISTINCT city) c FROM stations')['c'] ?? 0);
@@ -605,10 +635,13 @@ switch ($intent) {
             // difference between helpful and confidently wrong.
             $out['intent']     = 'kb:' . $kb['intent'];
             $out['confidence'] = round(min(1.0, (float)$kb['overlap']), 2);
-            $out['reply']      = ($kb['confident'] ? ''
+            // A computed figure is not a guess, so it is stated plainly
+            // even when the match that found it was thin.
+            $live              = aiKbLive($kb['intent'], isAdmin());
+            $out['reply']      = $live ?? (($kb['confident'] ? ''
                                     : "I am not certain this is what you meant, but the closest thing I have is:\n\n**"
                                       . $kb['question'] . "**\n\n")
-                               . $kb['answer'];
+                               . $kb['answer']);
 
             $chips = [];
             foreach ($kb['alternatives'] as $a) {
