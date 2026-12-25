@@ -179,6 +179,8 @@ switch ($intent) {
             . "\"book the nearest station\" · \"reserve one for 2 hours tomorrow at 3pm\" · \"my bookings\"\n\n"
             . "**Numbers**\n"
             . "\"how many stations do we have\" · \"station report for 2026\" · \"how much per kWh\"\n\n"
+            . "**Your account**\n"
+            . "\"my activity\" · \"when did I last log in\" · \"has anyone accessed my account\"\n\n"
             . "**About the service**\n"
             . "\"what is STARQE\" · \"how do I book\" · \"which cities do you cover\" · \"AC vs DC\"\n\n"
             . "Filipino works too — try \"saan may malapit na charger\" or \"ilan ang stations\".";
@@ -272,7 +274,7 @@ switch ($intent) {
         // safeguards live.
         $out['bookings'] = $rows;
         $out['reply']    = 'These can still be cancelled. Tap one to open it — I will not cancel anything without you confirming it there.';
-        $out['chips']    = ['Open My Bookings'];
+        $out['chips']    = [['label' => 'Open My Bookings', 'action' => 'navigate', 'url' => BASE_URL . '/bookings.php']];
         break;
     }
 
@@ -389,6 +391,61 @@ switch ($intent) {
             . 'Tap any of these to see the details:';
         $out['bookings'] = $rows;
         $out['chips']    = ['Book another station', 'How much per kWh?'];
+        break;
+    }
+
+    case 'history_log': {
+        if (!isUser()) { $out['reply'] = 'Sign in and I can show your activity.'; $out['chips'] = ['Find stations instead']; break; }
+        // The scope is decided here, from the session, and passed to the
+        // query as a filter -- never taken from anything the user typed.
+        // An admin asking for "system activity" gets everyone's; everybody
+        // else gets their own rows and has no way to ask for another's.
+        $wantsSystem = isAdmin() && preg_match('/\b(system|everyone|all|everybody)\b/', $norm);
+        $rows = aiHistory($wantsSystem ? null : currentUserId(), 8);
+
+        if (!$rows) { $out['reply'] = 'Nothing recorded yet.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+        $lines = [];
+        foreach ($rows as $r) {
+            $who = $wantsSystem ? ' · ' . ($r['fullname'] ?? 'system') : '';
+            $lines[] = '• **' . aiActionLabel($r['action']) . '** — ' . aiAgo($r['created_at']) . $who;
+        }
+        $out['reply'] = ($wantsSystem ? 'The ' . count($rows) . ' most recent things across STARQE:'
+                                      : 'Here is your recent activity:') . "\n" . implode("\n", $lines)
+            . "\n\nThe full log, with more detail, is on the Activity History page.";
+        $out['chips'] = [
+            ['label' => 'Open Activity History', 'action' => 'navigate', 'url' => BASE_URL . '/history.php'],
+            'When did I last log in?', 'My bookings',
+        ];
+        break;
+    }
+
+    case 'login_history': {
+        if (!isUser()) { $out['reply'] = 'Sign in and I can show your sign-in history.'; break; }
+        $uid    = currentUserId();
+        $logins = aiHistory($uid, 5, 'LOGIN');
+        $locks  = aiHistory($uid, 1, 'LOGIN_LOCKED');
+        $total  = (int)(dbOne("SELECT COUNT(*) c FROM history WHERE user_id=? AND action='LOGIN'", [$uid])['c'] ?? 0);
+
+        if (!$logins) { $out['reply'] = 'I have no sign-in records for your account yet.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+
+        $lines = [];
+        foreach ($logins as $i => $r) {
+            $lines[] = '• ' . aiAgo($r['created_at']) . ' — ' . date('M j, g:i A', strtotime($r['created_at']))
+                     . ($i === 0 ? ' *(this session)*' : '');
+        }
+        $out['reply'] = 'Your last ' . count($logins) . ' sign-in' . (count($logins) === 1 ? '' : 's')
+            . " (of $total on record):\n" . implode("\n", $lines);
+
+        if ($locks) {
+            $out['reply'] .= "\n\n⚠ Your account was locked after repeated failed sign-ins "
+                . aiAgo($locks[0]['created_at']) . '.';
+        }
+        // Answered rather than dodged: people asking this are usually
+        // worried about someone else being in their account, and the
+        // honest answer is that these records cannot distinguish devices.
+        $out['reply'] .= "\n\nIf any of these were not you, change your password from My Profile. "
+            . 'I cannot tell which device a sign-in came from, so these timestamps are the evidence, not proof of who.';
+        $out['chips'] = ['My activity', 'How do I change my password?'];
         break;
     }
 

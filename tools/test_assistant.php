@@ -149,6 +149,27 @@ $CASES = [
     ['how do i change my password', 'account_help'],
     ['update my profile', 'account_help'],
 
+    // ── history ─────────────────────────────────────────────
+    ['my activity', 'history_log'],
+    ['activity log', 'history_log'],
+    ['activity history', 'history_log'],
+    ['what did i do', 'history_log'],
+    ['recent activity', 'history_log'],
+    ['show my history', 'history_log'],
+    ['my logs', 'history_log'],
+    ['audit log', 'history_log'],
+    ['last login', 'login_history'],
+    ['when did i last log in', 'login_history'],
+    ['login history', 'login_history'],
+    ['failed logins', 'login_history'],
+    // The long phrase must beat account_help's shorter "my account".
+    ['has anyone accessed my account', 'login_history'],
+    ['was my account accessed', 'login_history'],
+    ['did anyone else log in', 'login_history'],
+    // ...without dragging genuine account questions along with it.
+    ['change my password', 'account_help'],
+    ['my account', 'account_help'],
+
     // ── report_issue (must beat station_report) ─────────────
     ['how do i report a broken station', 'report_issue'],
     ['this charger is broken', 'report_issue'],

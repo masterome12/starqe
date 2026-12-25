@@ -107,6 +107,29 @@ function aiIntents(): array {
             'all'   => [],
             'any'   => [],
         ],
+        // Sign-in history is split from general activity because the
+        // question behind it is usually a security one -- "has anyone else
+        // been in my account" -- and deserves a different answer than a
+        // list of everything that happened.
+        'login_history' => [
+            'exact' => ['last login', 'when did i last log in', 'when did i last login', 'login history',
+                        'sign in history', 'my logins', 'recent logins', 'last sign in',
+                        'did anyone else log in', 'has anyone accessed my account', 'who logged in',
+                        'was my account accessed', 'failed logins'],
+            'all'   => [['last', 'recent', 'when', 'who', 'failed', 'history'],
+                        ['login', 'logins', 'signin', 'sign', 'logged', 'access', 'accessed']],
+            'any'   => [],
+        ],
+        'history_log' => [
+            'exact' => ['my activity', 'activity log', 'activity history', 'my history',
+                        'show my history', 'what did i do', 'recent activity', 'my recent activity',
+                        'audit log', 'what happened', 'history log', 'show history',
+                        'what have i done', 'my logs', 'system log', 'system activity'],
+            'all'   => [['my', 'recent', 'show', 'what', 'view', 'list', 'system'],
+                        ['activity', 'history', 'log', 'logs', 'audit', 'did', 'done', 'happened']],
+            'any'   => ['history'],
+        ],
+
         // Must outscore station_report, which also owns the word "report".
         // The distinction is report-a-problem versus report-the-numbers,
         // and only the problem sense pairs it with a fault word.
@@ -223,11 +246,26 @@ function aiMatch(string $norm): array {
 
     foreach (aiIntents() as $intent => $def) {
         $score = 0;
+        // Longest matching phrase wins, and longer phrases score higher.
+        //
+        // With a flat score, a short phrase from one intent beat a long
+        // one from another whenever it happened to sit inside the
+        // sentence: "my account" (account_help) swallowed "has anyone
+        // accessed my account" (login_history). Matching five words of a
+        // sentence is simply stronger evidence than matching two, and
+        // weighting by length says so instead of leaving it to table
+        // order. This is the same failure that previously sent "book me
+        // the closest charger" to find_nearest and "void my booking" to
+        // my_bookings.
+        $bestPhrase = 0;
         foreach ($def['exact'] as $p) {
             // Space-padded whole-phrase test, so "hi" cannot fire inside
             // "this" and "help" cannot fire inside "helpful".
-            if (strpos(" $norm ", " $p ") !== false) { $score += 10; break; }
+            if (strpos(" $norm ", " $p ") === false) continue;
+            $words = substr_count(trim($p), ' ') + 1;
+            if ($words > $bestPhrase) $bestPhrase = $words;
         }
+        if ($bestPhrase > 0) $score += 10 + 3 * ($bestPhrase - 1);
         if (!empty($def['all'])) {
             $groups = 0;
             foreach ($def['all'] as $g) {
@@ -410,6 +448,63 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int 
 // the amount they are actually charged.
 function aiEstimate(array $s, int $hours): float {
     return round($s['power_capacity'] * $s['price_per_kwh'] * $hours, 2);
+}
+
+// ── History ─────────────────────────────────────────────────
+// History rows store an enum-ish action code and a description written
+// for an audit trail, not for a person: "BOOKING_CREATED", "Booking
+// STQ-x at station #67". Reading those back verbatim in a conversation
+// would be leaking the schema at the user.
+function aiActionLabel(string $action): string {
+    static $map = [
+        'LOGIN'                  => 'Signed in',
+        'LOGOUT'                 => 'Signed out',
+        'LOGIN_LOCKED'           => 'Account locked after failed sign-ins',
+        'REGISTER'               => 'Created the account',
+        'PROFILE_UPDATED'        => 'Updated the profile',
+        'BOOKING_CREATED'        => 'Booked a station',
+        'BOOKING_STATUS'         => 'Booking status changed',
+        'BOOKING_SWEEP'          => 'System retired past bookings',
+        'BOOKING_SWEEP_BACKFILL' => 'System retired past bookings',
+        'FAVORITE_ADDED'         => 'Saved a station',
+        'FAVORITE_REMOVED'       => 'Removed a saved station',
+        'STATION_CREATED'        => 'Added a station',
+        'STATION_UPDATED'        => 'Edited a station',
+        'REPORT_SUBMITTED'       => 'Submitted a report',
+        'REPORT_UPDATED'         => 'Updated a report',
+    ];
+    // Unknown codes still have to read as English rather than as an enum,
+    // so a new action added elsewhere degrades instead of leaking.
+    return $map[$action] ?? ucfirst(strtolower(str_replace('_', ' ', $action)));
+}
+
+// Recent history rows, scoped to one account or to the whole system.
+//
+// ip_address is deliberately never selected. It is in the table and the
+// History page may show it, but a chat reply gets screenshotted and
+// pasted far more casually than a page does, and an address adds nothing
+// to "when did I last sign in".
+function aiHistory(?int $userId, int $limit = 8, ?string $action = null): array {
+    $w = []; $p = [];
+    if ($userId !== null) { $w[] = 'h.user_id = ?'; $p[] = $userId; }
+    if ($action !== null) { $w[] = 'h.action = ?';  $p[] = $action; }
+    $where = $w ? 'WHERE ' . implode(' AND ', $w) : '';
+    $limit = max(1, min(25, $limit));
+    return dbAll(
+        "SELECT h.action, h.description, h.created_at, u.fullname
+           FROM history h LEFT JOIN users u ON u.user_id = h.user_id
+           $where ORDER BY h.created_at DESC, h.history_id DESC LIMIT $limit", $p);
+}
+
+// "2 hours ago" rather than a timestamp: history questions are about
+// recency, and a reader should not have to subtract dates to answer one.
+function aiAgo(string $ts): string {
+    $s = time() - strtotime($ts);
+    if ($s < 60)     return 'just now';
+    if ($s < 3600)   return floor($s / 60) . ' min ago';
+    if ($s < 86400)  return floor($s / 3600) . ($s < 7200 ? ' hour ago' : ' hours ago');
+    if ($s < 604800) return floor($s / 86400) . (($s < 172800) ? ' day ago' : ' days ago');
+    return date('M j, Y', strtotime($ts));
 }
 
 // A station the user explicitly picked that cannot be booked. Names the

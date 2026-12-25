@@ -256,7 +256,7 @@
       b.type = 'button';
       b.className = 'ai-chip';
       b.textContent = typeof c === 'string' ? c : c.label;
-      b.onclick = (typeof c === 'string') ? () => send(c) : () => runAction(c.action);
+      b.onclick = (typeof c === 'string') ? () => send(c) : () => runAction(c);
       chipsRow.appendChild(b);
     });
     chipsRow.style.display = (list && list.length) ? '' : 'none';
@@ -267,7 +267,19 @@
      server so the conversation stays stateless between requests. */
   let searchContext = null;
 
-  async function runAction(action) {
+  async function runAction(chip) {
+    const action = chip && chip.action;
+
+    // A chip that opens a page. The URL is checked against our own base
+    // rather than followed blindly — a chip is server-supplied, and
+    // "navigate wherever this string says" is not a capability this
+    // widget needs to hand out.
+    if (action === 'navigate') {
+      const url = String(chip.url || '');
+      if (url.indexOf(BASE) === 0) window.location = url;
+      return;
+    }
+
     if (action !== 'more_stations' || busy) return;
     busy = true; sendBtn.disabled = true;
     toChat();
