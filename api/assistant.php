@@ -7,6 +7,10 @@ header('Content-Type: application/json; charset=UTF-8');
 // enforced per-intent below rather than by locking the whole endpoint.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonOut(false, 'POST only', null, 405);
 requireCsrf();
+// The assistant reports booking status in several answers, so it needs
+// the same retirement pass the bookings page runs. Self-throttling, so
+// this costs nothing on all but one request per few minutes.
+sweepStaleBookings();
 
 // ── Explicit UI actions ─────────────────────────────────────
 // Tapping a station card is not a sentence, so it does not go anywhere

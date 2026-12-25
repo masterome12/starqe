@@ -542,6 +542,52 @@ function getSettings(): array {
         'booking_advance_days'=>7,'max_booking_hours'=>8
     ];
 }
+// ── Stale booking sweep ─────────────────────────────────────
+// Moves bookings out of the two "still active" statuses once their slot
+// has ended, so "upcoming bookings" means upcoming. Without it a booking
+// stayed active forever and every such query answered with the past.
+//
+// Runs lazily off ordinary traffic rather than from cron: this app is
+// plain PHP on shared hosting, where a scheduler cannot be relied on. The
+// throttle is what makes that affordable — the UPDATEs are skipped
+// entirely on all but one request per interval.
+//
+// Both statements are naturally idempotent: each one's WHERE no longer
+// matches the rows it just changed, so a double run is a no-op.
+const BOOKING_SWEEP_MINUTES = 5;
+
+function sweepStaleBookings(): void {
+    static $doneThisRequest = false;
+    if ($doneThisRequest) return;
+    $doneThisRequest = true;
+
+    // Claim the slot before doing the work. Two requests arriving together
+    // would otherwise both read a stale timestamp and both sweep; the
+    // guard in the WHERE means only one UPDATE affects a row, and only
+    // that request continues.
+    // Interpolated, not bound: MySQL will not accept a placeholder inside
+    // an INTERVAL, and this is an int constant rather than user input.
+    $mins = (int)BOOKING_SWEEP_MINUTES;
+    $claimed = dbQuery(
+        "UPDATE settings SET last_sweep_at = NOW()
+          WHERE last_sweep_at IS NULL OR last_sweep_at < (NOW() - INTERVAL $mins MINUTE)"
+    );
+    if ($claimed->rowCount() === 0) return;
+
+    // End of the slot, not the start — ending a booking the moment it
+    // begins would retire a session while the car is still plugged in.
+    $ended = "ADDTIME(CONCAT(booking_date,' ',booking_time), SEC_TO_TIME(duration_hours*3600)) < NOW()";
+
+    $d = dbQuery("UPDATE bookings SET status='completed' WHERE status='confirmed' AND $ended")->rowCount();
+    $g = dbQuery("UPDATE bookings SET status='cancelled' WHERE status='pending'   AND $ended")->rowCount();
+
+    if ($d || $g) {
+        // user_id NULL: the system did this, not a person.
+        logHistory(null, 'BOOKING_SWEEP',
+            "Retired $d confirmed booking(s) to completed and $g unapproved booking(s) to cancelled.");
+    }
+}
+
 function getFavoriteIds(int $uid): array {
     $rows = dbAll('SELECT station_id FROM favorites WHERE user_id=?', [$uid]);
     return array_column($rows, 'station_id');

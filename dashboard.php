@@ -1,6 +1,7 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
+sweepStaleBookings();
 $pageTitle='Dashboard'; $activePage='dashboard'; $settings=getSettings(); $uid=currentUserId();
 $myBookings  = dbAll('SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 6',[$uid]);
 $myFavs      = dbAll('SELECT f.*,s.station_name,s.city,s.status,s.charging_type,s.price_per_kwh,s.available_ports,s.total_ports,s.station_id FROM favorites f JOIN stations s ON f.station_id=s.station_id WHERE f.user_id=? ORDER BY f.created_at DESC LIMIT 5',[$uid]);

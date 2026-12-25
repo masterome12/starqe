@@ -2,6 +2,7 @@
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
 requireApiLogin();
+sweepStaleBookings();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
