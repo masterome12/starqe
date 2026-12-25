@@ -305,3 +305,17 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5): arr
 function aiEstimate(array $s, int $hours): float {
     return round($s['power_capacity'] * $s['price_per_kwh'] * $hours, 2);
 }
+
+// A station the user explicitly picked that cannot be booked. Names the
+// station and the reason — "that one is unavailable" leaves someone
+// re-tapping the same card — and offers the way forward.
+function aiRefusal(array $s, string $why): array {
+    return [
+        'intent'     => 'book_nearest',
+        'confidence' => 1,
+        'cards'      => [],
+        'proposal'   => null,
+        'reply'      => '**' . $s['station_name'] . '** ' . $why . '. Want me to find another one nearby?',
+        'chips'      => ['Find the nearest station', 'Show more stations'],
+    ];
+}

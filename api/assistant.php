@@ -8,6 +8,51 @@ header('Content-Type: application/json; charset=UTF-8');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonOut(false, 'POST only', null, 405);
 requireCsrf();
 
+// ── Explicit UI actions ─────────────────────────────────────
+// Tapping a station card is not a sentence, so it does not go anywhere
+// near the intent matcher. The id arrives from a card this endpoint
+// rendered, but it is still re-read from the table here and re-checked
+// by api/bookings.php on confirm — a client is never trusted to describe
+// what it is booking, only to name which row it picked.
+if (($_POST['action'] ?? '') === 'book_station') {
+    if (!isUser()) {
+        jsonOut(true, 'ok', ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'proposal' => null,
+            'reply' => 'You will need an account to book — it takes about a minute. Want to register?',
+            'chips' => ['Register', 'Find stations instead']]);
+    }
+    $sid = intVal($_POST['station_id'] ?? 0);
+    $s   = $sid ? dbOne('SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations WHERE station_id=?', [$sid]) : null;
+    if (!$s) jsonOut(false, 'That station is no longer listed.', null, 404);
+
+    // Re-checked rather than assumed: the card may have been on screen a
+    // while, and the station can have filled up or gone offline since.
+    if ($s['status'] === 'maintenance')        jsonOut(true, 'ok', aiRefusal($s, 'is under maintenance right now'));
+    if ((int)$s['available_ports'] < 1)        jsonOut(true, 'ok', aiRefusal($s, 'has no free ports at the moment'));
+    if ($s['status'] !== 'available')          jsonOut(true, 'ok', aiRefusal($s, 'is not accepting bookings right now'));
+
+    $slot = aiNextSlot([]);
+    $cfg  = getSettings();
+    $hrs  = 1;
+    jsonOut(true, 'ok', [
+        'intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'chips' => [],
+        'reply'  => 'Here is the slot I would reserve at **' . $s['station_name'] . '**. Check it over and confirm when you are ready.',
+        'proposal' => [
+            'station_id'     => (int)$s['station_id'],
+            'station_name'   => $s['station_name'],
+            'address'        => $s['address'],
+            'place'          => trim(($s['barangay'] ? $s['barangay'] . ', ' : '') . $s['city']),
+            'distance'       => null,
+            'charging_type'  => $s['charging_type'],
+            'power_capacity' => (float)$s['power_capacity'],
+            'price_per_kwh'  => (float)$s['price_per_kwh'],
+            'booking_date'   => $slot['date'],
+            'booking_time'   => $slot['time'],
+            'duration_hours' => $hrs,
+            'estimate'       => aiEstimate($s, $hrs),
+        ],
+    ]);
+}
+
 $message = trim((string)($_POST['message'] ?? ''));
 if ($message === '')            jsonOut(false, 'Say something and I will help.');
 if (mb_strlen($message) > 500)  jsonOut(false, 'That message is a bit long — try asking in a sentence or two.');
@@ -24,7 +69,8 @@ $entities          = aiEntities($norm);
 // Everything below fills this shape. `cards` render as station tiles,
 // `proposal` renders as a confirm-before-booking card, `chips` are the
 // tappable follow-ups that keep a conversation moving without typing.
-$out = ['intent' => $intent, 'confidence' => $conf, 'reply' => '', 'cards' => [], 'proposal' => null, 'chips' => []];
+$out = ['intent' => $intent, 'confidence' => $conf, 'reply' => '', 'cards' => [],
+        'bookings' => [], 'proposal' => null, 'chips' => []];
 
 $DEFAULT_CHIPS = ['Find the nearest station', 'Book the nearest station', 'My bookings', 'How much per kWh?'];
 
@@ -68,7 +114,12 @@ switch ($intent) {
             : 'The closest available station is **' . $top['station_name'] . '**, '
               . number_format((float)$top['distance'], 1) . ' km away.';
         $out['cards'] = $rows;
-        $out['chips'] = ['Book ' . $top['station_name'], 'Show more stations'];
+        // No "Book <name>" chip here any more. A chip re-enters the intent
+        // matcher as plain text, which drops the entities of the original
+        // question — so after "stations in makati" that chip booked the
+        // globally nearest station rather than the one it named. The cards
+        // carry the booking action now, and they pass a station id.
+        $out['chips'] = ['Show more stations', 'How much per kWh?'];
         break;
     }
 
@@ -123,38 +174,32 @@ switch ($intent) {
             [currentUserId()]
         );
         if (!$rows) { $out['reply'] = 'You have no upcoming bookings. Want me to find you a station?'; $out['chips'] = $DEFAULT_CHIPS; break; }
-        $lines = [];
-        foreach ($rows as $b) {
-            $lines[] = '• **' . $b['station_name'] . '** — ' . date('M j', strtotime($b['booking_date']))
-                . ' at ' . date('g:i A', strtotime($b['booking_time'])) . ', ' . $b['duration_hours'] . 'h'
-                . ' · ₱' . number_format((float)$b['total_amount'], 2) . ' (' . $b['status'] . ')';
-        }
-        $out['reply'] = 'You have ' . count($rows) . ' upcoming booking' . (count($rows) === 1 ? '' : 's') . ":\n" . implode("\n", $lines);
-        $out['chips'] = ['Cancel a booking', 'Book another station'];
+        // Returned as structured rows rather than a bulleted sentence, so
+        // each one renders as a card the user can open.
+        $out['bookings'] = $rows;
+        $out['reply']    = 'You have ' . count($rows) . ' upcoming booking' . (count($rows) === 1 ? '' : 's')
+            . '. Tap one to see the full details.';
+        $out['chips']    = ['Cancel a booking', 'Book another station'];
         break;
     }
 
     case 'cancel_booking': {
         if (!isUser()) { $out['reply'] = 'Sign in first and I can help with that.'; break; }
         $rows = dbAll(
-            "SELECT b.booking_id,b.reference_no,b.booking_date,b.booking_time,b.total_amount,s.station_name
+            "SELECT b.reference_no,b.booking_date,b.booking_time,b.duration_hours,b.total_amount,b.status,s.station_name,s.city
                FROM bookings b JOIN stations s ON b.station_id=s.station_id
               WHERE b.user_id=? AND b.status IN ('pending','confirmed')
               ORDER BY b.booking_date, b.booking_time LIMIT 5",
             [currentUserId()]
         );
         if (!$rows) { $out['reply'] = 'You have no bookings that can be cancelled right now.'; $out['chips'] = $DEFAULT_CHIPS; break; }
-        // Cancelling is routed to the bookings page rather than done here:
-        // it is destructive, and the existing page already has the
-        // confirm-and-undo flow built around it.
-        $lines = [];
-        foreach ($rows as $b) {
-            $lines[] = '• **' . $b['station_name'] . '** on ' . date('M j', strtotime($b['booking_date']))
-                . ' at ' . date('g:i A', strtotime($b['booking_time'])) . ' — ref ' . $b['reference_no'];
-        }
-        $out['reply'] = "These can still be cancelled:\n" . implode("\n", $lines)
-            . "\n\nOpen My Bookings to cancel one — I will not cancel anything without you confirming it there.";
-        $out['chips'] = ['Open My Bookings'];
+        // Cancelling itself stays on the bookings page: it is destructive,
+        // and that page already has the confirm flow built around it. These
+        // cards open the booking so the user cancels where the real
+        // safeguards live.
+        $out['bookings'] = $rows;
+        $out['reply']    = 'These can still be cancelled. Tap one to open it — I will not cancel anything without you confirming it there.';
+        $out['chips']    = ['Open My Bookings'];
         break;
     }
 

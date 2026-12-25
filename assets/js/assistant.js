@@ -80,20 +80,83 @@
     return d;
   }
 
+  /* Every result is a real <button> or <a> rather than a div with a click
+     handler: that is what makes it reachable by Tab, operable by Enter and
+     Space, and announced as actionable by a screen reader. */
   function renderCards(list) {
     const wrap = document.createElement('div');
     wrap.className = 'ai-cards';
-    wrap.innerHTML = list.map(s => {
-      const sub = [s.barangay, s.city].filter(Boolean).join(', ');
-      const dist = s.distance === null || s.distance === undefined
-        ? '' : `<div class="ai-card-dist">${(+s.distance).toFixed(1)} km</div>`;
-      return `<div class="ai-card">
-          <div class="ai-card-main">
-            <div class="ai-card-name">${APP.esc(s.station_name)}</div>
-            <div class="ai-card-sub">${APP.esc(sub)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh · ${s.available_ports}/${s.total_ports} ports</div>
-          </div>${dist}
-        </div>`;
-    }).join('');
+    list.forEach(s => {
+      const sub  = [s.barangay, s.city].filter(Boolean).join(', ');
+      const dist = (s.distance === null || s.distance === undefined)
+        ? '' : `<span class="ai-card-dist">${(+s.distance).toFixed(1)} km</span>`;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ai-card';
+      b.setAttribute('aria-label', 'Book ' + s.station_name);
+      b.innerHTML = `
+        <span class="ai-card-main">
+          <span class="ai-card-name">${APP.esc(s.station_name)}</span>
+          <span class="ai-card-sub">${APP.esc(sub)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh · ${s.available_ports}/${s.total_ports} ports</span>
+        </span>
+        <span class="ai-card-end">${dist}<i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i></span>`;
+      b.onclick = () => bookStation(s);
+      wrap.appendChild(b);
+    });
+    thread.appendChild(wrap);
+    scrollDown();
+  }
+
+  /* Tapping a station asks the server to build a proposal for that exact
+     row. Only the id is sent — never the name, price or distance off the
+     card — so a stale card cannot talk the server into the wrong booking
+     or an out-of-date price. */
+  async function bookStation(s) {
+    if (busy) return;
+    busy = true; sendBtn.disabled = true;
+    toChat();
+    bubble('me', APP.esc('Book ' + s.station_name));
+    setChips([]);
+    const dots = typing();
+
+    const res = await APP.post(BASE + '/api/assistant.php', {
+      action: 'book_station',
+      station_id: s.station_id
+    });
+    dots.remove();
+
+    if (!res.success) {
+      bubble('bot', fmt(res.message || 'That did not work. Try another station?'));
+      setChips(['Find the nearest station']);
+    } else {
+      if (res.data.reply) bubble('bot', fmt(res.data.reply));
+      if (res.data.proposal) renderProposal(res.data.proposal);
+      setChips(res.data.chips);
+    }
+    busy = false; sendBtn.disabled = false;
+  }
+
+  /* Bookings link to their own page rather than acting in place. Opening
+     a record is a navigation, so it is an <a> with a real href — middle
+     click and "open in new tab" keep working. */
+  function renderBookings(list) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-cards';
+    list.forEach(b => {
+      const a = document.createElement('a');
+      a.className = 'ai-card';
+      a.href = BASE + '/booking.php?ref=' + encodeURIComponent(b.reference_no);
+      a.innerHTML = `
+        <span class="ai-card-main">
+          <span class="ai-card-name">${APP.esc(b.station_name)}</span>
+          <span class="ai-card-sub">${APP.esc(prettyWhen(b.booking_date, b.booking_time.slice(0, 5)))} · ${b.duration_hours}h · ${peso(b.total_amount)}</span>
+        </span>
+        <span class="ai-card-end">
+          <span class="ai-badge ai-badge-${APP.esc(b.status)}">${APP.esc(b.status)}</span>
+          <i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i>
+        </span>`;
+      wrap.appendChild(a);
+    });
     thread.appendChild(wrap);
     scrollDown();
   }
@@ -217,6 +280,7 @@
       const d = res.data;
       if (d.reply) bubble('bot', fmt(d.reply));
       if (d.cards && d.cards.length) renderCards(d.cards);
+      if (d.bookings && d.bookings.length) renderBookings(d.bookings);
       if (d.proposal) renderProposal(d.proposal);
       setChips(d.chips);
     }
