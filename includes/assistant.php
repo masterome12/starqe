@@ -355,7 +355,10 @@ function aiNextSlot(array $e): array {
 // ── Station lookup ──────────────────────────────────────────
 // One query serves both "find" and "book": bookable stations only, with
 // real spherical distance off the generated POINT column's spatial index.
-function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5): array {
+// Shared WHERE for the station search, so the paged query and the count
+// that drives "N more" can never drift apart and disagree about how many
+// results exist.
+function aiStationFilter(array $e): array {
     $w = ["status='available'", 'available_ports > 0'];
     $p = [];
     if (!empty($e['charging_type'])) {
@@ -365,23 +368,41 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5): arr
     }
     if (!empty($e['city']))     { $w[] = 'city=?';     $p[] = $e['city']; }
     if (!empty($e['barangay'])) { $w[] = 'barangay=?'; $p[] = $e['barangay']; }
-    $where = 'WHERE ' . implode(' AND ', $w);
-    $limit = max(1, min(20, $limit));
+    return ['where' => 'WHERE ' . implode(' AND ', $w), 'params' => $p];
+}
+
+function aiCountStations(array $e): int {
+    $f = aiStationFilter($e);
+    return (int)(dbOne('SELECT COUNT(*) c FROM stations ' . $f['where'], $f['params'])['c'] ?? 0);
+}
+
+// $offset exists so "show more" can actually show more. Without it the
+// follow-up re-ran the same query and returned the same rows, which made
+// the chip offering it a promise the code could not keep.
+//
+// Both orderings end in station_id. Ties on distance or price are common
+// in this data, and MySQL is free to break them differently between
+// calls — which, under paging, silently drops some rows and repeats
+// others. The tiebreaker is what makes the sequence stable.
+function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int $offset = 0): array {
+    $f      = aiStationFilter($e);
+    $limit  = max(1, min(25, $limit));
+    $offset = max(0, min(500, $offset));
 
     if ($lat !== null && $lng !== null && validLatLng($lat, $lng)) {
         return dbAll(
             'SELECT ' . STATION_COLUMNS . ',(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance
-               FROM stations ' . $where . ' ORDER BY distance LIMIT ' . $limit,
-            array_merge([$lng, $lat], $p)
+               FROM stations ' . $f['where'] . " ORDER BY distance, station_id LIMIT $limit OFFSET $offset",
+            array_merge([$lng, $lat], $f['params'])
         );
     }
     // Without coordinates, cheapest-first is the next most useful order.
     // distance stays NULL so the UI never claims a proximity that was
     // never actually measured.
     return dbAll(
-        'SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations ' . $where .
-        ' ORDER BY price_per_kwh ASC, available_ports DESC LIMIT ' . $limit,
-        $p
+        'SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations ' . $f['where'] .
+        " ORDER BY price_per_kwh ASC, available_ports DESC, station_id LIMIT $limit OFFSET $offset",
+        $f['params']
     );
 }
 

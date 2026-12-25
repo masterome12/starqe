@@ -12,12 +12,93 @@ requireCsrf();
 // this costs nothing on all but one request per few minutes.
 sweepStaleBookings();
 
+// How many station cards one answer shows. Small enough that a reply
+// stays readable in a chat column, with paging for the rest.
+const AI_PAGE = 5;
+
+// Builds the station-list answer for both the first page and every page
+// after it, so "show more" cannot drift away from the original question's
+// filters the way a plain-text chip did.
+function aiStationPage(array $filters, ?float $lat, ?float $lng, int $offset): array {
+    $rows  = aiFindStations($filters, $lat, $lng, AI_PAGE, $offset);
+    $total = aiCountStations($filters);
+    $shown = $offset + count($rows);
+    $left  = max(0, $total - $shown);
+
+    // The connector is an adjective and the place is a phrase, so they sit
+    // on opposite sides of the noun: "3 available DC stations in Pasig",
+    // not "3 available stations DC in Pasig".
+    $type  = !empty($filters['charging_type']) ? $filters['charging_type'] . ' ' : '';
+    $place = '';
+    if (!empty($filters['barangay']))  $place = ' in ' . $filters['barangay'];
+    elseif (!empty($filters['city']))  $place = ' in ' . $filters['city'];
+    $scope = $place;
+
+    $out = ['cards' => $rows, 'total' => $total, 'shown' => $shown, 'remaining' => $left,
+            'context' => ['filters' => $filters, 'offset' => $shown]];
+
+    if (!$rows) {
+        $out['reply'] = $offset > 0
+            ? 'That is all of them — no more stations to show.'
+            : 'I could not find an available station matching that right now. Every nearby charger may be busy or under maintenance.';
+        $out['chips'] = $offset > 0 ? ['Book the nearest station', 'How much per kWh?'] : ['Show all stations', 'Find a DC fast charger'];
+        return $out;
+    }
+
+    if ($offset > 0) {
+        $out['reply'] = 'Here are ' . count($rows) . ' more' . $scope . ' — ' . $shown . ' of ' . $total . ' so far.';
+    } elseif ($lat === null) {
+        $out['reply'] = 'There are **' . $total . ' available ' . $type . 'station' . ($total === 1 ? '' : 's') . '**' . $scope
+            . '. Showing the first ' . count($rows) . ' — share your location and I can sort them by how close they actually are.';
+    } else {
+        $top = $rows[0];
+        $out['reply'] = 'The closest available ' . $type . 'station is **' . $top['station_name'] . '**, '
+            . number_format((float)$top['distance'], 1) . ' km away. There are **' . $total . '**'
+            . $scope . ' in total — here are the nearest ' . count($rows) . '.';
+    }
+
+    // A paging chip only appears when there is genuinely another page, and
+    // it carries the action rather than words for the matcher to re-read.
+    $chips = [];
+    if ($left > 0) {
+        $chips[] = ['label' => 'Show ' . min(AI_PAGE, $left) . ' more (' . $left . ' left)',
+                    'action' => 'more_stations'];
+    }
+    $chips[] = 'How much per kWh?';
+    if ($left === 0 && $offset > 0) $chips[] = 'Book the nearest station';
+    $out['chips'] = $chips;
+    return $out;
+}
+
 // ── Explicit UI actions ─────────────────────────────────────
 // Tapping a station card is not a sentence, so it does not go anywhere
 // near the intent matcher. The id arrives from a card this endpoint
 // rendered, but it is still re-read from the table here and re-checked
 // by api/bookings.php on confirm — a client is never trusted to describe
 // what it is booking, only to name which row it picked.
+// Read before the action handlers below, which need them too. The
+// browser sends coordinates only when the user has granted location;
+// absent is normal, not an error, and aiFindStations falls back cleanly.
+$lat = isset($_POST['lat']) && $_POST['lat'] !== '' ? (float)$_POST['lat'] : null;
+$lng = isset($_POST['lng']) && $_POST['lng'] !== '' ? (float)$_POST['lng'] : null;
+
+// Next page of an existing station list. The filters travel with the
+// request rather than being re-derived from text, so paging keeps the
+// city, barangay and connector the original question asked for.
+if (($_POST['action'] ?? '') === 'more_stations') {
+    $filters = [];
+    foreach (['city', 'barangay', 'charging_type'] as $k) {
+        $v = trim((string)($_POST[$k] ?? ''));
+        if ($v !== '') $filters[$k] = $v;
+    }
+    $page = aiStationPage($filters, $lat, $lng, intVal($_POST['offset'] ?? 0));
+    jsonOut(true, 'ok', [
+        'intent' => 'find_nearest', 'confidence' => 1, 'bookings' => [], 'proposal' => null,
+        'reply' => $page['reply'], 'cards' => $page['cards'], 'chips' => $page['chips'],
+        'context' => $page['context'],
+    ]);
+}
+
 if (($_POST['action'] ?? '') === 'book_station') {
     if (!isUser()) {
         jsonOut(true, 'ok', ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'proposal' => null,
@@ -61,11 +142,6 @@ $message = trim((string)($_POST['message'] ?? ''));
 if ($message === '')            jsonOut(false, 'Say something and I will help.');
 if (mb_strlen($message) > 500)  jsonOut(false, 'That message is a bit long — try asking in a sentence or two.');
 
-// The browser sends coordinates only when the user has granted location.
-// Absent is normal, not an error; aiFindStations() falls back cleanly.
-$lat = isset($_POST['lat']) && $_POST['lat'] !== '' ? (float)$_POST['lat'] : null;
-$lng = isset($_POST['lng']) && $_POST['lng'] !== '' ? (float)$_POST['lng'] : null;
-
 $norm              = aiNorm($message);
 [$intent, $conf]   = aiMatch($norm);
 $entities          = aiEntities($norm);
@@ -74,7 +150,7 @@ $entities          = aiEntities($norm);
 // `proposal` renders as a confirm-before-booking card, `chips` are the
 // tappable follow-ups that keep a conversation moving without typing.
 $out = ['intent' => $intent, 'confidence' => $conf, 'reply' => '', 'cards' => [],
-        'bookings' => [], 'proposal' => null, 'chips' => []];
+        'bookings' => [], 'proposal' => null, 'chips' => [], 'context' => null];
 
 $DEFAULT_CHIPS = ['Find the nearest station', 'Book the nearest station', 'My bookings', 'How much per kWh?'];
 
@@ -110,24 +186,13 @@ switch ($intent) {
         break;
 
     case 'find_nearest': {
-        $rows = aiFindStations($entities, $lat, $lng, 3);
-        if (!$rows) {
-            $out['reply'] = 'I could not find an available station matching that right now. Every nearby charger may be busy or under maintenance.';
-            $out['chips'] = ['Show all stations', 'Find a DC fast charger'];
-            break;
-        }
-        $top          = $rows[0];
-        $out['reply'] = $lat === null
-            ? 'Here is what is available right now. Share your location and I can sort these by how close they actually are.'
-            : 'The closest available station is **' . $top['station_name'] . '**, '
-              . number_format((float)$top['distance'], 1) . ' km away.';
-        $out['cards'] = $rows;
-        // No "Book <name>" chip here any more. A chip re-enters the intent
-        // matcher as plain text, which drops the entities of the original
-        // question — so after "stations in makati" that chip booked the
-        // globally nearest station rather than the one it named. The cards
-        // carry the booking action now, and they pass a station id.
-        $out['chips'] = ['Show more stations', 'How much per kWh?'];
+        // Same builder the paging action uses, so page one and page two
+        // cannot disagree about filters, ordering or the total.
+        $page            = aiStationPage($entities, $lat, $lng, 0);
+        $out['reply']    = $page['reply'];
+        $out['cards']    = $page['cards'];
+        $out['chips']    = $page['chips'];
+        $out['context']  = $page['context'];
         break;
     }
 

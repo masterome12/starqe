@@ -242,17 +242,57 @@
     scrollDown();
   }
 
+  /* A chip is either a plain string, which is sent as if typed, or an
+     object {label, action}, which dispatches that action directly.
+
+     The distinction matters: a text chip re-enters the intent matcher,
+     which has no memory of the turn before it. "Show more stations" as
+     text therefore re-ran the original search and returned the same rows
+     every time. An action chip carries the context instead. */
   function setChips(list) {
     chipsRow.innerHTML = '';
-    (list || []).forEach(label => {
+    (list || []).forEach(c => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ai-chip';
-      b.textContent = label;
-      b.onclick = () => send(label);
+      b.textContent = typeof c === 'string' ? c : c.label;
+      b.onclick = (typeof c === 'string') ? () => send(c) : () => runAction(c.action);
       chipsRow.appendChild(b);
     });
     chipsRow.style.display = (list && list.length) ? '' : 'none';
+  }
+
+  /* Search context from the last station answer: which filters were in
+     force and how many rows have been shown. Held here rather than on the
+     server so the conversation stays stateless between requests. */
+  let searchContext = null;
+
+  async function runAction(action) {
+    if (action !== 'more_stations' || busy) return;
+    busy = true; sendBtn.disabled = true;
+    toChat();
+    setChips([]);
+    const dots = typing();
+
+    const ctx = searchContext || { filters: {}, offset: 0 };
+    const loc = await getLocation();
+    const res = await APP.post(BASE + '/api/assistant.php', Object.assign({
+      action: 'more_stations',
+      offset: ctx.offset || 0,
+      lat: loc ? loc.lat : '',
+      lng: loc ? loc.lng : ''
+    }, ctx.filters || {}));
+
+    dots.remove();
+    if (!res.success) {
+      bubble('bot', fmt(res.message || 'Could not load more stations.'));
+    } else {
+      if (res.data.reply) bubble('bot', fmt(res.data.reply));
+      if (res.data.cards && res.data.cards.length) renderCards(res.data.cards);
+      searchContext = res.data.context || null;
+      setChips(res.data.chips);
+    }
+    busy = false; sendBtn.disabled = false;
   }
 
   /* ── Send ───────────────────────────────────────────────── */
@@ -286,6 +326,10 @@
       if (d.cards && d.cards.length) renderCards(d.cards);
       if (d.bookings && d.bookings.length) renderBookings(d.bookings);
       if (d.proposal) renderProposal(d.proposal);
+      // Replaced on a new search, cleared when the answer was not one, so
+      // "show more" can never page through a list that is no longer on
+      // screen.
+      searchContext = d.context || null;
       setChips(d.chips);
     }
 
