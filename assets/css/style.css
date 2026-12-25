@@ -123,9 +123,9 @@ img{max-width:100%}
 .starqe-navbar{height:var(--nav-h);background:var(--blue-deep);position:fixed;top:0;left:0;right:0;z-index:1040;display:flex;align-items:center;padding:0 1.5rem;gap:1rem}
 .navbar-brand{font-family:var(--font-h);font-size:1.2rem;font-weight:700;color:#fff!important;display:flex;align-items:center;gap:.5rem;letter-spacing:.02em}
 .navbar-links{display:flex;align-items:center;gap:.2rem;margin-left:auto}
-.nav-link{color:#cfdded!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
-.nav-link:hover{background:rgba(255,255,255,.1);color:#fff!important}
-.nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
+.starqe-navbar .nav-link{color:#cfdded!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
+.starqe-navbar .nav-link:hover{background:rgba(255,255,255,.1);color:#fff!important}
+.starqe-navbar .nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
 .btn-nav-cta{background:#fff!important;color:#123e73!important;padding:.42rem 1.2rem!important;border-radius:var(--r-pill);font-weight:500}
 .btn-nav-cta:hover{background:#e4edf8!important;color:#123e73!important}
 .theme-btn{background:none;border:none;color:#cfdded;width:38px;height:38px;border-radius:var(--r-sm);font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -587,9 +587,9 @@ img{max-width:100%}
   /* Keep the primary destinations reachable. index.php and map.php have
      no sidebar, so hiding every nav link here previously left a logged-in
      user on those pages with no route to Map/Dashboard at all. */
-  .nav-link:not(.btn-nav-cta):not([data-primary]){display:none}
-  .nav-link[data-primary]{padding:.4rem .55rem!important}
-  .nav-link[data-primary] span{display:none}
+  .starqe-navbar .nav-link:not(.btn-nav-cta):not([data-primary]){display:none}
+  .starqe-navbar .nav-link[data-primary]{padding:.4rem .55rem!important}
+  .starqe-navbar .nav-link[data-primary] span{display:none}
   /* Stack the map's filter row instead of squeezing two <select> dropdowns
      into one line — on a short/mobile viewport their open option lists
      collided with the legend and the panel-toggle button beneath them. */
@@ -679,3 +679,37 @@ a.s-item-main,a.s-item-main:hover{color:inherit;text-decoration:none}
 .sidebar-link .lbl{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
 /* Icons beside a label in a flex row centre on their own box, not the text line. */
 .sidebar-link>i,.card-hd>i,.m-icon>i{display:flex;align-items:center;justify-content:center}
+
+/* ─── PLANNING PAGES ─────────────────────────────────────────
+   Coverage Planner and Siting Optimiser. */
+.plan-controls{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;padding:1rem 1.2rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:1rem}
+.plan-controls>div{flex:1 1 180px;max-width:270px}
+.plan-tabs{border-bottom:1px solid var(--border);margin-bottom:1.2rem;gap:.25rem;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.plan-tabs .nav-link{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-weight:600;font-size:.92rem;padding:.6rem .9rem;white-space:nowrap;background:none}
+.plan-tabs .nav-link:hover{color:var(--ink);border-bottom-color:var(--border)}
+.plan-tabs .nav-link.active{color:var(--blue-text);border-bottom-color:var(--blue);background:none}
+.plan-lead{font-size:1.12rem;line-height:1.5;color:var(--heading);max-width:90ch;margin:0 0 .3rem}
+.plan-note{font-size:.85rem;color:var(--muted);max-width:75ch;margin:0 0 1.1rem}
+.plan-split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem;align-items:start}
+.plan-map{height:500px;isolation:isolate}
+.plan-legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.65rem 1.2rem;font-size:.82rem;color:var(--muted);border-top:1px solid var(--border)}
+.plan-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.35rem;vertical-align:-1px}
+.plan-list{list-style:none;margin:0;padding:0;max-height:540px;overflow-y:auto}
+.plan-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem .8rem;padding:.85rem 1.2rem;border-bottom:1px solid var(--border)}
+.plan-list li:last-child{border-bottom:0}
+.plan-num{width:26px;height:26px;border-radius:50%;background:var(--blue-cta);color:#fff;font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.plan-list h3{font-size:.97rem;margin:0;line-height:1.6}
+.plan-list h3 small{font-weight:400;color:var(--muted);font-size:.84rem}
+.plan-list p{font-size:.875rem;margin:.1rem 0 .5rem;color:var(--ink-soft)}
+.plan-bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--grey-lite);gap:2px}
+.plan-bar span{display:block;height:100%}
+.plan-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:.45rem}
+.plan-pin{width:28px;height:28px;border-radius:50%;background:#1d5fad;border:2px solid #fff;color:#fff;font:700 13px/24px var(--font-b);text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.plan-help{max-width:72ch}
+.plan-help h2{font-size:1.05rem;margin:1.4rem 0 .35rem}
+.plan-help h2:first-child{margin-top:0}
+.plan-help p,.plan-help li{font-size:.93rem;color:var(--ink-soft)}
+.plan-help ul{padding-left:1.2rem;margin-bottom:.6rem}
+.pill-plain{text-transform:none}
+@media(max-width:991px){.plan-split{grid-template-columns:minmax(0,1fr)}.plan-map{height:360px}.plan-list{max-height:none}}
+@media(max-width:575px){.tab-pane .m-val{font-size:1.35rem}.plan-controls>div{flex-basis:100%;max-width:none}.plan-map{height:300px}}

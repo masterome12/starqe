@@ -30,6 +30,7 @@ $fail = 0;
 // instance actually discriminates between them, and they are the more
 // realistic planning assumption anyway.
 foreach ([0.5, 1.0, 1.5, 3.0] as $radius) {
+    $demand = sitingDemand(null, $radius);
     $cov = sitingCoverage($demand, $cands, $radius);
     $links = 0; foreach ($cov as $r) $links += count($r);
     printf("── radius %.1f km (coverage links: %d) ──\n", $radius, $links);
@@ -62,8 +63,39 @@ foreach ([0.5, 1.0, 1.5, 3.0] as $radius) {
     echo "\n";
 }
 
+// ── Coverage ratings ────────────────────────────────────────
+// "Gap" has to mean that no charger is in reach, wherever it is registered.
+$check = function (bool $ok, string $what) use (&$fail) { if (!$ok) { echo "FAIL $what\n"; $fail++; } };
+$stations = planStations(); $prevGap = PHP_INT_MAX;
+foreach ([0.5, 1.0, 1.5, 3.0] as $radius) {
+    $areas = planAreas(null, $radius);
+    foreach ($areas as $a) {
+        $near = min(array_map(fn($s) => sitingHaversine($a['latitude'], $a['longitude'], $s['latitude'], $s['longitude']), $stations));
+        $check(($near > $radius) === ($a['status'] === 'gap'), "{$a['name']} rated {$a['status']} with a charger {$near} km away (radius $radius)");
+    }
+    $t = planTotals($areas);
+    $check($t['gap'] + $t['thin'] + $t['ok'] === count($areas), 'ratings do not add up');
+    $check($t['gap_pop'] <= $prevGap, 'a longer distance left more people out');
+    $prevGap = $t['gap_pop'];
+    // Filtering by city must not change an area's rating.
+    $all = array_column($areas, 'status', 'barangay_id');
+    foreach (planAreas('Pasig', $radius) as $a) $check($all[$a['barangay_id']] === $a['status'], "{$a['name']} changes rating when filtered");
+    printf("ratings at %.1f km: %d gap, %d thin, %d ok, %.1f%% of residents in reach\n", $radius, $t['gap'], $t['thin'], $t['ok'], $t['reach_pct']);
+}
+// What each site adds must sum to the total: nobody counted twice.
+foreach (['gap', 'thin'] as $goal) {
+    $demand = sitingDemand(null, 1.0, $goal);
+    $cov = sitingCoverage($demand, $cands, 1.0);
+    $sel = sitingSolveGreedy($demand, $cands, $cov, 6);
+    $steps = sitingExplain($demand, $cov, $sel);
+    $check(abs(array_sum(array_column($steps, 'gain')) - sitingEvaluate($demand, $cov, $sel)['newly_covered']) < 0.5, "$goal: gains do not add up");
+    for ($i = 1; $i < count($steps); $i++) $check($steps[$i]['gain'] <= $steps[$i - 1]['gain'], "$goal: gains out of order");
+}
+echo "\n";
+
 // More sites must never cover less — coverage is monotone.
-$cov = sitingCoverage($demand, $cands, 3.0);
+$demand = sitingDemand(null, 1.0);
+$cov = sitingCoverage($demand, $cands, 1.0);
 $prev = -1;
 foreach ([1, 2, 4, 6, 10] as $p) {
     $e = sitingEvaluate($demand, $cov, sitingSolveGreedy($demand, $cands, $cov, $p));

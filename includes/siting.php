@@ -24,35 +24,136 @@
 // a quantum annealer, not its physics. Calling that a quantum result
 // would be false.
 
-// ── 1. Demand model ─────────────────────────────────────────
-// Population stands in for charging demand because ev_registrations is
-// NULL for every barangay in the dataset. That substitution is an
-// assumption, not a measurement: it treats EV ownership as uniform per
-// capita, which is certainly wrong across income levels. Every figure
-// downstream inherits that, so the UI labels demand as a proxy.
-function sitingDemand(?string $city = null): array {
-    $sql = 'SELECT b.barangay_id, b.city, b.name, b.population, b.area_km2, b.latitude, b.longitude,
-                   b.ev_registrations,
-                   (SELECT COUNT(*) FROM stations s WHERE s.barangay_id = b.barangay_id) AS stations
-              FROM barangays b
-             WHERE b.latitude IS NOT NULL AND b.longitude IS NOT NULL AND b.population IS NOT NULL';
-    $p = [];
-    if ($city) { $sql .= ' AND b.city = ?'; $p[] = $city; }
-    $rows = dbAll($sql . ' ORDER BY b.city, b.name', $p);
+// ── 1. Areas and demand ─────────────────────────────────────
+// How well each planning area is served, measured by distance to real
+// chargers. Counting only the stations registered to a barangay called 32
+// areas unserved that had a charger within 1.5 km, just over a boundary.
+//
+//   gap   no charger within the chosen distance
+//   thin  one is in reach, but its ports are shared by so many people that
+//         the area gets under half the average of areas in reach of one
+//   ok    everything else
+//
+// Ports are shared out before they are counted: each station's ports are
+// divided by everyone who can reach it, then each area adds up its shares
+// (the two-step floating catchment method). Otherwise one two-port station
+// beside five districts would count in full for all five.
+//
+// Every station counts, whatever its city or current status: maintenance is
+// temporary and people cross city lines.
+function planAreas(?string $city, float $radiusKm): array {
+    $areas = dbAll('SELECT barangay_id, city, name, population, latitude, longitude
+                      FROM barangays
+                     WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND population IS NOT NULL
+                     ORDER BY city, name');
+    $stations = planStations();
 
+    $reach = []; $people = array_fill(0, count($stations), 0);
+    foreach ($areas as $i => &$a) {
+        $a['barangay_id'] = (int)$a['barangay_id'];
+        $a['population']  = (int)$a['population'];
+        $a['latitude']    = (float)$a['latitude'];
+        $a['longitude']   = (float)$a['longitude'];
+        $a['nearest'] = null; $a['nearest_km'] = null;
+        $reach[$i] = [];
+        foreach ($stations as $k => $s) {
+            $km = sitingHaversine($a['latitude'], $a['longitude'], $s['latitude'], $s['longitude']);
+            if ($a['nearest_km'] === null || $km < $a['nearest_km']) {
+                $a['nearest_km'] = $km; $a['nearest'] = $s['name'];
+            }
+            if ($km <= $radiusKm) { $reach[$i][] = $k; $people[$k] += $a['population']; }
+        }
+    }
+    unset($a);
+
+    $sum = 0.0; $pop = 0;
+    foreach ($areas as $i => &$a) {
+        $share = 0.0; $ports = 0;
+        foreach ($reach[$i] as $k) {
+            $ports += $stations[$k]['ports'];
+            if ($people[$k] > 0) $share += $stations[$k]['ports'] / $people[$k];
+        }
+        $a['stations_in_reach'] = count($reach[$i]);
+        $a['ports_in_reach']    = $ports;
+        $a['share']             = $share;
+        if ($ports > 0) { $sum += $share * $a['population']; $pop += $a['population']; }
+    }
+    unset($a);
+    // Averaged over people who can reach a charger. Including the rest would
+    // drag it down until almost nothing counted as thin.
+    // It covers every city, not just the selected one, so an area
+    // keeps the same rating whichever filter is on.
+    $avg = $pop > 0 ? $sum / $pop : 0.0;
+
+    $out = [];
+    foreach ($areas as $a) {
+        if ($city !== null && $a['city'] !== $city) continue;
+        $a['status'] = $a['stations_in_reach'] === 0 ? 'gap' : ($a['share'] < $avg / 2 ? 'thin' : 'ok');
+        $a['people_per_port'] = $a['share'] > 0 ? (int)round(1 / $a['share']) : null;
+        $a['nearest_km'] = $a['nearest_km'] === null ? null : round($a['nearest_km'], 2);
+        unset($a['share']);
+        $out[] = $a;
+    }
+    return $out;
+}
+
+function planStations(): array {
+    return array_map(fn($s) => [
+        'station_id' => (int)$s['station_id'], 'name' => $s['station_name'], 'city' => $s['city'],
+        'latitude' => (float)$s['latitude'], 'longitude' => (float)$s['longitude'], 'ports' => (int)$s['total_ports'],
+    ], dbAll('SELECT station_id, station_name, city, latitude, longitude, total_ports
+                FROM stations WHERE latitude IS NOT NULL AND longitude IS NOT NULL'));
+}
+
+// Residents by rating, for the headline figures.
+function planTotals(array $areas): array {
+    $t = ['areas' => count($areas), 'population' => 0,
+          'gap' => 0, 'thin' => 0, 'ok' => 0, 'gap_pop' => 0, 'thin_pop' => 0, 'ok_pop' => 0];
+    foreach ($areas as $a) {
+        $t['population'] += $a['population'];
+        $t[$a['status']]++;
+        $t[$a['status'] . '_pop'] += $a['population'];
+    }
+    $t['reach_pop'] = $t['population'] - $t['gap_pop'];
+    $t['reach_pct'] = $t['population'] > 0 ? round($t['reach_pop'] / $t['population'] * 100, 1) : 0.0;
+    return $t;
+}
+
+// What the optimiser is asked to serve. Population stands in for charging
+// demand because ev_registrations is empty for every area; the page says so.
+//
+//   gap   only people with no charger in reach
+//   thin  those, plus people in thinly served areas
+function sitingDemand(?string $city = null, float $radiusKm = 1.0, string $goal = 'gap'): array {
+    $rows = planAreas($city, $radiusKm);
     foreach ($rows as &$r) {
-        $r['population']  = (int)$r['population'];
-        $r['stations']    = (int)$r['stations'];
-        // Demand already met is removed from the objective rather than
-        // discounted: a barangay with a station is not a planning target,
-        // and leaving it in would let the optimiser "win" by stacking a
-        // second station where one already stands.
-        $r['demand']      = $r['stations'] > 0 ? 0 : $r['population'];
-        $r['is_proxy']    = $r['ev_registrations'] === null;
+        $wanted = $r['status'] === 'gap' || ($goal === 'thin' && $r['status'] === 'thin');
+        $r['demand'] = $wanted ? $r['population'] : 0;
     }
     return $rows;
 }
 
+// Orders a chosen set by what each site adds on top of the ones before it,
+// and says which areas those are. Adding up each site's whole reach would
+// count people between two sites twice.
+function sitingExplain(array $demand, array $cov, array $selected): array {
+    $left = array_values($selected); $covered = []; $steps = [];
+    while ($left) {
+        $best = null; $bestGain = -1; $bestNew = [];
+        foreach ($left as $pos => $j) {
+            $gain = 0; $new = [];
+            foreach ($cov as $i => $row) {
+                if (isset($covered[$i]) || !isset($row[$j]) || $demand[$i]['demand'] <= 0) continue;
+                $gain += $demand[$i]['demand']; $new[] = $i;
+            }
+            if ($gain > $bestGain) { $bestGain = $gain; $best = $pos; $bestNew = $new; }
+        }
+        foreach ($bestNew as $i) $covered[$i] = true;
+        $steps[] = ['site' => $left[$best], 'gain' => $bestGain, 'areas' => $bestNew];
+        array_splice($left, $best, 1);
+    }
+    return $steps;
+}
 // ── 2. Candidate sites ──────────────────────────────────────
 // Every barangay centroid is a candidate, including served ones: placing
 // a station in a served barangay can still be optimal if it covers
@@ -66,7 +167,6 @@ function sitingCandidates(array $demand): array {
             'name'        => $d['name'],
             'latitude'    => (float)$d['latitude'],
             'longitude'   => (float)$d['longitude'],
-            'existing'    => $d['stations'],
         ];
     }
     return $c;

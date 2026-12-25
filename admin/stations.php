@@ -78,7 +78,7 @@ include '../includes/sidebar.php';
           <div class="col-md-3"><label class="lbl" for="s-total">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
         </div>
         <div class="mt-3">
-          <div class="field-hint mb-1">Click the map to set the location.</div>
+          <div class="field-hint mb-1" id="s-loc-hint">Click the map to set the location.</div>
           <div id="modal-map" style="height:170px;border-radius:var(--r-sm);overflow:hidden"></div>
         </div>
       </div>
@@ -134,7 +134,8 @@ async function load(page=1){
   </tr>`).join('');
 }
 
-function openModal(d=null){
+// preset fills in a location for a new station (from the planning pages).
+function openModal(d=null, preset=null){
   APP.forms.banner('sm-alert');
   STATION_V.clear();
   const isEdit=d!==null;
@@ -146,6 +147,10 @@ function openModal(d=null){
     const map={name:'station_name',status:'status',addr:'address',city:'city',brgy:'barangay',lat:'latitude',lng:'longitude',type:'charging_type',power:'power_capacity',price:'price_per_kwh',op:'operator',avail:'available_ports',total:'total_ports'};
     el.value=isEdit?(d[map[k]]??''):(el.tagName==='SELECT'?el.options[0].value:el.defaultValue||'');
   });
+  if(preset) Object.entries(preset).forEach(([k,v])=>{ document.getElementById('s-'+k).value=v; });
+  document.getElementById('s-loc-hint').textContent=preset
+    ? 'The pin is at the centre of '+preset.brgy+'. Click the map where the station will actually stand.'
+    : 'Click the map to set the location.';
   refreshBrgyDatalist();
   new bootstrap.Modal(document.getElementById('sModal')).show();
   setTimeout(()=>{
@@ -161,8 +166,8 @@ function openModal(d=null){
       });
     }
     if(!isEdit && mmarker){mmap.removeLayer(mmarker);mmarker=null;}
-    if(isEdit){
-      const lt=+d.latitude,ln=+d.longitude;
+    if(isEdit||preset){
+      const lt=+(isEdit?d.latitude:preset.lat),ln=+(isEdit?d.longitude:preset.lng);
       mmap.setView([lt,ln],15);
       if(mmarker)mmap.removeLayer(mmarker);
       mmarker=L.marker([lt,ln]).addTo(mmap);
@@ -244,6 +249,14 @@ APP.on({
 });
 
 load();
+// Arriving from a planning page with a suggested location.
+{
+  const q=new URLSearchParams(location.search);
+  if(q.get('new')&&q.get('lat')&&q.get('lng')){
+    history.replaceState(null,'',location.pathname);
+    window.addEventListener('load',()=>openModal(null,{city:q.get('city')||'',brgy:q.get('area')||'',lat:q.get('lat'),lng:q.get('lng')}));
+  }
+}
 setInterval(()=>load(curPage),180000);
 
 // Mirrors every check api/stations.php applies on POST/PUT, including

@@ -481,7 +481,7 @@ function csvSafe($v): string {
     return preg_match('/^[=+\-@\t\r]/', $s) ? "\t" . $s : $s;
 }
 function csvRow($out, array $row): void {
-    fputcsv($out, array_map('csvSafe', array_values($row)));
+    fputcsv($out, array_map('csvSafe', array_values($row)), ',', '"', '');
 }
 function validLatLng(float $lat, float $lng): bool {
     return $lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180;

@@ -13,7 +13,7 @@ if ($method === 'GET') {
         header('Content-Disposition: attachment; filename="starqe_users_'.date('Ymd').'.csv"');
         $rows = dbAll('SELECT user_id,fullname,email,role,status,created_at FROM users ORDER BY created_at DESC');
         $out  = fopen('php://output','w');
-        fputcsv($out,['ID','Full Name','Email','Role','Status','Registered']);
+        fputcsv($out,['ID','Full Name','Email','Role','Status','Registered'], ',', '"', '');
         foreach ($rows as $r) csvRow($out,$r);
         fclose($out); exit;
     }
