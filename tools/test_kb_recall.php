@@ -13,6 +13,7 @@
  * stored question and none is a generated variant, so a hit means
  * retrieval generalised rather than recognised its own output.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../includes/assistant.php';
 

@@ -9,6 +9,7 @@
  * one-off INSERT dump so the import is repeatable when the source file
  * is revised — 1,100 rows is not something to re-key by hand.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 
 $path = $argv[1] ?? '';

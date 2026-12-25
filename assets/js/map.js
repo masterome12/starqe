@@ -3,6 +3,7 @@
 const SMAP = {
     map:null, cluster:null, bookingLayer:null, markers:{}, route:null,
     userLat:null, userLng:null, stations:[], activeBookings:[],
+    _filter:{q:'',status:'',type:''},      // kept so a refresh or re-render doesn't drop it
     get colors(){ return APP.statusColors; },  // single source of truth, see app-core.js
 
     init(el='starqe-map') {
@@ -44,7 +45,7 @@ const SMAP = {
         const loggedIn = document.body?.dataset.loggedIn === '1';
         const [stationsRes, bookRes] = await Promise.all([
             APP.get(APP.baseUrl+'/api/stations.php'),
-            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {status:'pending', mine:1}) : Promise.resolve({success:false,data:[]})
+            loggedIn ? APP.get(APP.baseUrl+'/api/bookings.php', {active:1, mine:1}) : Promise.resolve({success:false,data:[]})
         ]);
         if (!stationsRes.success) {
             this._listError(stationsRes.message);
@@ -136,7 +137,7 @@ const SMAP = {
         });
     },
 
-    // Distinct, always-visible (non-clustered) pins for the user's pending
+    // Distinct, always-visible (non-clustered) pins for the user's active
     // bookings — so a booked station never gets buried inside a cluster.
     renderBookingMarkers() {
         if (!this.bookingLayer) return;
@@ -182,6 +183,7 @@ const SMAP = {
     renderMarkers() {
         if (this.cluster) this.cluster.clearLayers();
         this.markers = {};
+        const visible = new Set(this._visible());
         this.stations.forEach(s => {
             const icon = this._stationIcon(s);
             const m = L.marker([+s.latitude,+s.longitude],{icon});
@@ -191,8 +193,10 @@ const SMAP = {
                 if (typeof SROUTE!=='undefined' && SROUTE.active) { SROUTE.setDestination(m.sData); return; }
                 this.map.setView([+s.latitude,+s.longitude],16,{animate:true}); this.hilite(s.station_id);
             });
-            if (this.cluster) this.cluster.addLayer(m);
-            else m.addTo(this.map);
+            if (visible.has(s)) {
+                if (this.cluster) this.cluster.addLayer(m);
+                else m.addTo(this.map);
+            }
             this.markers[s.station_id] = m;
         });
     },
@@ -228,7 +232,7 @@ const SMAP = {
     renderList(data=null) {
         const list = document.getElementById('station-list');
         if (!list) return;
-        let arr = data || this.stations;
+        let arr = data || this._visible();
         if (!arr.length) { list.innerHTML='<div class="empty p-3"><i class="bi bi-ev-station"></i><p style="font-size:.8rem">No stations found</p></div>'; return; }
         // Once we know the user's location, nearest-first is far more useful
         // than the default alphabetical order — the distance badge next to
@@ -298,20 +302,26 @@ const SMAP = {
         }, ()=>{}, {enableHighAccuracy:true,timeout:8000});
     },
 
-    filter(q='', status='', type='') {
-        q = q.toLowerCase();
-        const arr = this.stations.filter(s => {
+    // Stations matching the filter currently chosen in the panel.
+    _visible() {
+        const {q, status, type} = this._filter;
+        return this.stations.filter(s => {
             const ms = !q || [s.station_name,s.address,s.city,s.barangay||'',s.operator||''].some(v=>v.toLowerCase().includes(q));
             const mst= !status || s.status===status;
             const mt = !type   || s.charging_type===type;
             return ms && mst && mt;
         });
+    },
+
+    filter(q='', status='', type='') {
+        this._filter = {q:q.toLowerCase(), status, type};
+        const arr = this._visible();
         this.renderList(arr);
         Object.values(this.markers).forEach(m => { if(this.cluster) this.cluster.removeLayer(m); });
         arr.forEach(s => { if(this.markers[s.station_id]&&this.cluster) this.cluster.addLayer(this.markers[s.station_id]); });
     },
 
-    reset() { this.renderList(); this.stations.forEach(s=>{ if(this.markers[s.station_id]&&this.cluster) this.cluster.addLayer(this.markers[s.station_id]); }); }
+    reset() { this._filter = {q:'',status:'',type:''}; this.renderList(); this.stations.forEach(s=>{ if(this.markers[s.station_id]&&this.cluster) this.cluster.addLayer(this.markers[s.station_id]); }); }
 };
 
 /* ── Route / Directions Module ──────────────────────────────
@@ -501,7 +511,7 @@ const SROUTE = {
             roundabout:    ['bi-arrow-repeat','Enter the roundabout, take the exit onto '+name],
             rotary:        ['bi-arrow-repeat','Enter the rotary, take the exit onto '+name],
             'roundabout turn':['bi-arrow-repeat','At the roundabout, turn '+(mod||'')+' onto '+name],
-            end_of_road:   ['bi-signpost','Turn '+(mod||'')+' at the end of the road onto '+name],
+            'end of road': ['bi-signpost','Turn '+(mod||'')+' at the end of the road onto '+name],
         };
         const [icon,text] = M[t] || ['bi-arrow-up','Continue onto '+name];
         return {icon, text};

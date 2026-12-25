@@ -188,6 +188,11 @@ const REMEMBER_COOKIE = 'starqe_remember';
 // sign-out. The password is never stored by us — see login.php.
 const REMEMBER_EMAIL_COOKIE = 'starqe_email';
 const REMEMBER_DAYS   = 30;
+// How long a token keeps working after it has been replaced. Two tabs
+// opened together both send the old cookie; with no grace the slower one
+// was signed out and its response deleted the cookie the faster one had
+// just been given.
+const REMEMBER_GRACE_SECONDS = 60;
 
 function rememberCookieParams(int $expires): array {
     return [
@@ -207,6 +212,8 @@ function issueRememberToken(int $userId): void {
     $validator = bin2hex(random_bytes(32));
     $expiresAt = time() + REMEMBER_DAYS * 86400;
 
+    // Replaced tokens are expired rather than deleted, so clear them here.
+    dbQuery('DELETE FROM auth_tokens WHERE user_id=? AND expires_at<?', [$userId, date('Y-m-d H:i:s')]);
     dbQuery('INSERT INTO auth_tokens (user_id,selector,validator_hash,expires_at) VALUES (?,?,?,?)',
         [$userId, $selector, hash('sha256', $validator), date('Y-m-d H:i:s', $expiresAt)]);
 
@@ -266,9 +273,11 @@ function tryRememberLogin(): bool {
         return false;
     }
 
-    // Single-use: consume this token and issue a new one, so a copied
-    // cookie stops working the moment the real browser next calls in.
-    dbQuery('DELETE FROM auth_tokens WHERE token_id=?', [$row['token_id']]);
+    // Rotate: issue a new token and retire this one, so a copied cookie
+    // stops working shortly after the real browser next calls in. LEAST()
+    // keeps repeat use inside the grace period from extending it.
+    dbQuery('UPDATE auth_tokens SET expires_at=LEAST(expires_at,?) WHERE token_id=?',
+        [date('Y-m-d H:i:s', time() + REMEMBER_GRACE_SECONDS), $row['token_id']]);
     setSession($u);
     issueRememberToken((int)$u['user_id']);
     logHistory((int)$u['user_id'], 'LOGIN', 'Signed in automatically (remembered device)');
@@ -299,8 +308,11 @@ function loginLockState(string $email): array {
     if ($row['locked_until'] !== null) {
         $left = strtotime($row['locked_until']) - time();
         if ($left > 0) return ['locked' => true, 'seconds' => $left, 'attempts' => (int)$row['attempts']];
+        // Lock served: start again from zero. Keeping the old count meant
+        // a single typo right after a lock ended locked the account again.
+        return ['locked' => false, 'seconds' => 0, 'attempts' => 0];
     }
-    // Lock expired, or the streak went stale — either way, a clean slate.
+    // A streak that went stale is a clean slate too.
     $stale = strtotime($row['last_attempt']) < time() - LOGIN_ATTEMPT_WINDOW_MINUTES * 60;
     return ['locked' => false, 'seconds' => 0, 'attempts' => $stale ? 0 : (int)$row['attempts']];
 }
@@ -586,6 +598,43 @@ function sweepStaleBookings(): void {
         logHistory(null, 'BOOKING_SWEEP',
             "Retired $d confirmed booking(s) to completed and $g unapproved booking(s) to cancelled.");
     }
+}
+
+// ── Slot availability ───────────────────────────────────────
+// True if one more booking fits at a station for the whole interval.
+//
+// Works on full start/end datetimes, so a booking that runs past midnight
+// is seen by the next day's requests. Compares the ports against the most
+// bookings active at the SAME moment, not the number touching the
+// interval: 10-11 and 11-12 use one port between them, not two.
+//
+// Call inside a transaction holding a FOR UPDATE lock on the station row,
+// otherwise two requests can both see the last port as free.
+function slotHasFreePort(int $stationId, int $ports, DateTimeInterface $start, int $hours, int $ignoreBookingId = 0): bool {
+    $from = $start->getTimestamp();
+    $to   = $from + $hours * 3600;
+    // The two-day margin only narrows the index range; the exact overlap
+    // test is below. Bookings are capped at 24 hours.
+    $rows = dbAll(
+        "SELECT booking_date,booking_time,duration_hours FROM bookings
+          WHERE station_id=? AND booking_date BETWEEN ? AND ? AND booking_id<>?
+            AND status IN ('pending','confirmed')",
+        [$stationId, date('Y-m-d', $from - 2 * 86400), date('Y-m-d', $to), $ignoreBookingId]
+    );
+    $events = [];
+    foreach ($rows as $r) {
+        $s = strtotime($r['booking_date'] . ' ' . $r['booking_time']);
+        $e = $s + (int)$r['duration_hours'] * 3600;
+        if ($s >= $to || $e <= $from) continue;
+        $events[] = [$s, 1];
+        $events[] = [$e, -1];
+    }
+    // Ends sort before starts at the same instant, so back-to-back
+    // bookings hand the port over instead of appearing to overlap.
+    usort($events, fn($a, $b) => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
+    $now = $peak = 0;
+    foreach ($events as [, $delta]) { $now += $delta; $peak = max($peak, $now); }
+    return $peak < $ports;
 }
 
 function getFavoriteIds(int $uid): array {

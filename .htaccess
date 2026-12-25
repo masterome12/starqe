@@ -1,0 +1,9 @@
+# STARQE - keep non-page files out of reach of a browser.
+# config/, includes/, database/, tools/ and docs/ are only ever read by PHP
+# or run from the command line, so nothing legitimate requests them by URL.
+Options -Indexes
+RedirectMatch 404 "(?i)/\.(?!well-known)"
+RedirectMatch 404 "(?i)/(config|includes|database|tools|docs)(/|$)"
+RedirectMatch 404 "(?i)\.(sql|md|sh|csv|log|bak|zip|ps1)$"
+# Uploads are images. Never run anything PHP-like from there.
+RedirectMatch 404 "(?i)/assets/uploads/.*\.(php\d?|phtml|phar)"

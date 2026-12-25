@@ -53,11 +53,6 @@ include 'includes/header.php';
     <div class="text-center mt-2">
       <a href="<?= BASE_URL ?>/login.php?guest=1" style="font-size:.82rem;color:var(--muted)"><i class="bi bi-eye me-1"></i>Browse as Guest</a>
     </div>
-    <div class="mt-4 p-3 rounded" style="background:var(--bg);border:1px solid var(--border);font-size:.8rem">
-      <div style="font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:.4rem">Demo Credentials</div>
-      <div><b>Admin:</b> admin@starqe.ph / password</div>
-      <div><b>User:</b> juan@example.com / password</div>
-    </div>
   </div>
 </div>
 <?php include 'includes/footer.php'; ?>

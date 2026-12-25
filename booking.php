@@ -116,6 +116,8 @@ include 'includes/sidebar.php';
         <div class="card-bd">
           <?php if($station['status']==='maintenance'): ?>
           <div class="alert alert-warning"><i class="bi bi-tools me-2"></i>Under maintenance — cannot be booked.</div>
+          <?php elseif($station['status']==='full'): ?>
+          <div class="alert alert-warning"><i class="bi bi-exclamation-circle me-2"></i>This station is full right now. Please choose another one.</div>
           <?php else: ?>
           <div id="book-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
           <div class="mb-3">

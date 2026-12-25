@@ -19,7 +19,7 @@ if ($method==='POST') {
     if (mb_strlen($name) > 100)  jsonOut(false,'Site name is too long (max 100 characters).');
     if (mb_strlen((string)($_POST['contact_email'] ?? '')) > 180) jsonOut(false,'Contact email is too long.');
     if ($price < 0 || $price > 9999)  jsonOut(false,'Default price must be between 0 and 9999.');
-    if ($days  < 1 || $days  > 365)   jsonOut(false,'Advance booking window must be 1-365 days.');
+    if ($days  < 1 || $days  > 30)    jsonOut(false,'Advance booking window must be 1-30 days.'); // same limit as the form
     if ($hours < 1 || $hours > 24)    jsonOut(false,'Max booking hours must be 1-24.');
     $ex = dbOne('SELECT setting_id FROM settings LIMIT 1');
     $d  = [

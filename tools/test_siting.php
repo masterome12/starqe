@@ -10,6 +10,7 @@
  * optimises the QUBO, so the gap between them is a measurement of what
  * the pairwise-overlap approximation actually costs.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../includes/siting.php';
 

@@ -146,7 +146,8 @@ if ($method === 'PUT') {
     requireCsrf($d);
     $id = intVal($d['user_id']??0);
     if (!$id) jsonOut(false,'user_id required.');
-    if (!dbOne('SELECT 1 FROM users WHERE user_id=?',[$id])) jsonOut(false,'User not found.',null,404);
+    $target = dbOne('SELECT role FROM users WHERE user_id=?',[$id]);
+    if (!$target) jsonOut(false,'User not found.',null,404);
     $data=[]; $params=[];
     // An admin editing their own row could disable or demote themselves and
     // be locked out of every admin page on the next request.
@@ -157,8 +158,9 @@ if ($method === 'PUT') {
     }
     if (isset($d['role'])  &&in_array($d['role'],  ['admin','user'])) {
         if ($isSelf && $d['role']!=='admin') jsonOut(false,'You cannot remove your own admin role.');
-        // Never leave the system with no admin at all.
-        if ($d['role']!=='admin' && (int)dbOne("SELECT COUNT(*) c FROM users WHERE role='admin'")['c'] <= 1) {
+        // Never leave the system with no admin at all. Only relevant when
+        // the account being edited is an admin losing that role.
+        if ($target['role']==='admin' && $d['role']!=='admin' && (int)dbOne("SELECT COUNT(*) c FROM users WHERE role='admin'")['c'] <= 1) {
             jsonOut(false,'At least one admin account must remain.');
         }
         $data[]='role=?';   $params[]=$d['role'];
@@ -180,6 +182,11 @@ if ($method === 'DELETE') {
     requireCsrf($d);
     $id = intVal($d['user_id']??$_GET['user_id']??0);
     if (!$id || $id===currentUserId()) jsonOut(false,'Cannot delete this user.');
+    // Bookings are deleted along with their user (foreign key cascade),
+    // which would silently remove past revenue from every report.
+    if (dbOne('SELECT 1 FROM bookings WHERE user_id=? LIMIT 1',[$id])) {
+        jsonOut(false,'This user has bookings, so deleting them would erase those records. Disable the account instead.',null,409);
+    }
     dbQuery('DELETE FROM users WHERE user_id=?',[$id]);
     logHistory(currentUserId(),'USER_DELETED',"User #$id deleted");
     jsonOut(true,'User deleted.');

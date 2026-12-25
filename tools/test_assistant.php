@@ -10,6 +10,7 @@
  * reports near-100% and tells you nothing; the point of this file is to
  * find the gaps, so a failure here is a result, not a broken test.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../includes/assistant.php';
 

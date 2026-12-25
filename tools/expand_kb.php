@@ -21,6 +21,7 @@
  *             all logs". This is the one that matters most in practice:
  *             people shorten.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 
 $dry    = in_array('--dry', $argv ?? [], true);

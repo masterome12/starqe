@@ -37,6 +37,8 @@ if ($method === 'GET') {
     }
     $status = sanitize($_GET['status']??'');
     $w = $status ? 'AND b.status=?' : '';
+    // ?active=1: everything still upcoming, whether approved yet or not.
+    if (!empty($_GET['active'])) $w .= " AND b.status IN ('pending','confirmed')";
     $p = $status ? [currentUserId(),$status] : [currentUserId()];
     $rows = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type,s.latitude,s.longitude FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? $w ORDER BY b.created_at DESC",$p);
     jsonOut(true,'ok',$rows);
@@ -68,6 +70,7 @@ if ($method === 'POST') {
     $s = dbOne('SELECT * FROM stations WHERE station_id=?',[$sid]);
     if (!$s) jsonOut(false,'Station not found.',null,404);
     if ($s['status']==='maintenance') jsonOut(false,'Station is under maintenance.');
+    if ($s['status']==='full')        jsonOut(false,'This station is full right now. Please choose another one.');
     $cfg = getSettings();
     if ($dur<1||$dur>$cfg['max_booking_hours']) jsonOut(false,'Duration must be 1–'.$cfg['max_booking_hours'].' hours.');
 
@@ -77,25 +80,23 @@ if ($method === 'POST') {
     $limit   = (new DateTime('today'))->modify("+$advance days")->setTime(23,59,59);
     if ($start > $limit) jsonOut(false,"You can only book up to $advance days ahead.");
 
-    // Overlap check across the whole requested interval. The old query
-    // matched an identical booking_time only, so a 4-hour booking at
-    // 10:00 and a 2-hour one at 11:00 were both accepted on the same
-    // port. A station serves `total_ports` cars at once, so the slot is
-    // only full once that many active bookings overlap the interval.
-    $ports    = max(1,(int)$s['total_ports']);
-    $overlaps = (int)(dbOne(
-        "SELECT COUNT(*) c FROM bookings
-          WHERE station_id=? AND booking_date=? AND status IN ('pending','confirmed')
-            AND booking_time < ADDTIME(?, SEC_TO_TIME(?*3600))
-            AND ADDTIME(booking_time, SEC_TO_TIME(duration_hours*3600)) > ?",
-        [$sid,$date,$time,$dur,$time]
-    )['c'] ?? 0);
-    if ($overlaps >= $ports) jsonOut(false,'All ports at this station are booked for that time. Choose a different slot.');
+    // Check and insert as one unit. Locking the station row makes a second
+    // request for the same station wait until this one has written its
+    // booking; without it, both could see the last port as free. Bookings
+    // at other stations are unaffected.
+    $db = getDB();
+    $db->beginTransaction();
+    $locked = dbOne('SELECT total_ports FROM stations WHERE station_id=? FOR UPDATE',[$sid]);
+    if (!$locked || !slotHasFreePort($sid, max(1,(int)$locked['total_ports']), $start, $dur)) {
+        $db->rollBack();
+        jsonOut(false,'All ports at this station are booked for that time. Choose a different slot.');
+    }
     $total = round($s['power_capacity']*$s['price_per_kwh']*$dur,2);
     $ref   = genRef('STQ');
     dbQuery('INSERT INTO bookings (user_id,station_id,booking_date,booking_time,duration_hours,total_amount,status,reference_no,notes) VALUES (?,?,?,?,?,?,\'pending\',?,?)',
         [currentUserId(),$sid,$date,$time,$dur,$total,$ref,$notes]);
     $bid = dbLastId();
+    $db->commit();
     logHistory(currentUserId(),'BOOKING_CREATED',"Booking $ref at station #$sid");
     $booking = dbOne('SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.booking_id=?',[$bid]);
     jsonOut(true,"Booking confirmed! Ref: $ref",$booking,201);
@@ -122,7 +123,21 @@ if ($method === 'PUT') {
         }
     }
     if ($b['status']===$status) jsonOut(true,'Booking already '.$status.'.');
+    // Reviving a cancelled or completed booking takes a port again, so it
+    // has to pass the same check as a new one.
+    $active = ['pending','confirmed'];
+    $db = getDB();
+    $db->beginTransaction();
+    if (in_array($status,$active,true) && !in_array($b['status'],$active,true)) {
+        $st = dbOne('SELECT total_ports FROM stations WHERE station_id=? FOR UPDATE',[(int)$b['station_id']]);
+        $at = new DateTime($b['booking_date'].' '.$b['booking_time']);
+        if (!slotHasFreePort((int)$b['station_id'], max(1,(int)$st['total_ports']), $at, (int)$b['duration_hours'], $id)) {
+            $db->rollBack();
+            jsonOut(false,'That slot has since been taken, so this booking cannot be reopened.',null,409);
+        }
+    }
     dbQuery('UPDATE bookings SET status=? WHERE booking_id=?',[$status,$id]);
+    $db->commit();
     logHistory(currentUserId(),'BOOKING_STATUS',"Booking #$id → $status");
     jsonOut(true,'Booking updated.');
 }
