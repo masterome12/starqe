@@ -149,6 +149,27 @@ $CASES = [
     ['how do i change my password', 'account_help'],
     ['update my profile', 'account_help'],
 
+    // ── sidebar pages ───────────────────────────────────────
+    ['what is the siting optimiser', 'page_help'],
+    ['siting optimizer', 'page_help'],
+    ['coverage planner', 'page_help'],
+    ['live map', 'page_help'],
+    ['manage stations', 'page_help'],
+    ['manage users', 'page_help'],
+    ['manage bookings', 'page_help'],
+    ['reports page', 'page_help'],
+    ['what is the dashboard', 'page_help'],
+    ['take me to the map', 'page_help'],
+    ['where should we build', 'page_help'],
+    ['open the coverage planner', 'page_help'],
+    // Page questions must not swallow the charging questions that share
+    // their vocabulary — this is what the generic "where is the" fragment
+    // broke when it was an exact phrase.
+    ['where is the nearest ev station', 'find_nearest'],
+    ['find a station', 'find_nearest'],
+    ['how many stations', 'station_count'],
+    ['my bookings', 'my_bookings'],
+
     // ── history ─────────────────────────────────────────────
     ['my activity', 'history_log'],
     ['activity log', 'history_log'],

@@ -107,6 +107,27 @@ function aiIntents(): array {
             'all'   => [],
             'any'   => [],
         ],
+        // "What is X" / "take me to X" for any page in the sidebar. The
+        // handler resolves which one from aiPages(), so this intent does
+        // not have to list every destination twice.
+        'page_help' => [
+            'exact' => ['siting optimiser', 'siting optimizer', 'coverage planner', 'live map',
+                        'manage stations', 'manage users', 'manage bookings', 'manage reports',
+                        'reports page', 'users page', 'stations page', 'bookings page', 'history page',
+                        'favorites page', 'profile page', 'map page', 'system log', 'audit trail',
+                        'where should we build', 'what is the dashboard', 'what is the live map',
+                        'what is the siting optimiser', 'what is the coverage planner'],
+            // No bare navigation fragments here. "where is the" and "go to"
+            // identify the *shape* of a question, not a destination, and as
+            // exact matches they outscored real intents — "where is the
+            // nearest ev station" became a request for a page tour. The
+            // groups below carry that shape instead, which only fires when
+            // a page noun is present too.
+            'all'   => [['what', 'where', 'open', 'show', 'go', 'take', 'explain', 'about'],
+                        ['dashboard', 'map', 'planner', 'optimiser', 'optimizer', 'siting', 'coverage', 'page']],
+            'any'   => [],
+        ],
+
         // Sign-in history is split from general activity because the
         // question behind it is usually a security one -- "has anyone else
         // been in my account" -- and deserves a different answer than a
@@ -448,6 +469,115 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int 
 // the amount they are actually charged.
 function aiEstimate(array $s, int $hours): float {
     return round($s['power_capacity'] * $s['price_per_kwh'] * $hours, 2);
+}
+
+// ── Page registry ───────────────────────────────────────────
+// Every destination in the sidebar, so "what is the Siting Optimiser"
+// and "take me to the map" are answerable without a separate intent per
+// page. One registry also means a new page is one entry here rather than
+// an intent block, a handler and three chips.
+//
+// `phrases` are distinctive enough to identify the page on their own.
+// Bare "stations" is deliberately absent — station_count and find_nearest
+// own that word, and a question about where to charge must never be
+// answered with a tour of the admin screen.
+function aiPages(): array {
+    return [
+        'dashboard' => [
+            'label' => 'Dashboard', 'url' => '/dashboard.php', 'admin' => false,
+            'phrases' => ['dashboard', 'my dashboard', 'home page', 'overview page'],
+            'blurb' => 'Your starting point: booking totals, money spent, saved stations, and your recent activity in one place.',
+        ],
+        'map' => [
+            'label' => 'Live Map', 'url' => '/map.php', 'admin' => false,
+            'phrases' => ['live map', 'the map', 'map page', 'station map'],
+            'blurb' => 'Every station plotted, colour-coded by whether it is free right now. Filter by city, connector or status, get directions, save a favourite, or report a fault.',
+        ],
+        'assistant' => [
+            'label' => 'Assistant', 'url' => '/assistant.php', 'admin' => false,
+            'phrases' => ['assistant page', 'this chat', 'chat page'],
+            'blurb' => 'This page. Ask in plain English — or Filipino — and I look it up, book it, or point you to the right screen.',
+        ],
+        'bookings' => [
+            'label' => 'My Bookings', 'url' => '/bookings.php', 'admin' => false,
+            'phrases' => ['bookings page', 'my bookings page', 'booking page'],
+            'blurb' => 'Every reservation you have made, with its reference and status. Cancel one here while it is still pending or confirmed.',
+        ],
+        'favorites' => [
+            'label' => 'Favorites', 'url' => '/favorites.php', 'admin' => false,
+            'phrases' => ['favorites page', 'favourites page', 'saved stations page'],
+            'blurb' => 'The stations you have hearted, for the places you charge often.',
+        ],
+        'profile' => [
+            'label' => 'My Profile', 'url' => '/profile.php', 'admin' => false,
+            'phrases' => ['profile page', 'my profile page', 'account page'],
+            'blurb' => 'Your name, email and password.',
+        ],
+        'history' => [
+            'label' => 'Activity History', 'url' => '/history.php', 'admin' => false,
+            'phrases' => ['history page', 'activity history page', 'history log', 'log page'],
+            'blurb' => 'The full audit trail for your account — sign-ins, bookings, favourites and profile changes, newest first.',
+        ],
+        // ── Admin areas ─────────────────────────────────────
+        'admin_stations' => [
+            'label' => 'Stations', 'url' => '/admin/stations.php', 'admin' => true,
+            'phrases' => ['manage stations', 'stations page', 'station management', 'add a station', 'edit a station'],
+            'blurb' => 'Add, edit and retire stations: location, connector type, power, price and how many ports are free.',
+        ],
+        'admin_users' => [
+            'label' => 'Users', 'url' => '/admin/users.php', 'admin' => true,
+            'phrases' => ['manage users', 'users page', 'user accounts', 'user management'],
+            'blurb' => 'Every account, with its role and status. Enable or disable access from here.',
+        ],
+        'admin_bookings' => [
+            'label' => 'Bookings', 'url' => '/admin/bookings.php', 'admin' => true,
+            'phrases' => ['manage bookings', 'all bookings', 'bookings management'],
+            'blurb' => 'Every booking across the network, searchable by reference, customer or station, with the controls to confirm or cancel one.',
+        ],
+        'admin_reports' => [
+            'label' => 'Reports', 'url' => '/admin/reports.php', 'admin' => true,
+            'phrases' => ['reports page', 'manage reports', 'fault reports', 'review reports'],
+            'blurb' => 'Fault reports submitted by drivers — out of order, offline, damaged, wrong information. Approve or reject each one.',
+        ],
+        'siting' => [
+            'label' => 'Siting Optimiser', 'url' => '/admin/siting.php', 'admin' => true,
+            'phrases' => ['siting optimiser', 'siting optimizer', 'siting', 'where should we build',
+                          'where to build', 'optimiser', 'optimizer'],
+            'blurb' => 'Answers where the next stations should go. Give it a budget of p stations and a service radius, '
+                     . 'and it solves the maximal covering location problem over barangay demand — picking the sites that '
+                     . 'reach the most people currently out of range. Two solver backends, and the problem exports as a '
+                     . 'QUBO for a future quantum backend.',
+        ],
+        'coverage' => [
+            'label' => 'Coverage Planner', 'url' => '/admin/coverage.php', 'admin' => true,
+            'phrases' => ['coverage planner', 'coverage page', 'coverage gap', 'coverage gaps', 'planner'],
+            'blurb' => 'Ranks barangays by how badly they are served, zero-station ones first, with population and area '
+                     . 'alongside. Exports as CSV or GeoJSON. Where the Siting Optimiser recommends, this one describes.',
+        ],
+        'admin_history' => [
+            'label' => 'History Log', 'url' => '/admin/history.php', 'admin' => true,
+            'phrases' => ['system log', 'admin history', 'system history', 'audit trail'],
+            'blurb' => 'The system-wide audit trail: who did what, when, and from which address.',
+        ],
+    ];
+}
+
+// Resolves which page a sentence is asking about, or null.
+// Longest phrase first, so "coverage planner" is not resolved by the
+// bare "planner" that also sits in that entry's list.
+function aiPageMatch(string $norm): ?string {
+    $hits = [];
+    foreach (aiPages() as $key => $pg) {
+        foreach ($pg['phrases'] as $ph) {
+            if (strpos(" $norm ", " $ph ") !== false) {
+                $len = strlen($ph);
+                if (!isset($hits[$key]) || $len > $hits[$key]) $hits[$key] = $len;
+            }
+        }
+    }
+    if (!$hits) return null;
+    arsort($hits);
+    return array_key_first($hits);
 }
 
 // ── History ─────────────────────────────────────────────────

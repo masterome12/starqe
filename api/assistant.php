@@ -394,6 +394,45 @@ switch ($intent) {
         break;
     }
 
+    case 'page_help': {
+        $key   = aiPageMatch($norm);
+        $pages = aiPages();
+        if (!$key || !isset($pages[$key])) {
+            // Matched the shape of a navigation question without naming a
+            // page. List what there is rather than guessing at one.
+            $names = [];
+            foreach ($pages as $pg) {
+                if ($pg['admin'] && !isAdmin()) continue;
+                $names[] = '**' . $pg['label'] . '**';
+            }
+            $out['reply'] = "Which one? I can explain or open any of these:\n\n" . implode(' · ', $names);
+            $out['chips'] = ['What is the Live Map?', 'What is the Dashboard?'];
+            break;
+        }
+        $pg = $pages[$key];
+
+        // An admin area is named but not described to someone who cannot
+        // open it — telling a driver what the Users screen does is both
+        // useless to them and more than they need to know.
+        if ($pg['admin'] && !isAdmin()) {
+            $out['reply'] = '**' . $pg['label'] . '** is part of the admin area, so it is not available on your account. '
+                . 'Anything I can help with on the charging side?';
+            $out['chips'] = $DEFAULT_CHIPS;
+            break;
+        }
+
+        $out['reply'] = '**' . $pg['label'] . "** — " . $pg['blurb'];
+        $out['chips'] = [
+            ['label' => 'Open ' . $pg['label'], 'action' => 'navigate', 'url' => BASE_URL . $pg['url']],
+        ];
+        // The two analytics pages answer neighbouring questions, so each
+        // points at the other rather than dead-ending.
+        if ($key === 'siting')        $out['chips'][] = 'What is the Coverage Planner?';
+        elseif ($key === 'coverage')  $out['chips'][] = 'What is the Siting Optimiser?';
+        else                          $out['chips'][] = 'What else can I ask?';
+        break;
+    }
+
     case 'history_log': {
         if (!isUser()) { $out['reply'] = 'Sign in and I can show your activity.'; $out['chips'] = ['Find stations instead']; break; }
         // The scope is decided here, from the session, and passed to the
@@ -450,16 +489,18 @@ switch ($intent) {
     }
 
     case 'report_issue':
-        // Answered honestly rather than routed somewhere. The reports
-        // table and api/reports.php exist, but no user-facing screen does,
-        // so promising "you can report it here" would be a dead end. Say
-        // what actually works today.
         $out['reply'] = "Sorry you hit a bad unit — that is genuinely annoying when you are low on charge.\n\n"
-            . "Being straight with you: there is no in-app fault reporting yet, so I cannot file it for you. "
-            . "For now the thing that helps is contacting the station operator shown on the station's details, "
-            . "and the STARQE admins can flag it on their side.\n\n"
-            . 'In the meantime, want me to find you a working station nearby?';
-        $out['chips'] = ['Find the nearest station', 'Find a DC fast charger'];
+            . "You can report it in two places:\n"
+            . "• On the **Live Map**, open the station and use Report\n"
+            . "• On a **booking page**, the Report button is next to Favourite\n\n"
+            . "Pick the closest match — out of order, offline, damaged, or wrong information — and add a note "
+            . "if you have one. It goes to the admins for review.\n\n"
+            . 'I do not file it for you, because the report is attached to your account and you should see '
+            . 'exactly what it says before it is sent. Want me to find a working station in the meantime?';
+        $out['chips'] = [
+            ['label' => 'Open the Live Map', 'action' => 'navigate', 'url' => BASE_URL . '/map.php'],
+            'Find the nearest station',
+        ];
         break;
 
     case 'about_app': {
