@@ -26,9 +26,10 @@ include 'includes/header.php';
     </div>
     <div class="mb-4">
       <label class="lbl" for="lp">Password</label>
-      <div class="position-relative">
+      <div class="pw-wrap">
         <input type="password" class="inp" id="lp" name="password" placeholder="••••••••" autocomplete="current-password">
-        <button type="button" aria-label="Show password" aria-pressed="false" onclick="let i=document.getElementById('lp');let p=i.type==='password';i.type=p?'text':'password';this.setAttribute('aria-pressed',p?'true':'false');this.setAttribute('aria-label',p?'Hide password':'Show password')" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;cursor:pointer;padding:0"><i class="bi bi-eye"></i></button>
+        <button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false"
+                onclick="togglePw('lp', this)"><i class="bi bi-eye" aria-hidden="true"></i></button>
       </div>
     </div>
     <div class="form-check mb-3">

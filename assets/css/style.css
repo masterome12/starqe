@@ -185,6 +185,24 @@ img{max-width:100%}
 .pill-cancelled{background:#ffe8e8;color:#c62828}
 .pill-completed{background:#e3f2fd;color:#1565c0}
 
+/* ─── PASSWORD FIELD WITH REVEAL TOGGLE ──────────────────────
+   The wrapper holds the input and the toggle and nothing else, so the
+   button can centre on the input. It previously centred on a container
+   that also grew to hold the validation message, which dragged the icon
+   down over that text the moment a field failed.
+   padding-right reserves the icon's column so typed text and the
+   placeholder stop running underneath it, and ::-ms-reveal hides the
+   second eye Edge draws on top of ours. */
+.pw-wrap{position:relative;display:block}
+.pw-wrap .inp{padding-right:2.75rem}
+.pw-toggle{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  background:none;border:none;color:var(--muted);cursor:pointer;padding:0;
+  border-radius:var(--r-sm);line-height:1;transition:background .15s,color .15s}
+.pw-toggle:hover{background:var(--hover-bg);color:var(--ink)}
+.pw-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.inp::-ms-reveal,.inp::-ms-clear{display:none}
+
 /* ─── FIELD VALIDATION ───────────────────────────────────────
    Paired with APP.forms. The message carries the meaning; the red
    border is a reinforcement, never the only signal. */
@@ -222,6 +240,21 @@ img{max-width:100%}
   .modal .modal-dialog{margin:0;max-width:100%;min-height:100%}
   .modal .modal-content{border-radius:16px 16px 0 0;border-bottom:none;max-height:92vh}
   .modal-body{overflow-y:auto}
+}
+
+/* Popups (APP.confirm / APP.dialog) sit dead centre instead. The
+   bottom-anchored treatment above is right for the big editing forms —
+   it puts them near the thumb and keeps the record visible behind — but
+   a short confirmation or result has nothing to stay clear of, and
+   centring gives it the weight of something to answer before moving on.
+   `.modal.modal-popup .modal-dialog` (0,3,0) outranks the `.modal
+   .modal-dialog` (0,2,0) rules it overrides, including inside the
+   media query, so no !important is needed. */
+.modal.modal-popup .modal-dialog{align-items:center;min-height:calc(100% - 1rem);margin:.5rem auto}
+.modal.modal-popup .modal-content{border-radius:14px}
+@media(max-width:575.98px){
+  .modal.modal-popup .modal-dialog{margin:0 auto;max-width:calc(100% - 2rem);min-height:100%}
+  .modal.modal-popup .modal-content{border-radius:14px;border-bottom:1px solid var(--border);max-height:none}
 }
 @media(prefers-reduced-motion:reduce){
   .modal.fade .modal-dialog{transform:none;transition:none}

@@ -114,7 +114,7 @@ const APP = {
         // NOTE: `msg` may contain intentional markup (callers pass <b>name</b>
         // after running the name through APP.esc themselves) so it is not
         // escaped here; `title` is.
-        const html= `<div class="modal fade" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}title"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${id}title">${this.esc(title)}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-sm btn-danger" id="${id}ok">Confirm</button></div></div></div></div>`;
+        const html= `<div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}title"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${id}title">${this.esc(title)}</h5></div><div class="modal-body"><p class="mb-0">${msg}</p></div><div class="modal-footer gap-2"><button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-sm btn-danger" id="${id}ok">Confirm</button></div></div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', html);
         const el = document.getElementById(id);
         const m = new bootstrap.Modal(el);
@@ -148,7 +148,7 @@ const APP = {
         const id = 'dlg' + Date.now() + Math.floor(Math.random()*1000);
 
         document.body.insertAdjacentHTML('beforeend', `
-<div class="modal fade" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}t">
+<div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}t">
   <div class="modal-dialog modal-dialog-centered modal-sm">
     <div class="modal-content">
       <div class="modal-body text-center" style="padding:1.6rem 1.4rem 1.1rem">
@@ -307,7 +307,12 @@ const APP = {
                 el.id = input.id + '-err';
                 el.className = 'field-err';
                 el.setAttribute('aria-live','polite');
-                input.insertAdjacentElement('afterend', el);
+                // After the field's wrapper, not the input itself. A
+                // password field sits inside .pw-wrap next to an
+                // absolutely-positioned toggle; inserting the message
+                // inside that wrapper made it grow and dragged the icon
+                // down over the text.
+                (input.closest('.pw-wrap') || input).insertAdjacentElement('afterend', el);
             }
             return el;
         },
@@ -457,6 +462,23 @@ const APP = {
         return `<span class="pill ${m[t]||''}" style="font-size:.7rem"><i class="bi bi-lightning-charge me-1"></i>${t}</span>`;
     }
 };
+
+/* ── Password reveal toggle ───────────────────────────────────
+   Shared so the icon, the aria-pressed state and the label all stay in
+   step; this was previously a long inline onclick duplicated per field.
+   The icon swaps to a slashed eye while revealed, so its state is not
+   carried by the label alone. ─────────────────────────────────────── */
+function togglePw(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+    btn.setAttribute('aria-label',   reveal ? 'Hide password' : 'Show password');
+    const icon = btn.querySelector('i');
+    if (icon) icon.className = reveal ? 'bi bi-eye-slash' : 'bi bi-eye';
+    input.focus();
+}
 
 /* ── Confirm before signing out ───────────────────────────────
    Signing out is one mis-click away in three places (both sidebars and
