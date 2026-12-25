@@ -13,6 +13,9 @@
     <a href="<?= BASE_URL ?>/map.php" class="sidebar-link <?= ($activePage??'')==='map'?'active':'' ?>" title="Live Map">
         <i class="bi bi-map"></i> <span class="lbl">Live Map</span>
     </a>
+    <a href="<?= BASE_URL ?>/assistant.php" class="sidebar-link <?= ($activePage??'')==='assistant'?'active':'' ?>" title="Assistant">
+        <i class="bi bi-stars"></i> <span class="lbl">Assistant</span>
+    </a>
     <div class="sidebar-label">MY ACCOUNT</div>
     <a href="<?= BASE_URL ?>/bookings.php" class="sidebar-link <?= ($activePage??'')==='bookings'?'active':'' ?>" title="My Bookings">
         <i class="bi bi-calendar-check"></i> <span class="lbl">My Bookings</span>
