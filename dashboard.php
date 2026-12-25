@@ -18,7 +18,7 @@ include 'includes/sidebar.php';
   <?= breadcrumbs([['label'=>'Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
-      <h1 style="font-size:1.7rem;margin-bottom:.2rem">Welcome back, <?= clean(explode(' ',currentName())[0]) ?> 👋</h1>
+      <h1 style="font-size:1.7rem;margin-bottom:.2rem">Welcome back, <?= clean(explode(' ',currentName())[0]) ?></h1>
       <p class="text-muted mb-0" style="font-size:.875rem">Your EV charging overview</p>
     </div>
     <div class="d-flex gap-2">
@@ -145,16 +145,15 @@ include 'includes/sidebar.php';
   </div>
   <div class="row g-3 mt-1">
     <?php foreach([
-      ['bi-calendar-check','My Bookings',BASE_URL.'/bookings.php','g'],
-      ['bi-heart','Favorites',BASE_URL.'/favorites.php','r'],
-      ['bi-clock-history','Activity History',BASE_URL.'/history.php','b'],
-      ['bi-person-circle','My Profile',BASE_URL.'/profile.php','o'],
-    ] as [$ic,$lb,$url,$col]): ?>
+      ['My Bookings',      BASE_URL.'/bookings.php'],
+      ['Favorites',        BASE_URL.'/favorites.php'],
+      ['Activity History', BASE_URL.'/history.php'],
+      ['My Profile',       BASE_URL.'/profile.php'],
+    ] as [$lb,$url]): ?>
     <div class="col-6 col-lg-3">
       <a href="<?= $url ?>" class="metric-card d-flex align-items-center gap-3 text-decoration-none" style="padding:1rem">
-        <div class="m-icon <?= $col ?>"><i class="bi <?= $ic ?>"></i></div>
-        <span style="font-weight:600;font-size:.875rem;color:var(--navy)"><?= $lb ?></span>
-        <i class="bi bi-chevron-right ms-auto" style="color:var(--light)"></i>
+        <span style="font-weight:600;font-size:.875rem;color:var(--ink)"><?= $lb ?></span>
+        <i class="bi bi-chevron-right ms-auto" aria-hidden="true" style="color:var(--light)"></i>
       </a>
     </div>
     <?php endforeach; ?>

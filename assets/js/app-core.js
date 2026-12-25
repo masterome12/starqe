@@ -137,7 +137,6 @@ const APP = {
        escape its own interpolations first. */
     dialog(opts={}) {
         const { type='info', title='', message='', okText='OK',
-                secondaryText=null, onOk=null,
                 autoClose=0, onClose=null } = opts;
         const look = {
             success: ['bi-check-circle-fill', 'var(--green-text)', 'var(--green-lite)', 'Success'],
@@ -159,9 +158,8 @@ const APP = {
         <h5 class="modal-title" id="${id}t" style="font-size:1.05rem;margin-bottom:.35rem">${this.esc(heading)}</h5>
         <p class="mb-0" style="font-size:.88rem;color:var(--muted)">${this.esc(message)}</p>
       </div>
-      <div class="modal-footer" style="border-top:none;justify-content:center;gap:.5rem;padding-top:0;padding-bottom:1.3rem">
-        ${secondaryText ? `<button class="btn-outline-g btn" id="${id}no" style="min-width:112px">${this.esc(secondaryText)}</button>` : ''}
-        <button class="btn-green btn" id="${id}ok" style="min-width:${secondaryText ? '112' : '120'}px">${this.esc(okText)}</button>
+      <div class="modal-footer" style="border-top:none;justify-content:center;padding-top:0;padding-bottom:1.3rem">
+        <button class="btn-green btn" id="${id}ok" style="min-width:120px">${this.esc(okText)}</button>
       </div>
     </div>
   </div>
@@ -174,19 +172,9 @@ const APP = {
         // the timer elapsed, or both raced.
         const finish = () => { if (done) return; done = true; if (onClose) onClose(); };
 
-        // Which button closed it. A dismissal (backdrop, Escape, the ×)
-        // counts as "not the primary action", so onOk only ever runs on a
-        // deliberate click.
-        let okChosen = false;
-        document.getElementById(id+'ok').onclick = () => { okChosen = true; m.hide(); };
-        const no = document.getElementById(id+'no');
-        if (no) no.onclick = () => m.hide();
+        document.getElementById(id+'ok').onclick = () => m.hide();
         el.addEventListener('shown.bs.modal', () => document.getElementById(id+'ok').focus());
-        el.addEventListener('hidden.bs.modal', () => {
-            el.remove();
-            if (okChosen && onOk) onOk();   // before onClose, which usually navigates
-            finish();
-        });
+        el.addEventListener('hidden.bs.modal', () => { el.remove(); finish(); });
         if (autoClose > 0) setTimeout(() => m.hide(), autoClose);
         m.show();
         return m;

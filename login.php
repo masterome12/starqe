@@ -7,8 +7,8 @@ if (!empty($_GET['guest'])) {
     header('Location: '.BASE_URL.'/map.php'); exit;
 }
 if (isLoggedIn()) { header('Location: '.BASE_URL.'/dashboard.php'); exit; }
-// Set on a previous "keep me signed in" sign-in. Only the address is
-// ever stored; the password lives in the browser's own password store.
+// Set on a previous "keep me signed in" sign-in so the form can
+// pre-fill it. Only the address is ever stored.
 $rememberedEmail = $_COOKIE[REMEMBER_EMAIL_COOKIE] ?? '';
 $pageTitle = 'Login'; $activePage = 'login';
 $settings  = getSettings();
@@ -45,13 +45,6 @@ include 'includes/header.php';
         </span>
       </label>
     </div>
-    <?php /* Shown by JS only once a choice exists, so a first-time
-             visitor isn't offered a reset for something never asked. */ ?>
-    <div id="pw-pref-row" class="mb-3" style="display:none;font-size:.75rem;color:var(--light)">
-      <span id="pw-pref-state"></span>
-      <button type="button" id="pw-pref-reset" class="btn btn-sm p-0 align-baseline"
-              style="font-size:.75rem;color:var(--blue-text);text-decoration:underline;background:none;border:none">Change</button>
-    </div>
     <button type="submit" class="btn-green btn w-100 py-2" id="login-btn"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
     </form>
     <div class="text-center mt-3" style="font-size:.85rem;color:var(--muted)">
@@ -81,48 +74,13 @@ async function doLogin(){
   }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value,remember:document.getElementById('lr').checked?1:''});
   if(res.success){
-    // Ask the browser to save these credentials.
-    //
-    // This form calls preventDefault() and posts with fetch, so there is
-    // no form submission for Chrome's save-password heuristic to observe
-    // and it never offers to store anything — the name/autocomplete
-    // attributes are necessary but not sufficient on their own. The
-    // Credential Management API is the supported way to say so
-    // explicitly for an AJAX sign-in. Available on localhost and HTTPS;
-    // unsupported browsers just skip it.
-    //
-    // The browser keeps the password in its own encrypted store. We
-    // deliberately never put it in a cookie or localStorage, where any
-    // XSS on the page could read it back in plain text.
-    const email = document.getElementById('le').value.trim();
-    const pw    = document.getElementById('lp').value;
-    const go    = () => { window.location = res.data.redirect; };
-
-    // Ask before handing anything to the browser's password store. The
-    // choice is remembered, so this is a one-time question per device
-    // rather than something to dismiss on every sign-in.
-    if (shouldAskToSavePassword()) {
-      APP.dialog({
-        type:'success',
-        title:'Signed in',
-        message:'Save your password in this browser so you don’t have to type it next time? '
-              + 'It is kept in the browser’s own encrypted store — STARQE never stores it.',
-        okText:'Save password',
-        secondaryText:'No thanks',
-        onOk:   ()=>{ setPasswordSavePref('allow'); savePasswordToBrowser(email, pw); },
-        onClose:()=>{ if(getPasswordSavePref()!=='allow') setPasswordSavePref('deny'); go(); }
-      });
-      return;
-    }
-    // Already answered: honour it silently.
-    if (getPasswordSavePref()==='allow') await savePasswordToBrowser(email, pw);
     APP.dialog({
       type:'success',
       title:'Signed in',
       message:'Welcome back! Taking you to your dashboard…',
       okText:'Continue',
       autoClose:1600,
-      onClose:go
+      onClose:()=>{ window.location = res.data.redirect; }
     });
     return;   // leave the button disabled; we're navigating away
   }
@@ -140,55 +98,6 @@ async function doLogin(){
   alr.textContent=res.message;alr.classList.remove('d-none');
   btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;
 }
-// Remembered answer to the save-password question. A preference, not a
-// secret, so localStorage is the right place for it — unlike the
-// password itself, which never goes near this page's storage.
-const PW_PREF_KEY = 'starqe_pw_save';
-function getPasswordSavePref(){
-  try { return localStorage.getItem(PW_PREF_KEY); } catch(e) { return null; }
-}
-function setPasswordSavePref(v){
-  try { localStorage.setItem(PW_PREF_KEY, v); } catch(e) {}
-}
-// Only worth asking when the browser can actually act on the answer.
-function shouldAskToSavePassword(){
-  if (!window.PasswordCredential || !navigator.credentials) return false;
-  return getPasswordSavePref() === null;
-}
-// Surfaces the stored answer and lets it be revoked, so "No thanks" is
-// not a one-way door.
-(function renderPwPref(){
-  const row = document.getElementById('pw-pref-row');
-  if (!row || !window.PasswordCredential) return;
-  const pref = getPasswordSavePref();
-  if (!pref) return;                       // never asked yet
-  row.style.display = 'block';
-  document.getElementById('pw-pref-state').textContent =
-    pref === 'allow'
-      ? 'Saving your password in this browser is allowed.'
-      : 'Saving your password in this browser is turned off.';
-  document.getElementById('pw-pref-reset').onclick = () => {
-    try { localStorage.removeItem(PW_PREF_KEY); } catch(e) {}
-    row.style.display = 'none';
-    APP.toast('You’ll be asked again after your next sign-in.','info');
-  };
-})();
-
-// Hands the credentials to the browser's own password store, which is
-// encrypted and OS-protected — unlike anything this page could keep.
-// Every failure path is swallowed: the user is signed in either way and
-// a declined or unsupported save must not interrupt that.
-async function savePasswordToBrowser(email, password){
-  try {
-    if (!window.PasswordCredential || !navigator.credentials || !email || !password) return;
-    await navigator.credentials.store(new PasswordCredential({
-      id: email, password: password, name: email
-    }));
-  } catch (e) {
-    // Declined, blocked by policy, or not a secure context — not fatal.
-  }
-}
-
 // Enter is handled by the form below, scoped to its own fields.
 
 // Login only checks shape, never credential strength: telling someone
