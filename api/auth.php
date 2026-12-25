@@ -53,7 +53,19 @@ if ($action === 'login') {
     clearLoginFailures($email);
     // Only on an explicit opt-in. Issued after the password check, so a
     // failed attempt can never mint a token.
-    if (!empty($_POST['remember'])) issueRememberToken((int)$u['user_id']);
+    if (!empty($_POST['remember'])) {
+        issueRememberToken((int)$u['user_id']);
+        // Remember the address (never the password) so the login form can
+        // pre-fill it after a sign-out. httponly: only PHP reads it back,
+        // so a script on the page can't harvest it.
+        setcookie(REMEMBER_EMAIL_COOKIE, $u['email'], [
+            'expires'  => time() + REMEMBER_DAYS * 86400,
+            'path'     => '/',
+            'secure'   => !empty($_SERVER['HTTPS']),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
     logHistory((int)$u['user_id'],'LOGIN','Login from '.getClientIP());
     $redirect = $u['role']==='admin' ? BASE_URL.'/admin/dashboard.php' : BASE_URL.'/dashboard.php';
     jsonOut(true,'Login successful',['role'=>$u['role'],'redirect'=>$redirect]);

@@ -7,6 +7,9 @@ if (!empty($_GET['guest'])) {
     header('Location: '.BASE_URL.'/map.php'); exit;
 }
 if (isLoggedIn()) { header('Location: '.BASE_URL.'/dashboard.php'); exit; }
+// Set on a previous "keep me signed in" sign-in. Only the address is
+// ever stored; the password lives in the browser's own password store.
+$rememberedEmail = $_COOKIE[REMEMBER_EMAIL_COOKIE] ?? '';
 $pageTitle = 'Login'; $activePage = 'login';
 $settings  = getSettings();
 include 'includes/header.php';
@@ -22,7 +25,7 @@ include 'includes/header.php';
     <div id="login-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
     <div class="mb-3">
       <label class="lbl" for="le">Email</label>
-      <input type="email" class="inp" id="le" name="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
+      <input type="email" class="inp" id="le" name="email" value="<?= clean($rememberedEmail) ?>" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
     </div>
     <div class="mb-4">
       <label class="lbl" for="lp">Password</label>
@@ -33,7 +36,7 @@ include 'includes/header.php';
       </div>
     </div>
     <div class="form-check mb-3">
-      <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1">
+      <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1" <?= $rememberedEmail ? 'checked' : '' ?>>
       <label class="form-check-label" for="lr" style="font-size:.85rem;color:var(--muted)">
         Keep me signed in
         <span class="d-block" style="font-size:.75rem;color:var(--light)">
@@ -71,6 +74,23 @@ async function doLogin(){
   }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value,remember:document.getElementById('lr').checked?1:''});
   if(res.success){
+    // Ask the browser to save these credentials.
+    //
+    // This form calls preventDefault() and posts with fetch, so there is
+    // no form submission for Chrome's save-password heuristic to observe
+    // and it never offers to store anything — the name/autocomplete
+    // attributes are necessary but not sufficient on their own. The
+    // Credential Management API is the supported way to say so
+    // explicitly for an AJAX sign-in. Available on localhost and HTTPS;
+    // unsupported browsers just skip it.
+    //
+    // The browser keeps the password in its own encrypted store. We
+    // deliberately never put it in a cookie or localStorage, where any
+    // XSS on the page could read it back in plain text.
+    await savePasswordToBrowser(
+      document.getElementById('le').value.trim(),
+      document.getElementById('lp').value
+    );
     // Redirect from onClose, so it fires whether the user clicks
     // Continue or lets it close on its own — never both, never neither.
     APP.dialog({
@@ -97,6 +117,21 @@ async function doLogin(){
   alr.textContent=res.message;alr.classList.remove('d-none');
   btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;
 }
+// Hands the credentials to the browser's own password store, which is
+// encrypted and OS-protected — unlike anything this page could keep.
+// Every failure path is swallowed: the user is signed in either way and
+// a declined or unsupported save must not interrupt that.
+async function savePasswordToBrowser(email, password){
+  try {
+    if (!window.PasswordCredential || !navigator.credentials || !email || !password) return;
+    await navigator.credentials.store(new PasswordCredential({
+      id: email, password: password, name: email
+    }));
+  } catch (e) {
+    // Declined, blocked by policy, or not a secure context — not fatal.
+  }
+}
+
 // Enter is handled by the form below, scoped to its own fields.
 
 // Login only checks shape, never credential strength: telling someone

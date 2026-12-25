@@ -184,6 +184,9 @@ function clearSession(): void {
 // holds "selector:validator"; the database holds the selector and only a
 // hash of the validator, so a dump of the table grants nobody a login.
 const REMEMBER_COOKIE = 'starqe_remember';
+// Holds only the address, so the login form can pre-fill it after a
+// sign-out. The password is never stored by us — see login.php.
+const REMEMBER_EMAIL_COOKIE = 'starqe_email';
 const REMEMBER_DAYS   = 30;
 
 function rememberCookieParams(int $expires): array {
