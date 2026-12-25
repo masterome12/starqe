@@ -11,12 +11,17 @@
 // stay byte-for-byte identical. A model that cannot reach the database
 // cannot invent a station, misquote a price, or book the wrong slot.
 
+require_once __DIR__ . '/assistant_route.php';
+
 // ── Normalisation ───────────────────────────────────────────
 // Smart quotes arrive from phone keyboards constantly; folding them here
 // keeps every pattern below written in plain ASCII.
 function aiNorm(string $s): string {
     $s = mb_strtolower(trim($s), 'UTF-8');
     $s = str_replace(['’', '‘', '“', '”', '`'], ["'", "'", '"', '"', "'"], $s);
+    // Parañaque, Biñan and España are typed without the accent as often as
+    // with it.
+    $s = str_replace(['ñ', 'á', 'é', 'í', 'ó', 'ú'], ['n', 'a', 'e', 'i', 'o', 'u'], $s);
     $s = preg_replace('/[^\p{L}\p{N}\s:\-\/\']/u', ' ', $s);
     return trim(preg_replace('/\s+/', ' ', (string)$s));
 }
@@ -390,23 +395,61 @@ function aiPlaces(): array {
 }
 
 function aiEntities(string $norm): array {
-    $e      = [];
-    $places = aiPlaces();
-    // Longest name first, so "quezon city" wins over a bare "quezon".
-    foreach (['city', 'barangay'] as $kind) {
-        $list = $places[$kind];
-        usort($list, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));
-        foreach ($list as $name) {
-            if (strpos($norm, mb_strtolower($name)) !== false) { $e[$kind] = $name; break; }
+    $e = [];
+    // Whole words, longest name first, so "quezon city" is one place and a
+    // short barangay name cannot match inside another word.
+    foreach (AI_REGIONS as $name => $x) {
+        foreach (array_merge([strtolower($name)], $x['also']) as $alias) {
+            if (aiHasPhrase($norm, $alias)) $e['region'] = $name;
         }
     }
+    // "Manila" inside "Metro Manila" is not the city.
+    if (($e['region'] ?? '') !== 'Metro Manila') {
+        foreach (['city', 'barangay'] as $kind) {
+            foreach (aiPlaceAliases($kind) as $alias => $name) {
+                if (aiHasPhrase($norm, (string)$alias)) { $e[$kind] = $name; break; }
+            }
+        }
+    }
+    $rest = " $norm ";
+    foreach (aiOperatorAliases() as $alias => $name) {
+        if (!aiHasPhrase($norm, (string)$alias)) continue;
+        $e['operator'] = $name;
+        // Taken out so the "AC" of "AC Mobility" is not read as a connector.
+        $rest = str_replace(" $alias ", ' ', $rest);
+        break;
+    }
     // "fast charging" means DC to a driver, so it carries the same signal.
-    if (preg_match('/\b(dc|fast|rapid|mabilis)\b/', $norm))      $e['charging_type'] = 'DC';
-    elseif (preg_match('/\b(ac|slow|normal|regular)\b/', $norm)) $e['charging_type'] = 'AC';
+    if (preg_match('/\bac\/dc\b/', $rest))                       $e['charging_type'] = 'AC/DC';
+    elseif (preg_match('/\b(dc|fast|rapid|mabilis)\b/', $rest))  $e['charging_type'] = 'DC';
+    elseif (preg_match('/\b(ac|slow|normal|regular)\b/', $rest)) $e['charging_type'] = 'AC';
 
-    if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $norm, $m))             $e['date'] = $m[1];
-    elseif (preg_match('/\b(today|ngayon|now)\b/', $norm))              $e['date'] = date('Y-m-d');
-    elseif (preg_match('/\b(tomorrow|bukas)\b/', $norm))                $e['date'] = date('Y-m-d', strtotime('+1 day'));
+    if (preg_match('/\b(cheap|cheaper|cheapest|lowest|mura|murang|pinakamura|pinakamurang|affordable)\b/', $norm)) $e['sort'] = 'price';
+    elseif (preg_match('/\b(faster|fastest|quickest|most powerful|highest power|pinakamabilis)\b/', $norm))       $e['sort'] = 'power';
+
+    if (preg_match('/\b(maintenance|under repair|offline)\b/', $norm)) $e['status'] = 'maintenance';
+    elseif (preg_match('/\b(busy|occupied)\b/', $norm))                $e['status'] = 'busy';
+    elseif (preg_match('/\bfull\b/', $norm))                           $e['status'] = 'full';
+
+    // "Free charger" usually means one with an open port. Only these mean
+    // no payment.
+    if (preg_match('/\b(free charging|free charge|free public|free of charge|for free|no cost|libre|libreng|walang bayad)\b/', $norm)) $e['free'] = '1';
+
+    $days = ['sunday' => 'linggo', 'monday' => 'lunes', 'tuesday' => 'martes', 'wednesday' => 'miyerkules',
+             'thursday' => 'huwebes', 'friday' => 'biyernes', 'saturday' => 'sabado'];
+    if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $norm, $m))                $e['date'] = $m[1];
+    elseif (preg_match('/\b(today|ngayon|now|tonight|mamaya)\b/', $norm)) $e['date'] = date('Y-m-d');
+    elseif (preg_match('/\b(tomorrow|bukas)\b/', $norm))                  $e['date'] = date('Y-m-d', strtotime('+1 day'));
+    elseif (preg_match('/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]* (\d{1,2})\b/', $norm, $m)) {
+        // A date already behind us means next year's.
+        $t = strtotime($m[1] . ' ' . $m[2] . ' ' . date('Y'));
+        if ($t && $t < strtotime('today')) $t = strtotime($m[1] . ' ' . $m[2] . ' ' . (date('Y') + 1));
+        if ($t) $e['date'] = date('Y-m-d', $t);
+    } else {
+        foreach ($days as $en => $tl) {
+            if (preg_match("/\\b($en|$tl)\\b/", $norm)) { $e['date'] = date('Y-m-d', strtotime($en)); break; }
+        }
+    }
 
     // 3pm / 3 pm / 3:30pm / 15:00
     if (preg_match('/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/', $norm, $m)) {
@@ -415,6 +458,10 @@ function aiEntities(string $norm): array {
         $e['time'] = sprintf('%02d:%02d', $h, (int)($m[2] ?? 0));
     } elseif (preg_match('/\b([01]?\d|2[0-3]):([0-5]\d)\b/', $norm, $m)) {
         $e['time'] = sprintf('%02d:%02d', (int)$m[1], (int)$m[2]);
+    } elseif (preg_match('/\bnoon\b/', $norm)) {
+        $e['time'] = '12:00';
+    } elseif (preg_match('/\btonight\b/', $norm)) {
+        $e['time'] = '19:00';
     }
     if (preg_match('/\b(\d{1,2})\s*(hours?|hrs?|oras)\b/', $norm, $m)) $e['duration_hours'] = (int)$m[1];
 
@@ -431,23 +478,58 @@ function aiEntities(string $norm): array {
 }
 
 // ── Slot suggestion ─────────────────────────────────────────
-// Rounds up to the next half hour and never proposes a start inside the
-// next 15 minutes, so a suggestion always clears the "that time has
-// already passed" check in api/bookings.php by a comfortable margin.
-function aiNextSlot(array $e): array {
-    if (!empty($e['date']) && !empty($e['time'])) {
-        return ['date' => $e['date'], 'time' => $e['time']];
-    }
-    $t   = new DateTime('+15 minutes');
-    $min = (int)$t->format('i');
-    if ($min > 30) { $t->modify('+1 hour'); $t->setTime((int)$t->format('H'), 0); }
-    else           { $t->setTime((int)$t->format('H'), 30); }
-    return [
-        'date' => $e['date'] ?? $t->format('Y-m-d'),
-        'time' => $e['time'] ?? $t->format('H:i'),
-    ];
-}
+// Always a slot api/bookings.php accepts: in the future, inside the hours
+// the booking form offers, and within the advance limit. When that means
+// not using what was asked for, `note` says so, so the change is never
+// silent.
+const AI_FIRST_SLOT = '06:00';
+const AI_LAST_SLOT  = '22:30';
 
+function aiNextSlot(array $e, ?DateTime $now = null): array {
+    $now    = $now ? clone $now : new DateTime();
+    // Next half hour at least 15 minutes away.
+    $soon   = (clone $now)->modify('+15 minutes');
+    $half   = (int)$soon->format('i') > 30 ? 60 : 30;
+    $soon->setTime((int)$soon->format('H'), $half);
+    $inside = function (DateTime $t): DateTime {
+        if ($t->format('H:i') < AI_FIRST_SLOT) $t->modify(AI_FIRST_SLOT);
+        elseif ($t->format('H:i') > AI_LAST_SLOT) $t->modify('+1 day ' . AI_FIRST_SLOT);
+        return $t;
+    };
+    $soon = $inside($soon);
+    $note = '';
+    $say  = fn(DateTime $t) => $t->format('g:i A') . ' on ' . $t->format('D, M j');
+
+    $today = $now->format('Y-m-d');
+    $date  = $e['date'] ?? null;
+    $time  = $e['time'] ?? null;
+    if ($date === null && $time === null) {
+        $slot = $soon;
+    } elseif ($time === null) {
+        // A day with no time: as early as possible today, otherwise the
+        // same time of day as now.
+        $slot = $date <= $today ? $soon : $inside(new DateTime($date . ' ' . $soon->format('H:i')));
+    } else {
+        $slot = new DateTime(($date ?? $today) . ' ' . $time);
+        // "At 9am" said in the afternoon means tomorrow morning.
+        if ($date === null && $slot <= $now) $slot->modify('+1 day');
+        $asked = clone $slot;
+        if ($time < AI_FIRST_SLOT || $time > AI_LAST_SLOT) {
+            $slot = $inside($slot);
+            $note = 'Bookings start between 6:00 AM and 10:30 PM, so I moved this to ' . $say($slot) . '.';
+        }
+        if ($slot <= $now) {
+            $slot = $soon;
+            $note = $say($asked) . ' has already passed, so this is the next slot.';
+        }
+    }
+
+    $days  = max(1, (int)(getSettings()['booking_advance_days'] ?? 7));
+    $limit = (clone $now)->modify("+$days days")->setTime(23, 59);
+    $out   = ['date' => $slot->format('Y-m-d'), 'time' => $slot->format('H:i'), 'note' => $note];
+    if ($slot > $limit) $out['too_far'] = $days;
+    return $out;
+}
 // ── Station lookup ──────────────────────────────────────────
 // One query serves both "find" and "book": bookable stations only, with
 // real spherical distance off the generated POINT column's spatial index.
@@ -455,18 +537,32 @@ function aiNextSlot(array $e): array {
 // that drives "N more" can never drift apart and disagree about how many
 // results exist.
 function aiStationFilter(array $e): array {
-    $w = ["status='available'", 'available_ports > 0'];
-    $p = [];
+    // Asking for busy or closed stations gets those; everything else means
+    // stations that can be booked now.
+    $w = []; $p = [];
+    if (!empty($e['status'])) { $w[] = 'status=?'; $p[] = $e['status']; }
+    elseif (empty($e['any_status'])) $w = ["status='available'", 'available_ports > 0'];
     if (!empty($e['charging_type'])) {
         // An AC/DC station satisfies a request for either kind.
         $w[] = '(charging_type=? OR charging_type="AC/DC")';
         $p[] = $e['charging_type'];
     }
+    if (!empty($e['region'])) {
+        $in  = AI_REGIONS[$e['region']]['cities'];
+        $w[] = 'city IN (' . implode(',', array_fill(0, count($in), '?')) . ')';
+        $p   = array_merge($p, $in);
+    }
     if (!empty($e['city']))     { $w[] = 'city=?';     $p[] = $e['city']; }
     if (!empty($e['barangay'])) { $w[] = 'barangay=?'; $p[] = $e['barangay']; }
-    return ['where' => 'WHERE ' . implode(' AND ', $w), 'params' => $p];
+    if (!empty($e['operator'])) {
+        // Some rows name the operator only in the station name.
+        $w[] = '(operator LIKE ? OR station_name LIKE ?)';
+        $like = '%' . addcslashes($e['operator'], '%_\\') . '%';
+        array_push($p, $like, $like);
+    }
+    if (!empty($e['free'])) $w[] = 'price_per_kwh <= 0';
+    return ['where' => $w ? 'WHERE ' . implode(' AND ', $w) : 'WHERE 1=1', 'params' => $p];
 }
-
 function aiCountStations(array $e): int {
     $f = aiStationFilter($e);
     return (int)(dbOne('SELECT COUNT(*) c FROM stations ' . $f['where'], $f['params'])['c'] ?? 0);
@@ -484,11 +580,12 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int 
     $f      = aiStationFilter($e);
     $limit  = max(1, min(25, $limit));
     $offset = max(0, min(500, $offset));
+    $first  = ['price' => 'price_per_kwh ASC,', 'power' => 'power_capacity DESC,'][$e['sort'] ?? ''] ?? '';
 
     if ($lat !== null && $lng !== null && validLatLng($lat, $lng)) {
         return dbAll(
             'SELECT ' . STATION_COLUMNS . ',(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance
-               FROM stations ' . $f['where'] . " ORDER BY distance, station_id LIMIT $limit OFFSET $offset",
+               FROM stations ' . $f['where'] . " ORDER BY $first distance, station_id LIMIT $limit OFFSET $offset",
             array_merge([$lng, $lat], $f['params'])
         );
     }
@@ -497,7 +594,7 @@ function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int 
     // never actually measured.
     return dbAll(
         'SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations ' . $f['where'] .
-        " ORDER BY price_per_kwh ASC, available_ports DESC, station_id LIMIT $limit OFFSET $offset",
+        " ORDER BY $first price_per_kwh ASC, available_ports DESC, station_id LIMIT $limit OFFSET $offset",
         $f['params']
     );
 }
@@ -548,7 +645,7 @@ function aiKbTokens(string $s): array {
             'be','been','being','if','so','at','by','not','no','yes','get','got','am','we','us','our','there',
             'here','from','into','about','like','want','need','see','tell','give','make','take','know','think',
             'good','nice','please','any','all','some','more','most','very','just','only','also','than','then',
-            'now','one','two','use','used','using']);
+            'now','one','two','use','used','using','made']);
     }
     $out = [];
     foreach (preg_split('/[^a-z0-9]+/', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) as $t) {

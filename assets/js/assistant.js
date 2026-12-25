@@ -101,7 +101,7 @@
       b.innerHTML = `
         <span class="ai-card-main">
           <span class="ai-card-name">${APP.esc(s.station_name)}</span>
-          <span class="ai-card-sub">${APP.esc(sub)} · ${APP.esc(s.charging_type)} · ₱${(+s.price_per_kwh).toFixed(2)}/kWh · ${s.available_ports}/${s.total_ports} ports</span>
+          <span class="ai-card-sub">${APP.esc(sub)} · ${APP.esc(s.charging_type)} ${+s.power_capacity} kW · ₱${(+s.price_per_kwh).toFixed(2)}/kWh · ${s.available_ports}/${s.total_ports} ports</span>
         </span>
         <span class="ai-card-end">${end}<i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i></span>`;
       b.onclick = () => bookStation(s);
@@ -125,7 +125,8 @@
 
     const res = await APP.post(BASE + '/api/assistant.php', {
       action: 'book_station',
-      station_id: s.station_id
+      station_id: s.station_id,
+      when: (searchContext && searchContext.when) || ''
     });
     dots.remove();
 
@@ -237,7 +238,10 @@
       box.querySelector('.ai-prop-note').innerHTML =
         '<i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>' + APP.esc(res.message);
       bubble('bot', fmt("That did not go through: " + res.message));
-      setChips(['Find another station', 'Try a different time']);
+      setChips([
+        { label: 'Choose another time', action: 'navigate', url: BASE + '/booking.php?station_id=' + p.station_id },
+        'Find another station'
+      ]);
     }
     scrollDown();
   }
@@ -279,6 +283,9 @@
       if (url.indexOf(BASE) === 0) window.location = url;
       return;
     }
+
+    // A chip whose label is shorter than the question it asks.
+    if (action === 'ask') { send(chip.text); return; }
 
     if (action !== 'more_stations' || busy) return;
     busy = true; sendBtn.disabled = true;
@@ -324,6 +331,7 @@
     const loc = await getLocation();
     const res = await APP.post(BASE + '/api/assistant.php', {
       message: text,
+      prev: searchContext ? JSON.stringify(searchContext) : '',
       lat: loc ? loc.lat : '',
       lng: loc ? loc.lng : ''
     });

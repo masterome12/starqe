@@ -32,6 +32,10 @@
   padding: .5rem .25rem 1rem;
   scrollbar-width: thin; scrollbar-color: var(--border) transparent;
 }
+/* In a chat the page is exactly one screen tall, so the messages scroll and
+   the text box stays put. */
+.ai-page:has(.is-chat) { height: calc(100vh - var(--nav-h)); height: calc(100dvh - var(--nav-h)); min-height: 0; }
+.is-chat .ai-thread > * { flex-shrink: 0; }
 .is-chat .ai-thread::-webkit-scrollbar { width: 8px; }
 .is-chat .ai-thread::-webkit-scrollbar-thumb { background: var(--border); }
 

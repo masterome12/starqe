@@ -16,58 +16,147 @@ sweepStaleBookings();
 // stays readable in a chat column, with paging for the rest.
 const AI_PAGE = 5;
 
+// "DC stations in Pasig" — the connector and operator go before the noun,
+// the place after it.
+function aiScope(array $f): array {
+    $before = (!empty($f['operator']) ? $f['operator'] . ' ' : '') . (!empty($f['charging_type']) ? $f['charging_type'] . ' ' : '');
+    $where  = $f['barangay'] ?? $f['city'] ?? $f['region'] ?? '';
+    return [$before, $where === '' ? '' : ' in ' . $where];
+}
+
+function aiPlural(int $n, string $word): string {
+    return $n . ' ' . $word . ($n === 1 ? '' : 's');
+}
+
 // Builds the station-list answer for both the first page and every page
-// after it, so "show more" cannot drift away from the original question's
-// filters the way a plain-text chip did.
-function aiStationPage(array $filters, ?float $lat, ?float $lng, int $offset): array {
+// after it, so "show more" keeps the question's filters.
+function aiStationPage(array $entities, ?float $lat, ?float $lng, int $offset, bool $saidOpen = false): array {
+    $filters = aiCleanFilters($entities);
     $rows  = aiFindStations($filters, $lat, $lng, AI_PAGE, $offset);
     $total = aiCountStations($filters);
     $shown = $offset + count($rows);
     $left  = max(0, $total - $shown);
+    [$before, $scope] = aiScope($filters);
+    $sort   = $filters['sort'] ?? '';
+    $status = $filters['status'] ?? '';
+    $word   = ['maintenance' => ' under maintenance', 'busy' => ' busy', 'full' => ' full'][$status] ?? '';
 
-    // The connector is an adjective and the place is a phrase, so they sit
-    // on opposite sides of the noun: "3 available DC stations in Pasig",
-    // not "3 available stations DC in Pasig".
-    $type  = !empty($filters['charging_type']) ? $filters['charging_type'] . ' ' : '';
-    $place = '';
-    if (!empty($filters['barangay']))  $place = ' in ' . $filters['barangay'];
-    elseif (!empty($filters['city']))  $place = ' in ' . $filters['city'];
-    $scope = $place;
-
-    $out = ['cards' => $rows, 'total' => $total, 'shown' => $shown, 'remaining' => $left,
-            'context' => ['filters' => $filters, 'offset' => $shown]];
+    $out = ['cards' => $rows, 'context' => ['intent' => 'find_nearest', 'filters' => $filters, 'offset' => $shown]];
+    if (count($rows) === 1 && $total === 1) $out['context']['station_id'] = (int)$rows[0]['station_id'];
 
     if (!$rows) {
-        $out['reply'] = $offset > 0
-            ? 'That is all of them — no more stations to show.'
-            : 'I could not find an available station matching that right now. Every nearby charger may be busy or under maintenance.';
-        $out['chips'] = $offset > 0 ? ['Book the nearest station', 'How much per kWh?'] : ['Show all stations', 'Find a DC fast charger'];
+        if ($offset > 0) {
+            $out['reply'] = 'That is all of them.';
+            $out['chips'] = ['Book the nearest station', 'How much per kWh?'];
+            return $out;
+        }
+        if ($status !== '') {
+            $out['reply'] = "No {$before}stations{$scope} are{$word} right now.";
+            $out['chips'] = ['Show available stations', 'How many stations do we have?'];
+            return $out;
+        }
+        // "None free" and "none at all" need different next steps.
+        $any = aiCountStations(['any_status' => true] + $filters);
+        $out['reply'] = $any > 0
+            ? "None of the {$before}stations{$scope} has a free port right now. There " . ($any === 1 ? 'is 1' : "are $any") . ' in total, busy, full or under maintenance.'
+            : 'There are no ' . (!empty($filters['free']) ? 'free-of-charge ' : '') . "{$before}stations{$scope} on STARQE.";
+        $out['chips'] = array_values(array_filter([
+            $scope !== '' && ($before !== '' || !empty($filters['free'])) ? 'Stations' . $scope : null,
+            'Show all stations', 'Which cities do you cover?']));
         return $out;
     }
 
+    $top  = $rows[0];
+    $near = $top['distance'] !== null;
     if ($offset > 0) {
-        $out['reply'] = 'Here are ' . count($rows) . ' more' . $scope . ' — ' . $shown . ' of ' . $total . ' so far.';
-    } elseif ($lat === null) {
-        $out['reply'] = 'There are **' . $total . ' available ' . $type . 'station' . ($total === 1 ? '' : 's') . '**' . $scope
-            . '. Showing the first ' . count($rows) . ' — share your location and I can sort them by how close they actually are.';
+        $out['reply'] = 'Here ' . (count($rows) === 1 ? 'is 1 more' : 'are ' . count($rows) . ' more') . "$scope ($shown of $total).";
+    } elseif ($status !== '') {
+        $out['reply'] = $total === 1 ? "1 {$before}station{$scope} is{$word}:" : "$total {$before}stations{$scope} are{$word}:";
+    } elseif ($sort === 'price') {
+        $price = (float)$top['price_per_kwh'];
+        $out['reply'] = "The cheapest available {$before}station{$scope} is **{$top['station_name']}**, "
+            . ($price > 0 ? 'at ₱' . number_format($price, 2) . '/kWh.' : 'which is free to use.')
+            . ($total > 1 ? ' Cheapest first:' : '');
+    } elseif ($sort === 'power') {
+        $out['reply'] = "The fastest available {$before}station{$scope} is **{$top['station_name']}**, at "
+            . number_format((float)$top['power_capacity'], 1) . ' kW.' . ($total > 1 ? ' Fastest first:' : '');
+    } elseif (!empty($filters['free'])) {
+        $out['reply'] = 'You can charge at no cost at **' . aiPlural($total, 'station') . "**$scope:";
+    } elseif ($near) {
+        $out['reply'] = "The closest available {$before}station{$scope} is **{$top['station_name']}**, "
+            . number_format((float)$top['distance'], 1) . ' km away.'
+            . ($total > 1 ? " $total are available, nearest first:" : '');
     } else {
-        $top = $rows[0];
-        $out['reply'] = 'The closest available ' . $type . 'station is **' . $top['station_name'] . '**, '
-            . number_format((float)$top['distance'], 1) . ' km away. There are **' . $total . '**'
-            . $scope . ' in total — here are the nearest ' . count($rows) . '.';
+        $out['reply'] = 'There ' . ($total === 1 ? 'is' : 'are') . " **$total available {$before}station" . ($total === 1 ? '' : 's') . "**$scope."
+            . ($left > 0 ? ' Here are the first ' . count($rows) . '.' : '')
+            . ($total > 1 ? ' Share your location and I can put the nearest first.' : '');
+    }
+    if ($saidOpen && $status === '') {
+        $out['reply'] .= "\n\nAvailable means a port is free now. STARQE does not have opening hours, so check with the site if you are going late.";
     }
 
-    // A paging chip only appears when there is genuinely another page, and
-    // it carries the action rather than words for the matcher to re-read.
     $chips = [];
     if ($left > 0) {
-        $chips[] = ['label' => 'Show ' . min(AI_PAGE, $left) . ' more (' . $left . ' left)',
-                    'action' => 'more_stations'];
+        $chips[] = ['label' => 'Show ' . min(AI_PAGE, $left) . " more ($left left)", 'action' => 'more_stations'];
     }
-    $chips[] = 'How much per kWh?';
-    if ($left === 0 && $offset > 0) $chips[] = 'Book the nearest station';
+    if ($status === '') {
+        if ($total > 1 && $sort !== 'price') $chips[] = 'Cheapest' . ($scope ?: ' station');
+        if ($total > 1 && $sort !== 'power') $chips[] = 'Fastest' . ($scope ?: ' station');
+        if ($scope !== '') $chips[] = 'Book a station' . $scope;
+    } else {
+        $chips[] = 'Show available stations' . $scope;
+    }
     $out['chips'] = $chips;
     return $out;
+}
+
+// Full rows for the stations a message named, in the order given.
+function aiNamedStations(array $named): array {
+    $ids = array_slice(array_column($named, 'station_id'), 0, AI_PAGE);
+    if (!$ids) return [];
+    return dbAll('SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations WHERE station_id IN ('
+        . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY station_name', $ids);
+}
+
+// Why a station cannot be booked right now, or null.
+function aiBlocked(array $s): ?string {
+    if ($s['status'] === 'maintenance')   return 'is under maintenance right now';
+    if ((int)$s['available_ports'] < 1)   return 'has no free ports at the moment';
+    if ($s['status'] !== 'available')     return 'is ' . $s['status'] . ' right now, so I cannot book it';
+    return null;
+}
+
+// The card a user confirms. Nothing is booked here: api/bookings.php does
+// that on confirm and re-checks the slot, the ports and the price.
+function aiProposal(array $s, array $entities): array {
+    $slot = aiNextSlot($entities);
+    if (!empty($slot['too_far'])) {
+        return ['proposal' => null, 'chips' => ['Book the nearest station tomorrow'],
+                'reply' => 'Bookings open **' . $slot['too_far'] . ' days ahead**, so I cannot reserve '
+                    . date('D, M j', strtotime($slot['date'])) . ' yet. Pick an earlier day?'];
+    }
+    $max   = max(1, (int)getSettings()['max_booking_hours']);
+    $asked = (int)($entities['duration_hours'] ?? 1);
+    $hrs   = max(1, min($max, $asked));
+    $notes = array_filter([$slot['note'], $asked > $max ? "The longest booking is $max hours, so I used that." : '']);
+    return [
+        'reply' => 'This is what I would reserve at **' . $s['station_name'] . '**.'
+            . ($notes ? ' ' . implode(' ', $notes) : '') . ' Check it, then confirm.',
+        'proposal' => [
+            'station_id'     => (int)$s['station_id'],
+            'station_name'   => $s['station_name'],
+            'address'        => $s['address'],
+            'place'          => trim(($s['barangay'] ? $s['barangay'] . ', ' : '') . $s['city']),
+            'distance'       => $s['distance'] === null ? null : round((float)$s['distance'], 1),
+            'charging_type'  => $s['charging_type'],
+            'power_capacity' => (float)$s['power_capacity'],
+            'price_per_kwh'  => (float)$s['price_per_kwh'],
+            'booking_date'   => $slot['date'],
+            'booking_time'   => $slot['time'],
+            'duration_hours' => $hrs,
+            'estimate'       => aiEstimate($s, $hrs),
+        ],
+    ];
 }
 
 // ── Explicit UI actions ─────────────────────────────────────
@@ -86,12 +175,7 @@ $lng = isset($_POST['lng']) && $_POST['lng'] !== '' ? (float)$_POST['lng'] : nul
 // request rather than being re-derived from text, so paging keeps the
 // city, barangay and connector the original question asked for.
 if (($_POST['action'] ?? '') === 'more_stations') {
-    $filters = [];
-    foreach (['city', 'barangay', 'charging_type'] as $k) {
-        $v = trim((string)($_POST[$k] ?? ''));
-        if ($v !== '') $filters[$k] = $v;
-    }
-    $page = aiStationPage($filters, $lat, $lng, intVal($_POST['offset'] ?? 0));
+    $page = aiStationPage($_POST, $lat, $lng, intVal($_POST['offset'] ?? 0));
     jsonOut(true, 'ok', [
         'intent' => 'find_nearest', 'confidence' => 1, 'bookings' => [], 'proposal' => null,
         'reply' => $page['reply'], 'cards' => $page['cards'], 'chips' => $page['chips'],
@@ -99,11 +183,13 @@ if (($_POST['action'] ?? '') === 'more_stations') {
     ]);
 }
 
+$REGISTER = ['label' => 'Create account', 'action' => 'navigate', 'url' => BASE_URL . '/register.php'];
+
 if (($_POST['action'] ?? '') === 'book_station') {
     if (!isUser()) {
         jsonOut(true, 'ok', ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'proposal' => null,
             'reply' => 'You will need an account to book — it takes about a minute. Want to register?',
-            'chips' => ['Register', 'Find stations instead']]);
+            'chips' => [$REGISTER, 'Find stations instead']]);
     }
     $sid = intVal($_POST['station_id'] ?? 0);
     $s   = $sid ? dbOne('SELECT ' . STATION_COLUMNS . ',NULL AS distance FROM stations WHERE station_id=?', [$sid]) : null;
@@ -111,74 +197,27 @@ if (($_POST['action'] ?? '') === 'book_station') {
 
     // Re-checked rather than assumed: the card may have been on screen a
     // while, and the station can have filled up or gone offline since.
-    if ($s['status'] === 'maintenance')        jsonOut(true, 'ok', aiRefusal($s, 'is under maintenance right now'));
-    if ((int)$s['available_ports'] < 1)        jsonOut(true, 'ok', aiRefusal($s, 'has no free ports at the moment'));
-    if ($s['status'] !== 'available')          jsonOut(true, 'ok', aiRefusal($s, 'is not accepting bookings right now'));
-
-    $slot = aiNextSlot([]);
-    $cfg  = getSettings();
-    $hrs  = 1;
-    jsonOut(true, 'ok', [
-        'intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'chips' => [],
-        'reply'  => 'Here is the slot I would reserve at **' . $s['station_name'] . '**. Check it over and confirm when you are ready.',
-        'proposal' => [
-            'station_id'     => (int)$s['station_id'],
-            'station_name'   => $s['station_name'],
-            'address'        => $s['address'],
-            'place'          => trim(($s['barangay'] ? $s['barangay'] . ', ' : '') . $s['city']),
-            'distance'       => null,
-            'charging_type'  => $s['charging_type'],
-            'power_capacity' => (float)$s['power_capacity'],
-            'price_per_kwh'  => (float)$s['price_per_kwh'],
-            'booking_date'   => $slot['date'],
-            'booking_time'   => $slot['time'],
-            'duration_hours' => $hrs,
-            'estimate'       => aiEstimate($s, $hrs),
-        ],
-    ]);
+    if ($why = aiBlocked($s)) jsonOut(true, 'ok', aiRefusal($s, $why));
+    jsonOut(true, 'ok', aiProposal($s, aiEntities(aiNorm(mb_substr((string)($_POST['when'] ?? ''), 0, 500)))) + ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'chips' => []]);
 }
 
 $message = trim((string)($_POST['message'] ?? ''));
 if ($message === '')            jsonOut(false, 'Say something and I will help.');
 if (mb_strlen($message) > 500)  jsonOut(false, 'That message is a bit long — try asking in a sentence or two.');
 
-$norm              = aiNorm($message);
-[$intent, $conf]   = aiMatch($norm);
-$entities          = aiEntities($norm);
+// aiRoute decides which answer this gets; see includes/assistant_route.php.
+$prev     = aiCleanContext($_POST['prev'] ?? '');
+$route    = aiRoute($message, isAdmin(), $prev);
+$norm     = $route['norm'];
+$intent   = $route['intent'];
+$conf     = $route['confidence'];
+$entities = $route['entities'];
+$named    = $route['stations'];
 
-// ── Arbitration between the two matchers ────────────────────
-// Several intents match on two groups of common words, so "how" plus
-// "do" claimed every "how do I ..." question and "station" alone was
-// enough to infer a search. Those matches score 0.6 or less, which is
-// the matcher saying it recognised a shape rather than a question.
-//
-// When the corpus has a strongly overlapping entry and the intent match
-// is only that weak, the corpus is the better answer — it matched the
-// user's actual words. A confident intent match is never overridden, so
-// live-data answers keep their precedence.
-if ($conf <= 0.6) {
-    // The bar is two-thirds of the user's content words. Written as 0.6
-    // rather than 0.67 because the common case is literally 2 words out
-    // of 3, and 0.66666... is not >= 0.67 — a threshold that excluded
-    // precisely the value it was meant to admit.
-    $early = aiKbSearch($message, isAdmin());
-    if ($early && $early['overlap'] >= 0.6) {
-        // A real figure beats the stored hedge whenever this system can
-        // produce one.
-        $live = aiKbLive($early['intent'], isAdmin());
-        jsonOut(true, 'ok', [
-            'intent' => 'kb:' . $early['intent'], 'confidence' => round((float)$early['overlap'], 2),
-            'reply'  => $live ?? $early['answer'], 'cards' => [], 'bookings' => [], 'proposal' => null,
-            'context' => null,
-            'chips'  => array_merge(
-                array_map(fn($a) => mb_strlen($a['question']) > 48
-                    ? mb_substr($a['question'], 0, 45) . '…' : $a['question'], $early['alternatives']),
-                ['What else can I ask?']
-            ),
-        ]);
-    }
-}
-
+// Follow-up buttons for help articles. The label may be shortened; the
+// full question is what gets asked.
+$ask = fn(array $a) => ['label' => mb_strlen($a['question']) > 48 ? mb_substr($a['question'], 0, 45) . '…' : $a['question'],
+                        'action' => 'ask', 'text' => $a['question']];
 // Everything below fills this shape. `cards` render as station tiles,
 // `proposal` renders as a confirm-before-booking card, `chips` are the
 // tappable follow-ups that keep a conversation moving without typing.
@@ -204,12 +243,37 @@ switch ($intent) {
         $out['chips'] = $DEFAULT_CHIPS;
         break;
 
+    case 'thanks':
+        $out['reply'] = 'You are welcome. Anything else?';
+        $out['chips'] = $DEFAULT_CHIPS;
+        break;
+
+    case 'bye':
+        $out['reply'] = 'Goodbye, and safe driving.';
+        break;
+
+    case 'register_info':
+        $out['reply'] = isUser() ? 'You are already signed in, so you can book right away.'
+            : 'You need a name, an email and a password. It is free, and you can book as soon as you are in.';
+        $out['chips'] = isUser() ? $DEFAULT_CHIPS : [$REGISTER, 'Find the nearest station'];
+        break;
+
+    case 'book_which':
+        $out['reply'] = 'Which station would you like to book? Give me a station or a city, and a day and time if you have one.';
+        $out['chips'] = ['Book the nearest station', 'Show available stations'];
+        break;
+
+    case 'declined':
+        $out['reply'] = 'All right, I have not booked or cancelled anything.';
+        $out['chips'] = ['My bookings', 'Find the nearest station'];
+        break;
+
     case 'help':
         $out['reply'] = "Quite a few things — here is the map of it.\n\n"
             . "**Finding a charger**\n"
-            . "\"where can I charge\" · \"nearest DC fast charger\" · \"stations in Pasig\"\n\n"
+            . "\"where can I charge\" · \"nearest DC fast charger\" · \"cheapest in Makati\" · \"is SM Megamall available\"\n\n"
             . "**Booking**\n"
-            . "\"book the nearest station\" · \"reserve one for 2 hours tomorrow at 3pm\" · \"my bookings\"\n\n"
+            . "\"book the nearest station\" · \"book SM Megamall on Friday at 3pm for 2 hours\" · \"my bookings\"\n\n"
             . "**Numbers**\n"
             . "\"how many stations do we have\" · \"station report for 2026\" · \"how much per kWh\"\n\n"
             . "**Your account**\n"
@@ -221,54 +285,110 @@ switch ($intent) {
         break;
 
     case 'find_nearest': {
+        $lost = empty($entities['city']) && empty($entities['barangay']) && empty($entities['region']) ? aiUnknownPlace($norm) : null;
+        if ($lost !== null) {
+            $cty = (int)(dbOne('SELECT COUNT(DISTINCT city) c FROM stations')['c'] ?? 0);
+            $out['reply'] = "I could not find a station listed under **$lost**. STARQE covers $cty cities and towns so far.";
+            $out['chips'] = ['Which cities do you cover?', 'Find the nearest station'];
+            break;
+        }
         // Same builder the paging action uses, so page one and page two
         // cannot disagree about filters, ordering or the total.
-        $page            = aiStationPage($entities, $lat, $lng, 0);
-        $out['reply']    = $page['reply'];
-        $out['cards']    = $page['cards'];
-        $out['chips']    = $page['chips'];
-        $out['context']  = $page['context'];
+        $out = array_merge($out, aiStationPage($entities, $lat, $lng, 0, (bool)preg_match('/\bopen\b/', $norm)));
+        break;
+    }
+
+    case 'station_info': {
+        $rows = aiNamedStations($named);
+        if (count($rows) > 1) {
+            $out['reply'] = count($rows) . ' stations match that:';
+            $out['cards'] = $rows;
+            $out['chips'] = array_map(fn($x) => ['label' => $x['station_name'], 'action' => 'ask', 'text' => $x['station_name']], array_slice($rows, 0, 3));
+            break;
+        }
+        if (!$rows) { $out['reply'] = 'That station is no longer listed.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+        $s     = $rows[0];
+        $why   = aiBlocked($s);
+        $price = (float)$s['price_per_kwh'];
+        $out['reply'] = '**' . $s['station_name'] . '** '
+            . ($why === null ? 'is available, with **' . $s['available_ports'] . ' of ' . $s['total_ports'] . ' ports** free.' : $why . '.')
+            . "\n\n" . $s['address'] . ', ' . $place($s)
+            . "\n" . $s['charging_type'] . ', ' . number_format((float)$s['power_capacity'], 1) . ' kW, '
+            . ($price > 0 ? '₱' . number_format($price, 2) . '/kWh. An hour at full power is about ₱' . number_format(aiEstimate($s, 1), 2) . '.' : 'free to use.');
+        if (preg_match('/\b(open|close|closes|hours|24)\b/', $norm)) {
+            $out['reply'] .= "\n\nSTARQE does not have opening hours, so check with the site if you are going early or late.";
+        }
+        $out['chips'] = array_merge(
+            $why === null ? [['label' => 'Book it', 'action' => 'ask', 'text' => 'Book ' . $s['station_name']]] : ['Find the nearest station'],
+            [['label' => 'Directions', 'action' => 'navigate', 'url' => BASE_URL . '/map.php?sid=' . (int)$s['station_id'] . '&route=1'],
+             ['label' => 'See it on the map', 'action' => 'navigate', 'url' => BASE_URL . '/map.php?sid=' . (int)$s['station_id']]]
+        );
+        $out['context'] = ['intent' => 'find_nearest', 'filters' => [], 'offset' => 0, 'station_id' => (int)$s['station_id']];
+        break;
+    }
+
+    case 'hours_info':
+        $out['reply'] = 'STARQE does not have opening hours for stations. It shows whether a port is free right now, '
+            . 'and bookings can start from 6:00 AM to 10:30 PM. For a late visit, check with the mall or site first.';
+        $out['chips'] = ['Show available stations', 'How do I book?'];
+        break;
+
+    case 'payment_info':
+        $out['reply'] = 'STARQE does not take payment, so there is nothing to pay when you book here. '
+            . 'The total on a booking is an estimate. Ask the station which payment methods it accepts.';
+        $out['chips'] = ['How much per kWh?', 'How do I book?'];
+        break;
+
+    case 'my_spending': {
+        if (!isUser()) { $out['reply'] = 'Sign in and I can add up your bookings.'; break; }
+        // Same rule as "Total spent" on the dashboard.
+        $sum = dbOne("SELECT COUNT(*) n, COALESCE(SUM(total_amount),0) amt FROM bookings
+                       WHERE user_id=? AND status IN ('confirmed','completed')", [currentUserId()]);
+        $out['reply'] = (int)$sum['n']
+            ? 'Your confirmed and completed bookings come to **₱' . number_format((float)$sum['amt'], 2) . '** over ' . aiPlural((int)$sum['n'], 'booking') . '.'
+            : 'You have no confirmed or completed bookings yet.';
+        $out['chips'] = ['My bookings', 'Station report for ' . date('Y')];
         break;
     }
 
     case 'book_nearest': {
         if (!isUser()) {
             $out['reply'] = 'You will need an account to book — it takes about a minute. Want to register?';
-            $out['chips'] = ['Register', 'Find stations instead'];
+            $out['chips'] = [$REGISTER, 'Find stations instead'];
             break;
         }
-        $rows = aiFindStations($entities, $lat, $lng, 1);
-        if (!$rows) {
-            $out['reply'] = 'There is no available station matching that at the moment, so I have nothing safe to book. Try widening the search?';
-            $out['chips'] = ['Find any station', 'Show all stations'];
-            break;
+        if ($named) {
+            // A station the user named is the only one offered. Swapping in
+            // another because it is free would book the wrong place.
+            $rows = aiNamedStations($named);
+            if (count($rows) > 1) {
+                $out['reply'] = 'Which one? Tap it and I will set up the booking.';
+                $out['cards'] = $rows;
+                // Sent back with the tap, so "tomorrow at 3pm" is kept.
+                $out['context'] = ['when' => $message];
+                break;
+            }
+            if (!$rows) { $out['reply'] = 'That station is no longer listed.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+            if ($why = aiBlocked($rows[0])) { $out = array_merge($out, aiRefusal($rows[0], $why)); break; }
+        } else {
+            $lost = empty($entities['city']) && empty($entities['barangay']) && empty($entities['region']) ? aiUnknownPlace($norm) : null;
+            $want = aiCleanFilters($entities);
+            unset($want['status']);
+            $rows = $lost === null ? aiFindStations($want, $lat, $lng, 1) : [];
+            if (!$rows) {
+                [$before, $scope] = aiScope($want);
+                $out['reply'] = $lost !== null ? "I could not find a station listed under **$lost**, so there is nothing to book there."
+                    : "No {$before}station{$scope} has a free port right now, so there is nothing to book.";
+                $out['chips'] = ['Book the nearest station', 'Which cities do you cover?'];
+                break;
+            }
         }
-        $s    = $rows[0];
-        $slot = aiNextSlot($entities);
-        $cfg  = getSettings();
-        $hrs  = max(1, min((int)$cfg['max_booking_hours'], (int)($entities['duration_hours'] ?? 1)));
-
-        // A proposal, never a booking. The station_id here came out of the
-        // query above — it is never parsed from the user's sentence — and
-        // the actual INSERT still goes through api/bookings.php, which
-        // re-checks the slot, the ports and the price. Charging money is
-        // not something to do on an intent guess.
-        $out['proposal'] = [
-            'station_id'     => (int)$s['station_id'],
-            'station_name'   => $s['station_name'],
-            'address'        => $s['address'],
-            'place'          => $place($s),
-            'distance'       => $s['distance'] === null ? null : round((float)$s['distance'], 1),
-            'charging_type'  => $s['charging_type'],
-            'power_capacity' => (float)$s['power_capacity'],
-            'price_per_kwh'  => (float)$s['price_per_kwh'],
-            'booking_date'   => $slot['date'],
-            'booking_time'   => $slot['time'],
-            'duration_hours' => $hrs,
-            'estimate'       => aiEstimate($s, $hrs),
-        ];
-        $out['reply'] = 'I found **' . $s['station_name'] . '** in ' . $place($s) . $dist($s['distance'])
-            . '. Here is the slot I would reserve — check it over and confirm when you are ready.';
+        $made = aiProposal($rows[0], $entities);
+        // Never let "nearest" pass for a distance nobody measured.
+        if (!$named && $lat === null && $made['proposal'] && preg_match('/\b(nearest|closest|near|nearby|malapit|pinakamalapit)\b/', $norm)) {
+            $made['reply'] = 'I do not have your location, so I picked the cheapest available station instead of the nearest. ' . $made['reply'];
+        }
+        $out = array_merge($out, $made);
         break;
     }
 
@@ -300,7 +420,8 @@ switch ($intent) {
               ORDER BY b.booking_date, b.booking_time LIMIT 5",
             [currentUserId()]
         );
-        if (!$rows) { $out['reply'] = 'You have no bookings that can be cancelled right now.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+        if (!$rows) { $out['reply'] = (preg_match('/\b(how|paano)\b/', $norm) ? 'Open **My Bookings**, choose the booking and select Cancel. You can do that until it starts. ' : '')
+            . 'You have no bookings to cancel right now.'; $out['chips'] = $DEFAULT_CHIPS; break; }
         // Cancelling itself stays on the bookings page: it is destructive,
         // and that page already has the confirm flow built around it. These
         // cards open the booking so the user cancels where the real
@@ -312,24 +433,39 @@ switch ($intent) {
     }
 
     case 'price_query': {
-        $rows = aiFindStations($entities, $lat, $lng, 1);
-        // Free public chargers are excluded from the range and counted
-        // separately — folding a ₱0.00 hub into the minimum would quote a
-        // "from ₱0.00" rate that is true of no paid station at all.
-        $agg  = dbOne('SELECT MIN(price_per_kwh) lo, MAX(price_per_kwh) hi, AVG(price_per_kwh) av FROM stations WHERE price_per_kwh > 0');
-        $free = (int)(dbOne('SELECT COUNT(*) c FROM stations WHERE price_per_kwh <= 0')['c'] ?? 0);
-        $out['reply'] = 'Paid rates run from ₱' . number_format((float)$agg['lo'], 2) . ' to ₱' . number_format((float)$agg['hi'], 2)
-            . ' per kWh, averaging ₱' . number_format((float)$agg['av'], 2) . '.';
-        if ($free > 0) {
-            $out['reply'] .= ' There ' . ($free === 1 ? 'is also 1 free public charger' : "are also $free free public chargers") . '.';
+        $want = aiCleanFilters($entities);
+        unset($want['status'], $want['sort'], $want['free']);
+        $f = aiStationFilter(['any_status' => true] + $want);
+        // Free public chargers are counted separately — folding ₱0.00 into
+        // the minimum would quote a rate no paid station has.
+        $agg  = dbOne('SELECT COUNT(*) n, MIN(price_per_kwh) lo, MAX(price_per_kwh) hi, AVG(price_per_kwh) av FROM stations ' . $f['where'] . ' AND price_per_kwh > 0', $f['params']);
+        $free = (int)(dbOne('SELECT COUNT(*) c FROM stations ' . $f['where'] . ' AND price_per_kwh <= 0', $f['params'])['c'] ?? 0);
+        [$before, $scope] = aiScope($want);
+        if (!(int)$agg['n'] && !$free) {
+            $out['reply'] = "There are no {$before}stations{$scope} on STARQE, so I have no price to give.";
+            $out['chips'] = ['Which cities do you cover?', 'How much per kWh?'];
+            break;
         }
-        if ($rows) {
-            $s = $rows[0];
-            $out['reply'] .= ' At **' . $s['station_name'] . '** (' . number_format((float)$s['power_capacity'], 1) . ' kW) '
-                . 'an hour works out to about ₱' . number_format(aiEstimate($s, 1), 2) . '.';
-            $out['cards'] = $rows;
+        $peso = fn($n) => '₱' . number_format((float)$n, 2);
+        $bits = [];
+        if ((int)$agg['n']) {
+            $lead   = $scope === '' && $before === '' ? 'Rates' : ucfirst(trim("{$before}rates{$scope}"));
+            $bits[] = $agg['lo'] === $agg['hi'] ? "$lead: **{$peso($agg['lo'])} per kWh**."
+                : "$lead run from **{$peso($agg['lo'])} to {$peso($agg['hi'])} per kWh**, averaging {$peso($agg['av'])}.";
         }
-        $out['chips'] = ['Book the nearest station', 'Find a DC fast charger'];
+        if ($free) $bits[] = ($free === 1 ? '1 public charger is' : "$free public chargers are") . ' free to use.';
+        $rows = aiFindStations(['sort' => 'price'] + $want, $lat, $lng, 3);
+        // The worked example needs a station that charges something.
+        foreach ($rows as $x) {
+            if ((float)$x['price_per_kwh'] <= 0) continue;
+            $bits[] = "An hour at {$x['station_name']} (" . number_format((float)$x['power_capacity'], 1) . " kW) is about {$peso(aiEstimate($x, 1))}.";
+            break;
+        }
+        if ($rows) $bits[] = count($rows) > 1 ? 'Cheapest available:' : 'Available now:';
+        $out['reply']   = implode(' ', $bits);
+        $out['cards']   = $rows;
+        $out['context'] = ['intent' => 'price_query', 'filters' => $want, 'offset' => count($rows)];
+        $out['chips']   = $scope === '' ? ['Cheapest station', 'Find a DC fast charger'] : ['Book a station' . $scope, 'Fastest' . $scope];
         break;
     }
 
@@ -350,6 +486,33 @@ switch ($intent) {
     }
 
     case 'station_count': {
+        // "How many in Pasig", "how many free ports in Manila".
+        $want = aiCleanFilters($entities);
+        unset($want['sort']);
+        if (array_diff_key($want, ['status' => 1])) {
+            $status = $want['status'] ?? null;
+            unset($want['status']);
+            $f   = aiStationFilter(['any_status' => true] + $want);
+            $sum = dbOne("SELECT COUNT(*) n, COALESCE(SUM(status='available' AND available_ports>0),0) open,
+                                 COALESCE(SUM(total_ports),0) ports, COALESCE(SUM(IF(status='available',available_ports,0)),0) free,
+                                 COALESCE(SUM(status='maintenance'),0) maintenance, COALESCE(SUM(status='busy'),0) busy, COALESCE(SUM(status='full'),0) full
+                            FROM stations " . $f['where'], $f['params']);
+            [$before, $scope] = aiScope($want);
+            $n = (int)$sum['n'];
+            $noun = (!empty($want['free']) ? 'free-of-charge ' : '') . $before . 'station';
+            if ($status !== null) {
+                $out['reply'] = '**' . (int)$sum[$status] . "** of the $n {$noun}s$scope " . ((int)$sum[$status] === 1 ? 'is ' : 'are ')
+                    . ($status === 'maintenance' ? 'under maintenance' : $status) . ' right now.';
+            } elseif (preg_match('/\b(ports?|plugs?|slots?)\b/', $norm)) {
+                $out['reply'] = '**' . (int)$sum['free'] . ' of ' . (int)$sum['ports'] . " ports**$scope are free right now, across " . aiPlural($n, $noun) . '.';
+            } else {
+                $out['reply'] = 'There ' . ($n === 1 ? 'is' : 'are') . ' **' . aiPlural($n, $noun) . "**$scope. " . (int)$sum['open']
+                    . ' can be booked now, with ' . (int)$sum['free'] . ' of ' . (int)$sum['ports'] . ' ports free.';
+            }
+            $out['context'] = ['intent' => 'station_count', 'filters' => $want, 'offset' => 0];
+            $out['chips']   = $n ? ['Show stations' . $scope, 'Cheapest' . ($scope ?: ' station')] : ['Which cities do you cover?'];
+            break;
+        }
         $tot  = (int)(dbOne('SELECT COUNT(*) c FROM stations')['c'] ?? 0);
 
         // "How many stations under maintenance" is a count question with a
@@ -620,6 +783,7 @@ switch ($intent) {
         $out['chips'] = ['My bookings', 'Find the nearest station'];
         break;
 
+    case 'kb':
     default:
         // Last resort before admitting the miss: the imported knowledge
         // base. It sits here, after every hand-written intent, on purpose.
@@ -627,32 +791,22 @@ switch ($intent) {
         // user's bookings, today's rates — while the corpus is written
         // generically. Reaching it first would trade a fact for a
         // paraphrase.
-        $kb = aiKbSearch($message, isAdmin());
-        if ($kb) {
-            // A thin match is offered rather than asserted. The corpus is
-            // large enough that something always scores; saying "the
-            // closest thing I have" when overlap is weak is the
-            // difference between helpful and confidently wrong.
+        $kb = $route['kb'];
+        if ($kb && $kb['confident']) {
             $out['intent']     = 'kb:' . $kb['intent'];
             $out['confidence'] = round(min(1.0, (float)$kb['overlap']), 2);
-            // A computed figure is not a guess, so it is stated plainly
-            // even when the match that found it was thin.
-            $live              = aiKbLive($kb['intent'], isAdmin());
-            $out['reply']      = $live ?? (($kb['confident'] ? ''
-                                    : "I am not certain this is what you meant, but the closest thing I have is:\n\n**"
-                                      . $kb['question'] . "**\n\n")
-                               . $kb['answer']);
-
-            $chips = [];
-            foreach ($kb['alternatives'] as $a) {
-                // Re-asking a stored question verbatim lands on that
-                // entry, since its text is exactly what was indexed.
-                $chips[] = mb_strlen($a['question']) > 48
-                    ? mb_substr($a['question'], 0, 45) . '…'
-                    : $a['question'];
-            }
-            $chips[] = 'What else can I ask?';
-            $out['chips'] = $chips;
+            // A real figure beats the stored text whenever this system can
+            // produce one.
+            $out['reply']      = aiKbLive($kb['intent'], isAdmin()) ?? $kb['answer'];
+            $out['chips']      = array_merge(array_map($ask, $kb['alternatives']), ['What else can I ask?']);
+            break;
+        }
+        if ($kb) {
+            // Too thin to state as an answer, so the articles are offered
+            // as questions to pick from.
+            $out['intent'] = 'unsure';
+            $out['reply']  = 'I am not sure what you mean. Is it one of these? You can also name a city or a station.';
+            $out['chips']  = array_merge(array_map($ask, array_merge([$kb], $kb['alternatives'])), ['What can you do?']);
             break;
         }
 

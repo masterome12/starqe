@@ -387,4 +387,102 @@ for ($i = 0; $i < 48; $i++) {
 }
 printf("\n== slot suggestion ==\n  %s (%d/48 in the past)\n", $bad ? 'FAIL' : 'ok — always future', $bad);
 
-exit($fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);
+// ── Whole route ─────────────────────────────────────────────
+// What the site actually does with a message: aiMatch above is only one
+// step of it. "Which stations are open in Makati?" passed every test in
+// this file while the site answered it with a help article, because
+// nothing here covered the choice between the two.
+// [message, intent, entities it must carry, part of the named station]
+$ROUTE = [
+    ['Which stations are open in Makati?',     'find_nearest',  ['city' => 'Makati']],
+    ['cheapest charger in makati',             'find_nearest',  ['city' => 'Makati', 'sort' => 'price']],
+    ['what is the cheapest dc charger',        'find_nearest',  ['charging_type' => 'DC', 'sort' => 'price']],
+    ['fastest charger in quezon city',         'find_nearest',  ['city' => 'Quezon City', 'sort' => 'power']],
+    ['stations in qc',                         'find_nearest',  ['city' => 'Quezon City']],
+    ['chargers in cebu',                       'find_nearest',  ['city' => 'Cebu City']],
+    ['may charger ba sa parañaque',            'find_nearest',  ['city' => 'Paranaque']],
+    ['do you have stations in bulacan',        'find_nearest',  ['region' => 'Bulacan']],
+    ['how about metro manila',                 'find_nearest',  ['region' => 'Metro Manila']],
+    ['makati',                                 'find_nearest',  ['city' => 'Makati']],
+    ['nearst staion',                          'find_nearest',  []],
+    ['stations open now',                      'find_nearest',  []],
+    ['which stations are full',                'find_nearest',  ['status' => 'full']],
+    ['which stations are under maintenance',   'find_nearest',  ['status' => 'maintenance']],
+    ['free charging stations',                 'find_nearest',  ['free' => '1']],
+    ['ac mobility stations in pasig',          'find_nearest',  ['operator' => 'AC Mobility', 'charging_type' => null]],
+    ['how can i find a station in pasig',      'find_nearest',  ['city' => 'Pasig']],
+    ['how much is charging in pasig',          'price_query',   ['city' => 'Pasig']],
+    ['magkano sa pasig',                       'price_query',   ['city' => 'Pasig']],
+    ['how many stations in pasig',             'station_count', ['city' => 'Pasig']],
+    ['how many free ports in manila',          'station_count', ['city' => 'Manila']],
+    ['is SM Megamall available',               'station_info',  [], 'Megamall'],
+    ['how much at Glorietta 4',                'station_info',  [], 'Glorietta'],
+    ['directions to Greenbelt 5',              'station_info',  [], 'Greenbelt'],
+    ['book sm megamall tomorrow at 3pm',       'book_nearest',  ['time' => '15:00'], 'Megamall'],
+    ['book it',                                'book_which',    []],
+    ['dont book anything',                     'declined',      []],
+    ['how do i book a station',                'how_to_book',   []],
+    ['can i pay with gcash',                   'payment_info',  []],
+    ['is it open 24 hours',                    'hours_info',    []],
+    ['what is my total spending',              'my_spending',   []],
+    ['book sm megmall fridey',                 'book_nearest',  [], 'Megamall'],
+    // The assistant's own suggestion buttons.
+    ['Find stations instead',                  'find_nearest',  []],
+    ['Show all stations',                      'find_nearest',  []],
+    ['Find another station',                   'find_nearest',  []],
+    ['Find any station',                       'find_nearest',  []],
+    ['Book the nearest station tomorrow',      'book_nearest',  []],
+    ['how do i register',                      'register_info', []],
+    ['which city has the most stations',       'coverage_areas', []],
+    ['thanks',                                 'thanks',        []],
+    ['change my password',                     'account_help',  []],
+    // Questions about using the site belong to the help articles.
+    ['how do i export station data',           'kb', []],
+    ['can i filter the map by stations open now', 'page_help', []],
+    ['how do i add a station',                 'kb', []],
+    ['how do i resolve a double booking completely', 'kb', []],
+    // Must not become a search just because a city is mentioned.
+    ['i hate traffic in manila',               'fallback', []],
+];
+$rf = [];
+foreach ($ROUTE as $c) {
+    $got = aiRoute($c[0], false);
+    $bad2 = $got['intent'] !== $c[1];
+    foreach ($c[2] as $k => $v) if (($got['entities'][$k] ?? null) !== $v) $bad2 = true;
+    if (isset($c[3]) && (count($got['stations']) !== 1 || strpos($got['stations'][0]['station_name'], $c[3]) === false)) $bad2 = true;
+    if ($bad2) $rf[] = [$c[0], $c[1], $got['intent'], json_encode($got['entities']), implode(', ', array_column($got['stations'], 'station_name'))];
+}
+// Follow-ups keep the last question's filters; a new city replaces the old.
+$prev = aiCleanContext('{"intent":"price_query","filters":{"city":"Makati","charging_type":"DC"}}');
+$got  = aiRoute('how about pasig', false, $prev);
+if ($got['intent'] !== 'price_query' || ($got['entities']['city'] ?? '') !== 'Pasig' || ($got['entities']['charging_type'] ?? '') !== 'DC') {
+    $rf[] = ['how about pasig (after DC prices in Makati)', 'price_query', $got['intent'], json_encode($got['entities']), ''];
+}
+// Context comes from the browser, so only known values may survive.
+$dirty = aiCleanContext('{"intent":"drop","station_id":"4 OR 1=1","filters":{"city":"x\' OR 1=1","sort":"name; --","status":"busy"}}');
+if ($dirty !== ['filters' => ['status' => 'busy']]) $rf[] = ['tampered context', 'cleaned', json_encode($dirty), '', ''];
+printf("\n== whole route ==\n  %d/%d passed\n", count($ROUTE) + 2 - count($rf), count($ROUTE) + 2);
+foreach ($rf as [$t, $w, $g, $x, $n]) printf("    FAIL \"%s\" want=%s got=%s %s %s\n", $t, $w, $g, $x, $n);
+
+// ── Slots against a fixed clock ─────────────────────────────
+// Saturday 26 December 2026, 3:10 PM. [wanted, expected start, has a note]
+$now = new DateTime('2026-12-26 15:10');
+$SLOTS = [
+    [[],                                              '2026-12-26 15:30', false],
+    [['time' => '09:00'],                             '2026-12-27 09:00', false],
+    [['date' => '2026-12-26', 'time' => '13:00'],     '2026-12-26 15:30', true],
+    [['date' => '2026-12-28', 'time' => '01:00'],     '2026-12-28 06:00', true],
+    [['date' => '2026-12-28', 'time' => '23:30'],     '2026-12-29 06:00', true],
+    [['date' => '2026-12-28'],                        '2026-12-28 15:30', false],
+];
+$sf = [];
+foreach ($SLOTS as [$want, $start, $note]) {
+    $g = aiNextSlot($want, $now);
+    if ("$g[date] $g[time]" !== $start || ($g['note'] !== '') !== $note) $sf[] = json_encode($want) . " -> $g[date] $g[time] '$g[note]', want $start";
+}
+$late = aiNextSlot([], new DateTime('2026-12-26 23:50'));
+if ("$late[date] $late[time]" !== '2026-12-27 06:00') $sf[] = "late night -> $late[date] $late[time]";
+if (empty(aiNextSlot(['date' => '2027-06-01', 'time' => '10:00'], $now)['too_far'])) $sf[] = 'a date months away was accepted';
+printf("\n== slots, fixed clock ==\n  %s\n", $sf ? 'FAIL ' . implode("\n  FAIL ", $sf) : (count($SLOTS) + 2) . ' passed');
+
+exit($rf || $sf || $fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);

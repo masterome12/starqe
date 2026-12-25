@@ -133,7 +133,7 @@ img{max-width:100%}
 [data-bs-theme=dark] .theme-btn .bi-moon,:root:not([data-bs-theme=dark]) .theme-btn .bi-sun{display:none}
 .user-avatar{width:34px;height:34px;border-radius:50%;background:#e4edf8;color:#123e73;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;overflow:hidden;cursor:pointer;border:none;padding:0;flex-shrink:0}
 .user-avatar img{width:100%;height:100%;object-fit:cover}
-.flash-alert{position:fixed;top:calc(var(--nav-h)+.5rem);right:1rem;z-index:2000;max-width:360px;border-radius:var(--r);box-shadow:var(--sh)}
+.flash-alert{position:fixed;top:calc(var(--nav-h) + .5rem);right:1rem;z-index:2000;max-width:360px;border-radius:var(--r);box-shadow:var(--sh)}
 
 /* ─── PAGE WRAPPER ───────────────────────────────────────── */
 .page-wrap{padding-top:var(--nav-h);min-height:100vh;min-height:100dvh}
