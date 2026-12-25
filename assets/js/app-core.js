@@ -124,6 +124,62 @@ const APP = {
         m.show();
     },
 
+    /* ── Message dialog ───────────────────────────────────────
+       A popup for outcomes the user should acknowledge, where a toast
+       is too easy to miss — sign-in succeeded, sign-in refused. Shares
+       APP.confirm's structure (labelled, aria-modal, focus moved to the
+       action) but has a single dismiss button instead of a choice.
+
+       opts: { type:'success'|'error'|'info', title, message,
+               okText, autoClose (ms), onClose }
+       `message` is escaped here — unlike confirm(), whose callers pass
+       deliberate markup. Anything needing markup should build it and
+       escape its own interpolations first. */
+    dialog(opts={}) {
+        const { type='info', title='', message='', okText='OK',
+                autoClose=0, onClose=null } = opts;
+        const look = {
+            success: ['bi-check-circle-fill', 'var(--green-text)', 'var(--green-lite)', 'Success'],
+            error:   ['bi-x-circle-fill',     'var(--red)',        '#fbe9e9',           'Something went wrong'],
+            info:    ['bi-info-circle-fill',  'var(--blue-text)',  'var(--blue-lite)',  'Notice'],
+        }[type] || null;
+        const [icon, colour, tint, fallbackTitle] = look || ['bi-info-circle-fill','var(--blue-text)','var(--blue-lite)','Notice'];
+        const heading = title || fallbackTitle;
+        const id = 'dlg' + Date.now() + Math.floor(Math.random()*1000);
+
+        document.body.insertAdjacentHTML('beforeend', `
+<div class="modal fade" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}t">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body text-center" style="padding:1.6rem 1.4rem 1.1rem">
+        <div style="width:54px;height:54px;border-radius:50%;background:${tint};display:flex;align-items:center;justify-content:center;margin:0 auto .9rem">
+          <i class="bi ${icon}" aria-hidden="true" style="font-size:1.55rem;color:${colour}"></i>
+        </div>
+        <h5 class="modal-title" id="${id}t" style="font-size:1.05rem;margin-bottom:.35rem">${this.esc(heading)}</h5>
+        <p class="mb-0" style="font-size:.88rem;color:var(--muted)">${this.esc(message)}</p>
+      </div>
+      <div class="modal-footer" style="border-top:none;justify-content:center;padding-top:0;padding-bottom:1.3rem">
+        <button class="btn-green btn" id="${id}ok" style="min-width:120px">${this.esc(okText)}</button>
+      </div>
+    </div>
+  </div>
+</div>`);
+
+        const el = document.getElementById(id);
+        const m  = new bootstrap.Modal(el, {backdrop: autoClose ? 'static' : true});
+        let done = false;
+        // onClose must fire exactly once whether the user dismissed it,
+        // the timer elapsed, or both raced.
+        const finish = () => { if (done) return; done = true; if (onClose) onClose(); };
+
+        document.getElementById(id+'ok').onclick = () => m.hide();
+        el.addEventListener('shown.bs.modal', () => document.getElementById(id+'ok').focus());
+        el.addEventListener('hidden.bs.modal', () => { el.remove(); finish(); });
+        if (autoClose > 0) setTimeout(() => m.hide(), autoClose);
+        m.show();
+        return m;
+    },
+
     /* ── Error states ────────────────────────────────────── */
     // APP.get/post turn a dropped connection into {success:false,
     // message:'Network error'}. Callers used to answer that with a bare
@@ -401,6 +457,27 @@ const APP = {
         return `<span class="pill ${m[t]||''}" style="font-size:.7rem"><i class="bi bi-lightning-charge me-1"></i>${t}</span>`;
     }
 };
+
+/* ── Confirm before signing out ───────────────────────────────
+   Signing out is one mis-click away in three places (both sidebars and
+   the avatar menu), and on a remembered device it also discards the
+   token, so it costs more than it looks like it does.
+
+   Delegated from document rather than bound to each link: the sidebars
+   are included per-page and the dropdown is rebuilt by Bootstrap, so
+   per-element binding would have to be re-run after every render. This
+   catches any logout link, including ones added later. ───────────── */
+document.addEventListener('click', e => {
+    const link = e.target.closest('a[href*="logout.php"]');
+    if (!link || typeof APP === 'undefined' || !APP.confirm) return;
+    if (link.dataset.logoutConfirmed === '1') return;   // second pass, let it through
+    e.preventDefault();
+    APP.confirm(
+        'Are you sure you want to sign out?',
+        () => { link.dataset.logoutConfirmed = '1'; window.location = link.href; },
+        'Sign out'
+    );
+});
 
 /* ── Sidebar toggle ───────────────────────────────────────────
    Shared by the admin sidebar and the logged-in user sidebar — both

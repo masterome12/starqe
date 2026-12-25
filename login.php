@@ -22,12 +22,12 @@ include 'includes/header.php';
     <div id="login-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
     <div class="mb-3">
       <label class="lbl" for="le">Email</label>
-      <input type="email" class="inp" id="le" placeholder="you@example.com" autocomplete="email">
+      <input type="email" class="inp" id="le" name="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
     </div>
     <div class="mb-4">
       <label class="lbl" for="lp">Password</label>
       <div class="position-relative">
-        <input type="password" class="inp" id="lp" placeholder="••••••••" autocomplete="current-password">
+        <input type="password" class="inp" id="lp" name="password" placeholder="••••••••" autocomplete="current-password">
         <button type="button" aria-label="Show password" aria-pressed="false" onclick="let i=document.getElementById('lp');let p=i.type==='password';i.type=p?'text':'password';this.setAttribute('aria-pressed',p?'true':'false');this.setAttribute('aria-label',p?'Hide password':'Show password')" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;cursor:pointer;padding:0"><i class="bi bi-eye"></i></button>
       </div>
     </div>
@@ -35,7 +35,10 @@ include 'includes/header.php';
       <input class="form-check-input" type="checkbox" id="lr" name="remember" value="1">
       <label class="form-check-label" for="lr" style="font-size:.85rem;color:var(--muted)">
         Keep me signed in
-        <span class="d-block" style="font-size:.75rem;color:var(--light)">For <?= REMEMBER_DAYS ?> days. Don't use on a shared device.</span>
+        <span class="d-block" style="font-size:.75rem;color:var(--light)">
+          Stay signed in on this device for <?= REMEMBER_DAYS ?> days, so you skip this page entirely.
+          Signing out ends it. Not for shared devices.
+        </span>
       </label>
     </div>
     <button type="submit" class="btn-green btn w-100 py-2" id="login-btn"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
@@ -66,8 +69,32 @@ async function doLogin(){
     btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;return;
   }
   const res=await APP.post('<?= BASE_URL ?>/api/auth.php',{action:'login',email:document.getElementById('le').value,password:document.getElementById('lp').value,remember:document.getElementById('lr').checked?1:''});
-  if(res.success){APP.toast('Login successful!','success');setTimeout(()=>window.location=res.data.redirect,700);}
-  else{alr.textContent=res.message;alr.classList.remove('d-none');btn.disabled=false;btn.innerHTML='<i class="bi bi-box-arrow-in-right me-2"></i>Sign In';}
+  if(res.success){
+    // Redirect from onClose, so it fires whether the user clicks
+    // Continue or lets it close on its own — never both, never neither.
+    APP.dialog({
+      type:'success',
+      title:'Signed in',
+      message:'Welcome back! Taking you to your dashboard…',
+      okText:'Continue',
+      autoClose:1600,
+      onClose:()=>{ window.location = res.data.redirect; }
+    });
+    return;   // leave the button disabled; we're navigating away
+  }
+  // A locked account is the one case worth holding the screen for, so it
+  // isn't missed the way a toast would be.
+  APP.dialog({
+    type:'error',
+    title: res.data && res.data.locked_for ? 'Account locked' : 'Sign-in failed',
+    message: res.message,
+    okText:'Try again',
+    onClose:()=>document.getElementById('lp').focus()
+  });
+  // Kept alongside the popup: it persists after the dialog closes and is
+  // in an aria-live region, so the reason stays available.
+  alr.textContent=res.message;alr.classList.remove('d-none');
+  btn.disabled=false;btn.innerHTML=LOGIN_BTN_LABEL;
 }
 // Enter is handled by the form below, scoped to its own fields.
 

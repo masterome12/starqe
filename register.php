@@ -16,21 +16,21 @@ include 'includes/header.php';
     <div id="reg-alert" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
     <div class="mb-3">
       <label class="lbl" for="rn">Full Name</label>
-      <input type="text" class="inp" id="rn" placeholder="Juan dela Cruz" maxlength="120" autocomplete="name" required>
+      <input type="text" class="inp" id="rn" name="fullname" placeholder="Juan dela Cruz" maxlength="120" autocomplete="name" required>
     </div>
     <div class="mb-3">
       <label class="lbl" for="re">Email</label>
-      <input type="email" class="inp" id="re" placeholder="you@example.com" maxlength="180" autocomplete="email" required>
+      <input type="email" class="inp" id="re" name="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="180" autocomplete="email" required>
     </div>
     <div class="mb-3">
       <label class="lbl" for="rp">Password</label>
-      <input type="password" class="inp" id="rp" placeholder="Min. 8 chars, 1 uppercase, 1 number" autocomplete="new-password" minlength="8" required oninput="pwStrength(this.value)">
+      <input type="password" class="inp" id="rp" name="password" placeholder="Min. 8 chars, 1 uppercase, 1 number" autocomplete="new-password" minlength="8" required oninput="pwStrength(this.value)">
       <div style="margin-top:.4rem;height:4px;border-radius:99px;background:var(--border);overflow:hidden"><div id="pw-bar" style="height:100%;width:0;transition:width .3s,background .3s;border-radius:99px"></div></div>
       <div id="pw-lbl" style="font-size:.72rem;margin-top:.25rem;color:var(--muted)"></div>
     </div>
     <div class="mb-4">
       <label class="lbl" for="rc">Confirm Password</label>
-      <input type="password" class="inp" id="rc" placeholder="Repeat password" autocomplete="new-password" required>
+      <input type="password" class="inp" id="rc" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required>
     </div>
     <button type="submit" class="btn-green btn w-100 py-2" id="reg-btn"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create Account</button>
     </form>
