@@ -146,18 +146,11 @@ CREATE TABLE IF NOT EXISTS `settings` (
 -- SEED DATA
 -- ============================================================
 
--- Default users  (password = "password123")
+-- Default users. Locked until tools/set_password.php gives them a password.
 INSERT INTO `users` (`fullname`,`email`,`password_hash`,`role`,`status`) VALUES
-('STARQE Admin',  'admin@starqe.ph',    '$2y$12$eImiTXuWVxfM37uY4JANjQ==', 'admin', 'enabled'),
-('Juan dela Cruz','juan@example.com',   '$2y$12$eImiTXuWVxfM37uY4JANjQ==', 'user',  'enabled'),
-('Maria Santos',  'maria@example.com',  '$2y$12$eImiTXuWVxfM37uY4JANjQ==', 'user',  'enabled');
-
--- We regenerate proper hashes via PHP during install; for now use a known hash for "password123"
--- Run this in phpMyAdmin Query tab to fix:
--- UPDATE users SET password_hash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi' WHERE 1;
--- That hash corresponds to the string: password
-
-UPDATE `users` SET `password_hash` = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+('STARQE Admin',  'admin@starqe.ph',    '!', 'admin', 'enabled'),
+('Juan dela Cruz','juan@example.com',   '!', 'user',  'enabled'),
+('Maria Santos',  'maria@example.com',  '!', 'user',  'enabled');
 
 -- Philippine EV Charging Stations
 INSERT INTO `stations` (`station_name`,`address`,`city`,`latitude`,`longitude`,`status`,`charging_type`,`power_capacity`,`available_ports`,`total_ports`,`price_per_kwh`,`operator`) VALUES

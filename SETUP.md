@@ -45,14 +45,14 @@ define('APP_FOLDER', 'starqe'); // change if your folder name differs
 
 ## 4. Log in
 
-Demo accounts (seeded by `starqe_db.sql`, password `password` for both):
+The accounts in `starqe_db.sql` arrive locked. Choose a password for them:
 
-| Role  | Email              |
-|-------|--------------------|
-| Admin | admin@starqe.ph    |
-| User  | juan@example.com   |
+```bash
+php tools/set_password.php
+```
 
-**Change or remove these before any real deployment.**
+It prints the accounts you can sign in with. **Change or remove them before
+any real deployment.**
 
 ## 5. Run the checks
 
