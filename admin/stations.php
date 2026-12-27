@@ -254,7 +254,7 @@ load();
   const q=new URLSearchParams(location.search);
   if(q.get('new')&&q.get('lat')&&q.get('lng')){
     history.replaceState(null,'',location.pathname);
-    window.addEventListener('load',()=>openModal(null,{city:q.get('city')||'',brgy:q.get('area')||'',lat:q.get('lat'),lng:q.get('lng')}));
+    window.addEventListener('load',()=>openModal(null,{city:q.get('city')||'',brgy:q.get('area')||'',lat:q.get('lat'),lng:q.get('lng'),...(+q.get('ports')?{total:+q.get('ports'),avail:+q.get('ports')}:{})}));
   }
 }
 setInterval(()=>load(curPage),180000);

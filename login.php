@@ -40,9 +40,10 @@ include 'includes/header.php';
       </div>
       <button type="submit" class="btn-green btn w-100" id="login-btn">Sign in</button>
     </form>
-    <div class="mt-3" style="font-size:.92rem">
-      No account yet? <a href="<?= BASE_URL ?>/register.php">Create one</a>
-      or <a href="<?= BASE_URL ?>/login.php?guest=1">look at the map as a guest</a>.
+    <div class="mt-3 pt-3 border-top text-center" style="font-size:.92rem">
+      No account yet?
+      <a href="<?= BASE_URL ?>/register.php" class="btn btn-outline-secondary w-100 mt-2 mb-3">Create account</a>
+      Or <a href="<?= BASE_URL ?>/login.php?guest=1">look at the map as a guest</a>.
     </div>
   </div>
 </div>

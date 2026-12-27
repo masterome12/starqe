@@ -61,6 +61,10 @@ function aiFixTypos(string $norm): string {
             }
         }
         foreach ($vocab as $w) $known[$w] = true;
+        // Words and area names from the planning and record questions.
+        foreach (['siting', 'coverage', 'covered', 'uncovered', 'unserved', 'served', 'farthest', 'furthest', 'residents', 'reports', 'users',
+                  'account', 'accounts', 'customers', 'cancelled', 'chargeable', 'optimizer', 'optimiser'] as $w) $known[$w] = true;
+        foreach (dbAll('SELECT name FROM barangays') as $b) foreach (explode(' ', aiNorm($b['name'])) as $w) $known[$w] = true;
     }
     $out = [];
     foreach (explode(' ', $norm) as $w) {
@@ -204,6 +208,7 @@ function aiCleanContext($raw): array {
     $c = is_string($raw) ? json_decode($raw, true) : $raw;
     if (!is_array($c)) return [];
     return array_filter([
+        'plan'       => aiCleanPlan($c['plan'] ?? null),
         'filters'    => aiCleanFilters(is_array($c['filters'] ?? null) ? $c['filters'] : []),
         'intent'     => in_array($c['intent'] ?? '', ['find_nearest', 'price_query', 'station_count'], true) ? $c['intent'] : null,
         'station_id' => is_numeric($c['station_id'] ?? null) ? (int)$c['station_id'] : null,
@@ -214,7 +219,7 @@ function aiCleanFilters(array $in): array {
     $allowed = [
         'city' => aiPlaces()['city'], 'barangay' => aiPlaces()['barangay'], 'region' => array_keys(AI_REGIONS),
         'operator' => array_values(aiOperatorAliases()), 'charging_type' => ['AC', 'DC', 'AC/DC'],
-        'status' => ['busy', 'full', 'maintenance'], 'free' => ['1'], 'sort' => ['price', 'power'],
+        'status' => ['busy', 'full', 'maintenance'], 'any_status' => ['1'], 'free' => ['1'], 'sort' => ['price', 'power'],
     ];
     $out = [];
     foreach ($allowed as $k => $values) {
@@ -271,6 +276,17 @@ function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
     if ($intent === 'cancel_booking' && $conf >= 1) return $go('cancel_booking');
 
     if ($words <= 5 && $has('register|sign up|signup|create account|create an account|make an account')) return $go('register_info');
+    // Records and planning figures; see includes/assistant_ops.php.
+    if ($ops = aiOpsRoute($message, $norm, $e, $isAdmin, $prev)) return $go($ops['op'], 1.0, ['ops' => $ops]);
+
+    // "All stations" means every one, not just those free to book now.
+    if (!$how && !$booking && !$has('many|count|total|number|available|open|free|vacant|nearest|closest|near|nearby|report|busy|maintenance|offline')
+        && (preg_match('/\b(all|every|entire|complete list|full list|lahat)\b.*\b(stations?|chargers?)\b/', $norm)
+            || preg_match('/\b(list of|list) (the |all |our |your |ev |charging )*(stations|chargers)\b|\bstations? list\b/', $norm))
+        && !$has('edit|add|create|delete|update|export|import|manage|filter|map|page|see on|power|fast')) {
+        unset($e['status']);
+        return $go('find_nearest', 1.0, ['entities' => ['any_status' => '1'] + $e]);
+    }
     // The bare request, which is also what several of our own buttons say.
     if (preg_match('/^(please )?(find|show|see|list|get|view)( me)?( an?| any| all| the| more| another| other| some)* (stations?|chargers?)( instead| please)?$/', $norm)) {
         return $go('find_nearest');

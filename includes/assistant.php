@@ -12,6 +12,7 @@
 // cannot invent a station, misquote a price, or book the wrong slot.
 
 require_once __DIR__ . '/assistant_route.php';
+require_once __DIR__ . '/assistant_ops.php';
 
 // ── Normalisation ───────────────────────────────────────────
 // Smart quotes arrive from phone keyboards constantly; folding them here
@@ -578,9 +579,11 @@ function aiCountStations(array $e): int {
 // others. The tiebreaker is what makes the sequence stable.
 function aiFindStations(array $e, ?float $lat, ?float $lng, int $limit = 5, int $offset = 0): array {
     $f      = aiStationFilter($e);
-    $limit  = max(1, min(25, $limit));
+    $limit  = max(1, min(100, $limit));
     $offset = max(0, min(500, $offset));
     $first  = ['price' => 'price_per_kwh ASC,', 'power' => 'power_capacity DESC,'][$e['sort'] ?? ''] ?? '';
+    // The full list is for looking through, so it reads by city.
+    if ($first === '' && !empty($e['any_status'])) $first = 'city, station_name,';
 
     if ($lat !== null && $lng !== null && validLatLng($lat, $lng)) {
         return dbAll(
@@ -673,6 +676,7 @@ function aiKbTokens(string $s): array {
 // Keyed on the stable intent id rather than question text, so rewording
 // a question in the source CSV cannot silently detach its live answer.
 function aiKbLive(string $intent, bool $isAdmin): ?string {
+    if ($isAdmin && ($own = aiPlanArticle($intent)) !== null) return $own;
     $one = function (string $sql, array $p = []) { return (int)(dbOne($sql, $p)['c'] ?? 0); };
 
     // Network-wide account and booking totals are operator data. A driver

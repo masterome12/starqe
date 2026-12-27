@@ -1,5 +1,6 @@
 <?php
 require_once 'config/config.php';
+require_once 'includes/assistant_chats.php';
 requireLogin();
 $pageTitle  = 'Assistant';
 $activePage = 'assistant';
@@ -16,7 +17,18 @@ include 'includes/sidebar.php';
 
 <div class="with-sidebar">
   <div class="ai-page">
-    <div class="ai-stage is-hero" id="ai-stage">
+    <aside class="ai-side" id="ai-side" aria-label="Your chats">
+      <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="ai-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New chat</button>
+      <h2 class="ai-side-hd">Your chats</h2>
+      <div class="ai-past-list" id="ai-past-list"></div>
+    </aside>
+    <?php /* data-latest: the chat to reopen when this tab has none of its own. */ ?>
+    <div class="ai-stage is-hero" id="ai-stage" data-user="<?= currentUserId() ?>" data-latest="<?= aiChatLatest(currentUserId()) ?>">
+
+      <!-- Narrow screens only; wider ones show the list beside the chat. -->
+      <div class="ai-bar">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="ai-past" aria-expanded="false" aria-controls="ai-side"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Chats</button>
+      </div>
 
       <div class="ai-hero">
         <h1 class="ai-title">Ask about stations and bookings</h1>
@@ -31,6 +43,15 @@ include 'includes/sidebar.php';
       <div class="ai-thread" id="ai-thread" role="log" aria-live="polite" aria-label="Conversation"></div>
 
       <div class="ai-chips" id="ai-chips">
+        <?php if (isAdmin()): ?>
+        <button type="button" class="ai-chip">All bookings</button>
+        <button type="button" class="ai-chip">List of users</button>
+        <button type="button" class="ai-chip">All reports</button>
+        <button type="button" class="ai-chip">History logs</button>
+        <button type="button" class="ai-chip">Coverage summary</button>
+        <button type="button" class="ai-chip">Where should we build next?</button>
+        <?php endif; ?>
+        <button type="button" class="ai-chip">Show all stations</button>
         <button type="button" class="ai-chip">Stations near me</button>
         <button type="button" class="ai-chip">My bookings</button>
         <button type="button" class="ai-chip">How much per kWh?</button>
@@ -64,12 +85,4 @@ include 'includes/sidebar.php';
 </div>
 
 <?php include 'includes/footer.php'; ?>
-<script>
-// The starter chips are plain markup so they render before JS runs;
-// assistant.js rebinds them through the same send() path it uses for
-// every other chip.
-document.querySelectorAll('#ai-chips .ai-chip').forEach(function (b) {
-  b.setAttribute('data-ai-send', b.textContent.trim());
-});
-</script>
 <script src="<?= BASE_URL ?>/assets/js/assistant.js?v=<?= @filemtime(__DIR__.'/assets/js/assistant.js') ?: time() ?>"></script>

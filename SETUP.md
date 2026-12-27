@@ -23,6 +23,7 @@ mysql -u root starqe_db < database/migrations/2026_11_22_barangay_centroids_and_
 mysql -u root starqe_db < database/migrations/2026_12_25_pasig_manila_station_refresh.sql
 mysql -u root starqe_db < database/migrations/2026_12_25_remember_me_tokens.sql
 mysql -u root starqe_db < database/migrations/2026_12_25_login_lockout.sql
+mysql -u root starqe_db < database/migrations/2026_12_26_assistant_chats.sql
 ```
 
 `starqe_db.sql` creates the database and seeds it with demo users, sample

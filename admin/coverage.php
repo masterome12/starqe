@@ -2,7 +2,8 @@
 require_once '../config/config.php';
 requireAdmin();
 $pageTitle='Coverage Planner'; $activePage='coverage'; $settings=getSettings();
-$extraScripts='<script src="'.BASE_URL.'/assets/js/planning.js?v='.(@filemtime(__DIR__.'/../assets/js/planning.js') ?: time()).'"></script>';
+$extraScripts='<script src="'.BASE_URL.'/assets/js/planning.js?v='.(@filemtime(__DIR__.'/../assets/js/planning.js') ?: time()).'"></script>'
+  .'<script src="'.BASE_URL.'/assets/js/coverage.js?v='.(@filemtime(__DIR__.'/../assets/js/coverage.js') ?: time()).'"></script>';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'), 'city');
@@ -13,12 +14,13 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
   <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-3">
     <div>
       <h1 style="font-size:1.7rem;margin:0">Coverage Planner</h1>
-      <p class="plan-note mb-0">See which areas can reach a charger and which cannot.</p>
+      <p class="plan-note mb-0">See which areas need ports, then try out new stations before building them.</p>
     </div>
     <div class="dropdown">
       <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download me-1"></i>Download</button>
       <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item" id="dl-areas" href="#">Area ratings (CSV)</a></li>
+        <li><a class="dropdown-item" id="dl-areas" href="#">Area ratings today (CSV)</a></li>
+        <li id="dl-trial" hidden><button type="button" class="dropdown-item" data-click="download">Trial results (CSV)</button></li>
         <li><a class="dropdown-item" href="<?= BASE_URL ?>/api/export.php?format=csv">All stations (CSV)</a></li>
         <li><a class="dropdown-item" href="<?= BASE_URL ?>/api/export.php?format=geojson">All stations (GeoJSON)</a></li>
       </ul>
@@ -27,15 +29,15 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
 
   <div class="plan-controls">
     <div><label class="lbl" for="c-city">City</label>
-      <select id="c-city" class="inp" data-change="load">
+      <select id="c-city" class="inp" data-change="city">
         <option value=""><?= clean(implode(' and ', $cities)) ?></option>
         <?php foreach($cities as $c): ?><option value="<?= clean($c) ?>"><?= clean($c) ?></option><?php endforeach; ?>
       </select></div>
-    <div><label class="lbl" for="c-radius">A charger counts as nearby within</label>
-      <select id="c-radius" class="inp" data-change="load">
-        <option value="0.5">500 m (short walk)</option><option value="1" selected>1 km</option><option value="1.5">1.5 km</option>
-        <option value="2">2 km</option><option value="3">3 km (short drive)</option>
-      </select></div>
+    <div class="plan-range"><label class="lbl" for="c-radius">A charger counts as nearby within</label>
+      <div class="plan-row"><input type="range" id="c-slide" class="form-range" min="0.2" max="10" step="0.1" value="1" aria-label="Range in kilometres">
+        <input type="number" id="c-radius" class="inp" value="1" min="0.2" max="25" step="0.1" inputmode="decimal"><span>km</span></div></div>
+    <div class="plan-check"><label><input type="checkbox" id="c-rings" class="form-check-input me-1" data-change="rings">Show the range of every station</label>
+      <label><input type="checkbox" id="c-scale" class="form-check-input me-1" data-change="scale" checked>Range follows ports in the trial</label></div>
   </div>
 
   <ul class="nav nav-tabs plan-tabs" role="tablist">
@@ -51,12 +53,27 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
       <p class="plan-note">Population figures are estimates. Replace them with official PSA numbers before making a spending decision.</p>
       <div class="row g-3 mb-3" id="metrics"></div>
       <div class="plan-split mb-3">
-        <div class="card-s"><div class="plan-map" id="map"></div><div class="plan-legend" id="legend"></div></div>
+        <div class="card-s" id="sim" data-user="<?= currentUserId() ?>">
+          <div class="plan-tools">
+            <button type="button" class="btn btn-sm btn-green" id="t-add" data-click="addTrial" aria-pressed="false"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a trial station</button>
+            <div class="btn-group btn-group-sm" id="t-view" role="group" aria-label="What the page shows" hidden>
+              <button type="button" class="btn btn-outline-secondary" data-view="trial" data-click="setView" data-args='["trial"]'>With trial</button>
+              <button type="button" class="btn btn-outline-secondary" data-view="today" data-click="setView" data-args='["today"]'>Today</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="t-reset" data-click="reset" hidden>Clear trial</button>
+            <span class="plan-hint" id="t-hint" aria-live="polite">Drag a blue pin to move a trial station, or click a real station to change it.</span>
+          </div>
+          <div class="plan-map" id="map"></div><div class="plan-legend" id="legend"></div>
+        </div>
         <div class="card-s">
-          <div class="card-hd"><span>Needs attention first</span></div>
+          <div class="card-hd"><span>Where ports are needed</span>
+            <select id="n-sort" class="inp plan-sort" aria-label="Order of areas" data-change="needs"><option value="">Most people affected</option><option value="crowd">Most crowded</option></select></div>
           <ul class="plan-list" id="priority"></ul>
         </div>
       </div>
+      <div class="card-s mb-3"><div class="card-hd"><span>Your trial</span><small id="t-count" style="font-weight:400;color:var(--muted)"></small></div>
+        <div class="px-3 pt-2 plan-note mb-0" style="max-width:none"><b id="t-sum" aria-live="polite" style="color:var(--ink)"></b> Nothing here changes a real station. The trial is kept in this browser until you clear it. Click a real station on the map to try more ports, moving it or closing it.</div>
+        <ul class="plan-list" id="t-list"></ul></div>
       <div class="card-s"><div class="card-hd"><span>By city</span></div><div class="card-bd" id="bycity"></div></div>
     </div>
 
@@ -69,7 +86,7 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
       </div>
       <div class="card-s"><div class="px-3 py-2 border-bottom" id="a-count" style="font-size:.875rem;font-weight:600" aria-live="polite"></div>
         <div style="overflow-x:auto"><table class="tbl w-100">
-          <thead><tr><th scope="col">Area</th><th scope="col">Rating</th><th scope="col">Residents</th><th scope="col">Nearest charger</th><th scope="col">Stations nearby</th><th scope="col">Ports nearby</th><th scope="col">Residents per port</th></tr></thead>
+          <thead><tr><th scope="col">Area</th><th scope="col">Rating</th><th scope="col">Residents</th><th scope="col">Nearest charger</th><th scope="col">Stations nearby</th><th scope="col">Ports nearby</th><th scope="col">Residents per port</th><th scope="col">Ports needed</th></tr></thead>
           <tbody id="a-tbl"></tbody></table></div></div>
     </div>
 
@@ -91,6 +108,13 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
         <p>In a straight line from the centre of each area to the nearest station, in any city. Real trips by road are longer, and in a large area such as Tondo some residents live well away from the centre.</p>
         <h2>How residents per port is worked out</h2>
         <p>Each station's ports are shared among everyone who can reach it. An area's figure adds up its share from every station nearby, so one busy station is not counted in full for five areas at once.</p>
+        <h2>How ports needed is worked out</h2>
+        <p>It is the number of ports a new station at the centre of the area would need for the area to rate as served. It allows for everyone else who could reach that station too. Two areas side by side may be fixed by one station, so do not add their figures together. Try one first.</p>
+        <h2>How the trial is judged</h2>
+        <p>Trial results use today's average ports per resident as the bar for "too few ports". Otherwise each port you add would raise the bar and mark down areas that had not changed. A station moved or closed in the trial can still make areas worse.</p>
+        <h2>How ports change the range</h2>
+        <p>In the trial, a station with more ports reaches farther and one with fewer reaches less far. Four times the ports doubles the range, and half the ports cuts it by about 30%. A real station is compared with the ports it has today. A trial station is compared with a typical one, which has <span id="typical">the usual number of ports</span>. At that size it reaches the distance you chose.</p>
+        <p>This is an assumption, not a measurement: STARQE has no data on how far people travel to larger stations. Untick <b>Range follows ports in the trial</b> to give every station the same range. Today's ratings, the Siting Optimiser and the assistant always use one range for all.</p>
         <h2>What is not included</h2>
         <ul>
           <li>How many people own an electric vehicle. STARQE has no registration data, so all residents count equally.</li>
@@ -102,91 +126,3 @@ $cities = array_column(dbAll('SELECT DISTINCT city FROM barangays ORDER BY city'
   </div>
 </div></div>
 <?php include '../includes/footer.php'; ?>
-<script>
-const BASE='<?= BASE_URL ?>';
-const FIELDS={city:'c-city',radius:'c-radius'};
-let data=null, asked=0;
-const el=id=>document.getElementById(id);
-const within=()=>PLAN.km(el('c-radius').value);
-const planUrl=()=>`${BASE}/admin/siting.php?`+new URLSearchParams(PLAN.values(FIELDS));
-
-function areaPopup(a){
-  return `<b>${APP.esc(a.name)}</b>, ${APP.esc(a.city)}<br>${PLAN.pill(a.status)}<br>${PLAN.n(a.population)} residents<br>Nearest: ${APP.esc(a.nearest||'none')} (${PLAN.km(a.nearest_km)})`;
-}
-function why(a){
-  return a.status==='gap'
-    ? `${PLAN.n(a.population)} residents. The nearest charger is ${APP.esc(a.nearest||'unknown')}, ${PLAN.km(a.nearest_km)} away.`
-    : `${PLAN.n(a.population)} residents, with about ${PLAN.n(a.people_per_port)} people for each port nearby.`;
-}
-
-async function load(){
-  const mine=++asked;
-  PLAN.writeUrl(FIELDS);
-  const r=await APP.get(BASE+'/api/siting.php',{action:'coverage',...PLAN.values(FIELDS)});
-  if(mine!==asked) return;   // a newer choice is already loading
-  if(!r.success){ el('lead').textContent=''; APP.errorState({boxId:'metrics'},r.message,'load'); return; }
-  data=r.data;
-  el('dl-areas').href=`${BASE}/api/siting.php?action=coverage_csv&`+new URLSearchParams(PLAN.values(FIELDS));
-  overview(); filters(); table(); others();
-}
-
-function overview(){
-  const t=data.totals;
-  el('lead').textContent=t.gap
-    ? `${PLAN.n(t.gap_pop)} people in ${PLAN.count(t.gap,'area')} have no charger within ${within()}. That is ${PLAN.pct(t.gap_pop,t.population)}% of residents.`
-    : `Every area has a charger within ${within()}.`+(t.thin?` ${PLAN.count(t.thin,'area')} still ${t.thin===1?'has':'have'} too few ports.`:'');
-  el('metrics').innerHTML=
-    PLAN.metric('bi-people','Can reach a charger',Math.round(t.reach_pct)+'%',`${PLAN.n(t.reach_pop)} of ${PLAN.n(t.population)} residents`)
-   +PLAN.metric('bi-geo-alt-slash','No charger nearby',t.gap,`of ${t.areas} areas`)
-   +PLAN.metric('bi-exclamation-circle','Too few ports',t.thin,`${PLAN.n(t.thin_pop)} residents`)
-   +PLAN.metric('bi-check-circle','Served',t.ok,`${PLAN.n(t.ok_pop)} residents`);
-  PLAN.drawMap('map',{areas:data.areas,stations:data.stations,radius:+el('c-radius').value,popup:areaPopup});
-  el('legend').innerHTML=PLAN.legend(false);
-
-  const first=data.areas.filter(a=>a.status!=='ok');
-  el('priority').innerHTML=first.length
-    ? first.slice(0,6).map((a,i)=>`<li><span class="plan-num">${i+1}</span><div><h3>${APP.esc(a.name)} <small>${APP.esc(a.city)}</small></h3>
-        <p>${PLAN.pill(a.status)}</p><p>${why(a)}</p>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-click="focus" data-args="[${+a.barangay_id}]">Show on map</button></div></li>`).join('')
-      +`<li><span></span><div>${first.length>6?`<button type="button" class="btn btn-sm btn-outline-secondary me-1 mb-1" data-click="seeAll">See all ${first.length}</button>`:''}
-        <a class="btn btn-sm btn-green mb-1" href="${APP.esc(planUrl()+(data.totals.gap?'':'&goal=thin'))}">Find the best sites</a></div></li>`
-    : '<li><span></span><div><p>Nothing needs attention at this distance. Try a shorter one to look closer.</p></div></li>';
-
-  el('bycity').innerHTML=data.by_city.map(c=>`<div class="mb-3"><div class="d-flex justify-content-between flex-wrap" style="font-size:.9rem"><b>${APP.esc(c.city)}</b><span>${Math.round(c.reach_pct)}% of ${PLAN.n(c.population)} residents can reach a charger</span></div>
-      <div class="plan-bar my-1" aria-hidden="true">${['ok','thin','gap'].filter(s=>c[s+'_pop']).map(s=>`<span style="width:${c[s+'_pop']/c.population*100}%;background:var(${PLAN.status[s].color})"></span>`).join('')}</div>
-      <div style="font-size:.84rem;color:var(--muted)">${['ok','thin','gap'].map(s=>`<span class="me-3">${PLAN.dot(s)}${PLAN.status[s].label}: ${PLAN.count(c[s],'area')}</span>`).join('')}</div></div>`).join('');
-}
-
-function filters(){
-  const t=data.totals, was=el('a-status').value;
-  el('a-status').innerHTML=`<option value="">All (${t.areas})</option>`+Object.entries(PLAN.status).map(([k,s])=>`<option value="${k}">${s.label} (${+t[k]})</option>`).join('');
-  el('a-status').value=was;
-}
-function table(){
-  if(!data) return;
-  const q=el('a-q').value.trim().toLowerCase(), st=el('a-status').value, by=el('a-sort').value;
-  let rows=data.areas.filter(a=>(!st||a.status===st)&&(!q||(a.name+' '+a.city).toLowerCase().includes(q)));
-  // An area with no port in reach is worse than any ratio, so it sorts first.
-  if(by==='name') rows.sort((a,b)=>a.name.localeCompare(b.name));
-  else if(by) rows.sort((a,b)=>(b[by]??Infinity)-(a[by]??Infinity)||b.population-a.population);
-  el('a-count').textContent=PLAN.count(rows.length,'area');
-  el('a-tbl').innerHTML=rows.length?rows.map(a=>`<tr>
-    <td><b>${APP.esc(a.name)}</b><div style="font-size:.8rem;color:var(--muted)">${APP.esc(a.city)}</div></td>
-    <td>${PLAN.pill(a.status)}</td><td>${PLAN.n(a.population)}</td>
-    <td>${PLAN.km(a.nearest_km)}<div style="font-size:.8rem;color:var(--muted)">${APP.esc(a.nearest||'')}</div></td>
-    <td>${+a.stations_in_reach}</td><td>${+a.ports_in_reach}</td><td>${a.people_per_port==null?'—':PLAN.n(a.people_per_port)}</td></tr>`).join('')
-    :'<tr><td colspan="7" class="text-center py-4">No area matches. Clear the search or choose another rating.</td></tr>';
-}
-function others(){
-  const s=data.others.reduce((n,o)=>n+(+o.stations),0);
-  el('o-lead').textContent=`${PLAN.count(s,'station')} ${s===1?'is':'are'} in ${PLAN.count(data.others.length,'other city','other cities')}.`;
-  el('o-tbl').innerHTML=data.others.map(o=>`<tr><td>${APP.esc(o.city)}</td><td>${+o.stations}</td><td>${+o.ports}</td></tr>`).join('');
-}
-
-APP.on({load, table, focus:id=>PLAN.focus(id),
-  seeAll(){ el('a-q').value=''; el('a-status').value=''; el('a-sort').value=''; table(); PLAN.openTab('areas'); }});
-PLAN.readUrl(FIELDS);
-PLAN.tabs(id=>{ if(id==='overview') PLAN.resize(); });
-document.addEventListener('themechange',()=>{ if(data) overview(); });
-load();
-</script>

@@ -22,6 +22,26 @@
   const NOTICE_KEY = 'starqe_ai_notice_dismissed';
   let busy = false;
 
+  /* ── Which chat is open ─────────────────────────────────── */
+  /* The server keeps the conversations. This tab only remembers which one
+     it was showing ("new" after New chat), per account, so signing in as
+     someone else never asks for the previous person's chat. */
+  const CHATS    = BASE + '/api/assistant_chats.php';
+  const CHAT_KEY = 'starqe_ai_chat_' + stage.dataset.user;
+  const STARTERS = [...chipsRow.querySelectorAll('.ai-chip')].map(b => b.textContent.trim());
+  let chatId = 0;
+  function setChat(id) {
+    chatId = +id || 0;
+    try { sessionStorage.setItem(CHAT_KEY, chatId || 'new'); } catch (_) {}
+  }
+  /* Every assistant request goes through here, so each one says which chat
+     it belongs to and picks up the id of a chat it started. */
+  async function ask(data) {
+    const res = await APP.post(BASE + '/api/assistant.php', Object.assign({ chat_id: chatId || '' }, data));
+    if (res.success && res.data && res.data.chat_id) { setChat(res.data.chat_id); loadPast(); }
+    return res;
+  }
+
   /* ── Location ───────────────────────────────────────────── */
   /* Asked for on the first send rather than on page load: a permission
      prompt before the user has typed anything reads as an ambush. A
@@ -83,9 +103,22 @@
   /* Every result is a real <button> or <a> rather than a div with a click
      handler: that is what makes it reachable by Tab, operable by Enter and
      Space, and announced as actionable by a screen reader. */
-  function renderCards(list) {
+  function cardList(count) {
     const wrap = document.createElement('div');
     wrap.className = 'ai-cards';
+    // A long list scrolls in its own box, so the answer above it and the
+    // next question stay within reach.
+    if (count > 10) {
+      wrap.classList.add('is-long');
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', count + ' results');
+    }
+    return wrap;
+  }
+
+  function renderCards(list) {
+    const wrap = cardList(list.length);
     list.forEach(s => {
       const sub  = [s.barangay, s.city].filter(Boolean).join(', ');
       // A report row carries its own figure ("3 bookings"); a search
@@ -123,7 +156,7 @@
     setChips([]);
     const dots = typing();
 
-    const res = await APP.post(BASE + '/api/assistant.php', {
+    const res = await ask({
       action: 'book_station',
       station_id: s.station_id,
       when: (searchContext && searchContext.when) || ''
@@ -134,8 +167,7 @@
       bubble('bot', fmt(res.message || 'That did not work. Try another station?'));
       setChips(['Find the nearest station']);
     } else {
-      if (res.data.reply) bubble('bot', fmt(res.data.reply));
-      if (res.data.proposal) renderProposal(res.data.proposal);
+      renderAnswer(res.data);
       setChips(res.data.chips);
     }
     busy = false; sendBtn.disabled = false;
@@ -144,9 +176,42 @@
   /* Bookings link to their own page rather than acting in place. Opening
      a record is a navigation, so it is an <a> with a real href — middle
      click and "open in new tab" keep working. */
+  /* Users, bookings, reports, history and planning areas. A row with a url
+     opens that record; the rest are information only, so they are not
+     buttons. */
+  function renderRows(list) {
+    const wrap = cardList(list.length);
+    list.forEach(r => {
+      const link = r.url && String(r.url).indexOf(BASE + '/') === 0;
+      const el = document.createElement(link ? 'a' : 'div');
+      el.className = 'ai-card' + (link ? '' : ' is-plain');
+      if (link) el.href = r.url;
+      const badge = r.badge ? `<span class="ai-badge ai-badge-${APP.esc(r.badge)}">${APP.esc(r.badge_text || r.badge)}</span>` : '';
+      el.innerHTML = `
+        <span class="ai-card-main">
+          <span class="ai-card-name">${APP.esc(r.title)}</span>
+          <span class="ai-card-sub">${APP.esc(r.sub)}</span>
+        </span>
+        <span class="ai-card-end">${badge}${link ? '<i class="bi bi-chevron-right ai-card-go" aria-hidden="true"></i>' : ''}</span>`;
+      wrap.appendChild(el);
+    });
+    thread.appendChild(wrap);
+    scrollDown();
+  }
+
+  /* One answer, new or reopened. */
+  function renderAnswer(d) {
+    const first = d.reply ? bubble('bot', fmt(d.reply)) : null;
+    if (d.cards && d.cards.length) renderCards(d.cards);
+    if (d.bookings && d.bookings.length) renderBookings(d.bookings);
+    if (d.rows && d.rows.length) renderRows(d.rows);
+    if (d.proposal) renderProposal(d.proposal);
+    // Start reading at the answer, not at the end of a long list under it.
+    if (first && thread.scrollHeight - first.offsetTop > thread.clientHeight) thread.scrollTop = first.offsetTop - thread.offsetTop - 8;
+  }
+
   function renderBookings(list) {
-    const wrap = document.createElement('div');
-    wrap.className = 'ai-cards';
+    const wrap = cardList(list.length);
     list.forEach(b => {
       const a = document.createElement('a');
       a.className = 'ai-card';
@@ -200,13 +265,30 @@
     thread.appendChild(box);
     scrollDown();
 
-    box.querySelector('[data-act="cancel"]').onclick = () => {
+    // From a reopened chat, and since answered, booked or out of date.
+    if (p.open === false) {
       box.querySelector('.ai-prop-actions').remove();
-      box.querySelector('.ai-prop-note').textContent = 'Cancelled — nothing was booked.';
-      bubble('bot', 'No problem. Anything else?');
-      setChips(['Find another station', 'My bookings']);
+      box.querySelector('.ai-prop-hd').textContent = 'Earlier suggestion';
+      box.querySelector('.ai-prop-note').textContent = 'This can no longer be confirmed here. Ask again for a new slot.';
+      return;
+    }
+
+    box.querySelector('[data-act="cancel"]').onclick = async () => {
+      box.querySelector('.ai-prop-actions').remove();
+      box.querySelector('.ai-prop-note').textContent = 'Cancelled. Nothing was booked.';
+      await outcome('');
     };
     box.querySelector('[data-act="confirm"]').onclick = () => confirmBooking(p, box);
+  }
+
+  /* Records what became of a proposal, so a reopened chat does not offer it
+     again. The server words the reply after checking the reference. */
+  async function outcome(ref) {
+    const res = await APP.post(CHATS, { action: 'outcome', chat_id: chatId || '', reference_no: ref });
+    const d = res.success ? res.data
+      : { reply: ref ? 'Your booking request is in. Your reference is **' + ref + '**.' : 'Nothing was booked.', chips: ['My bookings', 'Find another station'] };
+    bubble('bot', fmt(d.reply));
+    setChips(d.chips);
   }
 
   async function confirmBooking(p, box) {
@@ -228,8 +310,7 @@
       const ref = res.data && res.data.reference_no ? res.data.reference_no : '';
       box.querySelector('.ai-prop-note').innerHTML =
         '<i class="bi bi-check-circle text-success me-1"></i>Request sent' + (ref ? ' — reference <b>' + APP.esc(ref) + '</b>' : '') + '.';
-      bubble('bot', fmt('Your booking request is in and waiting for approval. ' + (ref ? 'Your reference is **' + ref + '**. ' : '') + 'You can follow it under My Bookings.'));
-      setChips(['My bookings', 'Find another station']);
+      await outcome(ref);
     } else {
       // The server refused — most often the slot filled up between the
       // proposal and the tap. Show its reason verbatim rather than a
@@ -287,15 +368,19 @@
     // A chip whose label is shorter than the question it asks.
     if (action === 'ask') { send(chip.text); return; }
 
-    if (action !== 'more_stations' || busy) return;
+    const paging = action === 'more_list';
+    if ((action !== 'more_stations' && !paging) || busy) return;
     busy = true; sendBtn.disabled = true;
     toChat();
     setChips([]);
     const dots = typing();
 
     const ctx = searchContext || { filters: {}, offset: 0 };
-    const loc = await getLocation();
-    const res = await APP.post(BASE + '/api/assistant.php', Object.assign({
+    const loc = paging ? null : await getLocation();
+    const res = await ask(paging ? {
+      action, list: chip.list, offset: chip.offset, mine: chip.mine ? 1 : '',
+      filters: JSON.stringify(chip.filters || {})
+    } : Object.assign({
       action: 'more_stations',
       offset: ctx.offset || 0,
       lat: loc ? loc.lat : '',
@@ -304,10 +389,9 @@
 
     dots.remove();
     if (!res.success) {
-      bubble('bot', fmt(res.message || 'Could not load more stations.'));
+      bubble('bot', fmt(res.message || 'Could not load more.'));
     } else {
-      if (res.data.reply) bubble('bot', fmt(res.data.reply));
-      if (res.data.cards && res.data.cards.length) renderCards(res.data.cards);
+      renderAnswer(res.data);
       searchContext = res.data.context || null;
       setChips(res.data.chips);
     }
@@ -329,7 +413,7 @@
     const dots = typing();
 
     const loc = await getLocation();
-    const res = await APP.post(BASE + '/api/assistant.php', {
+    const res = await ask({
       message: text,
       prev: searchContext ? JSON.stringify(searchContext) : '',
       lat: loc ? loc.lat : '',
@@ -342,10 +426,7 @@
       bubble('bot', fmt(res.message || 'Something went wrong. Try again?'));
     } else {
       const d = res.data;
-      if (d.reply) bubble('bot', fmt(d.reply));
-      if (d.cards && d.cards.length) renderCards(d.cards);
-      if (d.bookings && d.bookings.length) renderBookings(d.bookings);
-      if (d.proposal) renderProposal(d.proposal);
+      renderAnswer(d);
       // Replaced on a new search, cleared when the answer was not one, so
       // "show more" can never page through a list that is no longer on
       // screen.
@@ -357,6 +438,95 @@
     sendBtn.disabled = false;
     input.focus();
   }
+
+  /* ── Past chats ─────────────────────────────────────────── */
+  const pastBtn  = document.getElementById('ai-past');
+  const pastList = document.getElementById('ai-past-list');
+  const side     = document.getElementById('ai-side');
+
+  /* Beside the chat on wide screens, where opening and closing has no
+     effect; behind the Chats button on narrow ones. */
+  function togglePast(open) {
+    side.classList.toggle('is-open', open);
+    pastBtn.setAttribute('aria-expanded', String(open));
+  }
+  function markOpen() {
+    pastList.querySelectorAll('.ai-past-row').forEach(r => {
+      const on = +r.dataset.id === chatId;
+      r.classList.toggle('is-open', on);
+      const b = r.querySelector('.ai-past-open');
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  function newChat() {
+    if (busy) return;
+    togglePast(false);
+    setChat(0);
+    markOpen();
+    searchContext = null;
+    thread.innerHTML = '';
+    stage.classList.remove('is-chat', 'is-loading');
+    setChips(STARTERS);
+    input.focus();
+  }
+
+  /* quiet: opening on page load, where a missing chat is not news. */
+  async function openChat(id, quiet) {
+    if (busy) return;
+    busy = true; sendBtn.disabled = true;
+    togglePast(false);
+    const res = await APP.get(CHATS, { chat_id: id });
+    busy = false; sendBtn.disabled = false;
+    stage.classList.remove('is-loading');
+    if (!res.success) {
+      if (quiet) setChat(0); else APP.toast(res.message, 'error');
+      return;
+    }
+    setChat(id);
+    markOpen();
+    thread.innerHTML = '';
+    toChat();
+    const msgs = res.data.messages;
+    msgs.forEach(m => m.sender === 'user' ? bubble('me', APP.esc(m.body)) : renderAnswer(m));
+    const last = msgs[msgs.length - 1] || {};
+    searchContext = last.context || null;
+    setChips(last.chips);
+    scrollDown();
+  }
+
+  let listAsk = 0;
+  async function loadPast() {
+    const mine = ++listAsk;
+    const res = await APP.get(CHATS);
+    if (mine !== listAsk) return;   // a newer list is on its way
+    if (!res.success) { if (!pastList.children.length) pastList.textContent = res.message; return; }
+    if (!res.data.length) { pastList.textContent = 'Your chats will be listed here.'; return; }
+    pastList.innerHTML = '';
+    res.data.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'ai-past-row';
+      row.dataset.id = c.chat_id;
+      row.innerHTML = `
+        <button type="button" class="ai-past-open" title="${APP.esc(c.title)}"><span>${APP.esc(c.title)}</span><small>${APP.esc(c.when)}</small></button>
+        <button type="button" class="ai-past-del" aria-label="Delete chat: ${APP.esc(c.title)}"><i class="bi bi-trash" aria-hidden="true"></i></button>`;
+      row.querySelector('.ai-past-open').onclick = () => openChat(c.chat_id);
+      row.querySelector('.ai-past-del').onclick = () => APP.confirm(
+        `Delete <b>${APP.esc(c.title)}</b>? This cannot be undone.`, async () => {
+          const del = await APP.post(CHATS, { action: 'delete', chat_id: c.chat_id });
+          if (!del.success) { APP.toast(del.message, 'error'); return; }
+          row.remove();
+          if (!pastList.children.length) pastList.textContent = 'Your chats will be listed here.';
+          if (c.chat_id === chatId) newChat();
+        }, 'Delete chat', { ok: 'Delete', danger: true });
+      pastList.appendChild(row);
+    });
+    markOpen();
+  }
+
+  document.getElementById('ai-new').addEventListener('click', newChat);
+  pastBtn.addEventListener('click', () => togglePast(!side.classList.contains('is-open')));
+  loadPast();
 
   /* ── Composer behaviour ─────────────────────────────────── */
   function autoGrow() {
@@ -390,4 +560,12 @@
   }
 
   autoGrow();
+
+  /* Pick up where this tab left off, or at the latest chat after signing
+     in again. */
+  setChips(STARTERS);
+  let saved = null;
+  try { saved = sessionStorage.getItem(CHAT_KEY); } catch (_) {}
+  const reopen = saved === 'new' ? 0 : (+saved || +stage.dataset.latest);
+  if (reopen) { stage.classList.add('is-loading'); openChat(reopen, true); }
 })();

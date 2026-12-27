@@ -84,7 +84,6 @@ document.documentElement.dataset.bsTheme=t||(matchMedia('(prefers-color-scheme: 
             </div>
         <?php else: ?>
             <a href="<?= BASE_URL ?>/login.php" data-primary class="nav-link">Sign in</a>
-            <a href="<?= BASE_URL ?>/register.php" class="nav-link btn-nav-cta">Create account</a>
         <?php endif; ?>
         <button type="button" class="theme-btn" data-click="toggleTheme" aria-label="Switch between light and dark"><i class="bi bi-moon" aria-hidden="true"></i><i class="bi bi-sun" aria-hidden="true"></i></button>
     </div>

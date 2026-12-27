@@ -1,6 +1,7 @@
 <?php
 require_once '../config/config.php';
 require_once '../includes/assistant.php';
+require_once '../includes/assistant_chats.php';
 header('Content-Type: application/json; charset=UTF-8');
 
 // Guests may chat and search — only booking needs an account, and that is
@@ -15,6 +16,13 @@ sweepStaleBookings();
 // How many station cards one answer shows. Small enough that a reply
 // stays readable in a chat column, with paging for the rest.
 const AI_PAGE = 5;
+
+// Sends an answer, saving the exchange first when someone is signed in.
+// $said is what they typed or tapped; null when a button continued a list.
+function aiSend(array $out, ?string $said = null): void {
+    if (isUser()) $out['chat_id'] = aiChatSave(currentUserId(), (int)($_POST['chat_id'] ?? 0), $said, $out);
+    jsonOut(true, 'ok', $out);
+}
 
 // "DC stations in Pasig" — the connector and operator go before the noun,
 // the place after it.
@@ -32,7 +40,8 @@ function aiPlural(int $n, string $word): string {
 // after it, so "show more" keeps the question's filters.
 function aiStationPage(array $entities, ?float $lat, ?float $lng, int $offset, bool $saidOpen = false): array {
     $filters = aiCleanFilters($entities);
-    $rows  = aiFindStations($filters, $lat, $lng, AI_PAGE, $offset);
+    $every = !empty($filters['any_status']) && empty($filters['status']);
+    $rows  = aiFindStations($filters, $lat, $lng, $every ? 100 : AI_PAGE, $offset);
     $total = aiCountStations($filters);
     $shown = $offset + count($rows);
     $left  = max(0, $total - $shown);
@@ -68,8 +77,21 @@ function aiStationPage(array $entities, ?float $lat, ?float $lng, int $offset, b
 
     $top  = $rows[0];
     $near = $top['distance'] !== null;
+    if ($every) {
+        // Shown in place of a distance on stations that cannot be booked.
+        foreach ($out['cards'] as &$c) {
+            if ($c['status'] !== 'available') $c['metric'] = $c['status'] === 'maintenance' ? 'Under maintenance' : ucfirst($c['status']);
+            elseif ((int)$c['available_ports'] < 1) $c['metric'] = 'Full';
+        }
+        unset($c);
+    }
     if ($offset > 0) {
         $out['reply'] = 'Here ' . (count($rows) === 1 ? 'is 1 more' : 'are ' . count($rows) . ' more') . "$scope ($shown of $total).";
+    } elseif ($every) {
+        $free = aiCountStations(array_diff_key($filters, ['any_status' => 1]));
+        $out['reply'] = ($total === 1 ? 'There is **1' : "Here are all **$total") . " {$before}station" . ($total === 1 ? '' : 's') . "**$scope"
+            . ($sort === 'price' ? ', cheapest first' : ($sort === 'power' ? ', fastest first' : ($total > 1 ? ', listed by city' : ''))) . ". $free can be booked now."
+            . ($left > 0 ? ' These are the first ' . count($rows) . '.' : '');
     } elseif ($status !== '') {
         $out['reply'] = $total === 1 ? "1 {$before}station{$scope} is{$word}:" : "$total {$before}stations{$scope} are{$word}:";
     } elseif ($sort === 'price') {
@@ -97,7 +119,7 @@ function aiStationPage(array $entities, ?float $lat, ?float $lng, int $offset, b
 
     $chips = [];
     if ($left > 0) {
-        $chips[] = ['label' => 'Show ' . min(AI_PAGE, $left) . " more ($left left)", 'action' => 'more_stations'];
+        $chips[] = ['label' => 'Show ' . min($every ? 100 : AI_PAGE, $left) . " more ($left left)", 'action' => 'more_stations'];
     }
     if ($status === '') {
         if ($total > 1 && $sort !== 'price') $chips[] = 'Cheapest' . ($scope ?: ' station');
@@ -176,18 +198,29 @@ $lng = isset($_POST['lng']) && $_POST['lng'] !== '' ? (float)$_POST['lng'] : nul
 // city, barangay and connector the original question asked for.
 if (($_POST['action'] ?? '') === 'more_stations') {
     $page = aiStationPage($_POST, $lat, $lng, intVal($_POST['offset'] ?? 0));
-    jsonOut(true, 'ok', [
+    aiSend([
         'intent' => 'find_nearest', 'confidence' => 1, 'bookings' => [], 'proposal' => null,
         'reply' => $page['reply'], 'cards' => $page['cards'], 'chips' => $page['chips'],
         'context' => $page['context'],
     ]);
 }
 
+// Next page of users, bookings, reports or history. Whose rows may be read
+// is worked out here again; the button only says which list and filters.
+if (($_POST['action'] ?? '') === 'more_list') {
+    $list = (string)($_POST['list'] ?? '');
+    if (!isUser() || !in_array($list, AI_LISTS, true)) jsonOut(false, 'That list is not available.', null, 403);
+    if ($list === 'users' && !isAdmin()) jsonOut(false, 'Only administrators can see accounts.', null, 403);
+    $f = json_decode((string)($_POST['filters'] ?? ''), true);
+    $scope = isAdmin() && empty($_POST['mine']) ? null : currentUserId();
+    aiSend(aiList($list, aiCleanList(is_array($f) ? $f : []), $scope, (int)($_POST['offset'] ?? 0)) + ['intent' => 'list']);
+}
+
 $REGISTER = ['label' => 'Create account', 'action' => 'navigate', 'url' => BASE_URL . '/register.php'];
 
 if (($_POST['action'] ?? '') === 'book_station') {
     if (!isUser()) {
-        jsonOut(true, 'ok', ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'proposal' => null,
+        aiSend(['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'proposal' => null,
             'reply' => 'You will need an account to book — it takes about a minute. Want to register?',
             'chips' => [$REGISTER, 'Find stations instead']]);
     }
@@ -197,8 +230,9 @@ if (($_POST['action'] ?? '') === 'book_station') {
 
     // Re-checked rather than assumed: the card may have been on screen a
     // while, and the station can have filled up or gone offline since.
-    if ($why = aiBlocked($s)) jsonOut(true, 'ok', aiRefusal($s, $why));
-    jsonOut(true, 'ok', aiProposal($s, aiEntities(aiNorm(mb_substr((string)($_POST['when'] ?? ''), 0, 500)))) + ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'chips' => []]);
+    if ($why = aiBlocked($s)) aiSend(aiRefusal($s, $why), 'Book ' . $s['station_name']);
+    aiSend(aiProposal($s, aiEntities(aiNorm(mb_substr((string)($_POST['when'] ?? ''), 0, 500)))) + ['intent' => 'book_nearest', 'confidence' => 1, 'cards' => [], 'chips' => []],
+        'Book ' . $s['station_name']);
 }
 
 $message = trim((string)($_POST['message'] ?? ''));
@@ -222,7 +256,7 @@ $ask = fn(array $a) => ['label' => mb_strlen($a['question']) > 48 ? mb_substr($a
 // `proposal` renders as a confirm-before-booking card, `chips` are the
 // tappable follow-ups that keep a conversation moving without typing.
 $out = ['intent' => $intent, 'confidence' => $conf, 'reply' => '', 'cards' => [],
-        'bookings' => [], 'proposal' => null, 'chips' => [], 'context' => null];
+        'bookings' => [], 'rows' => [], 'proposal' => null, 'chips' => [], 'context' => null];
 
 $DEFAULT_CHIPS = ['Find the nearest station', 'Book the nearest station', 'My bookings', 'How much per kWh?'];
 
@@ -236,6 +270,30 @@ $dist = function ($d): string {
 };
 
 switch ($intent) {
+
+    case 'list': {
+        $ops = $route['ops'];
+        if (!isUser()) { $out['reply'] = 'Sign in and I can show that.'; $out['chips'] = ['Find stations instead']; break; }
+        if ($ops['list'] === 'users' && !isAdmin()) {
+            $out['reply'] = 'Only administrators can see the list of accounts. I can show your own bookings, reports and activity.';
+            $out['chips'] = ['All my bookings', 'My reports', 'My activity'];
+            break;
+        }
+        // Two conditions, not one: "mine" comes from the wording, the admin
+        // check from the session.
+        $out = array_merge($out, aiList($ops['list'], $ops['filters'], isAdmin() && !$ops['mine'] ? null : currentUserId()));
+        break;
+    }
+
+    case 'plan':
+        if (!isAdmin()) { $out['reply'] = 'Planning figures are for administrators.'; $out['chips'] = $DEFAULT_CHIPS; break; }
+        $out = array_merge($out, aiPlanAnswer($route['ops']['plan']));
+        break;
+
+    case 'admin_only':
+        $out['reply'] = 'Planning new stations is part of the admin area, so I cannot answer that on your account. I can show you where the current stations are.';
+        $out['chips'] = ['Show all stations', 'Which cities do you cover?'];
+        break;
 
     case 'greeting':
         $who = isUser() ? ' ' . explode(' ', currentName())[0] : '';
@@ -273,13 +331,17 @@ switch ($intent) {
             . "**Finding a charger**\n"
             . "\"where can I charge\" · \"nearest DC fast charger\" · \"cheapest in Makati\" · \"is SM Megamall available\"\n\n"
             . "**Booking**\n"
-            . "\"book the nearest station\" · \"book SM Megamall on Friday at 3pm for 2 hours\" · \"my bookings\"\n\n"
+            . "\"book the nearest station\" · \"book SM Megamall on Friday at 3pm for 2 hours\" · \"my bookings\" · \"all my bookings\"\n\n"
             . "**Numbers**\n"
             . "\"how many stations do we have\" · \"station report for 2026\" · \"how much per kWh\"\n\n"
             . "**Your account**\n"
             . "\"my activity\" · \"when did I last log in\" · \"has anyone accessed my account\"\n\n"
             . "**About the service**\n"
             . "\"what is STARQE\" · \"how do I book\" · \"which cities do you cover\" · \"AC vs DC\"\n\n"
+            . (isAdmin() ? "**Administration**\n"
+                . "\"list of users\" · \"all bookings this month\" · \"pending reports\" · \"history logs today\"\n\n"
+                . "**Planning**\n"
+                . "\"coverage in Pasig\" · \"which areas have no charger\" · \"where should we build next\" · \"how many stations to cover 80%\"\n\n" : '')
             . "Filipino works too — try \"saan may malapit na charger\" or \"ilan ang stations\".";
         $out['chips'] = ['How many stations do we have?', 'What is STARQE?', 'Find the nearest station', 'AC vs DC?'];
         break;
@@ -823,4 +885,4 @@ switch ($intent) {
                          'Book the nearest station', 'What is STARQE?', 'How do I book?'];
 }
 
-jsonOut(true, 'ok', $out);
+aiSend($out, $message);

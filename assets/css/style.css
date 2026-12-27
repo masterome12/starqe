@@ -126,8 +126,7 @@ img{max-width:100%}
 .starqe-navbar .nav-link{color:#cfdded!important;padding:.4rem .85rem!important;border-radius:var(--r-sm);font-size:.9rem;font-weight:500;transition:background .18s,color .18s}
 .starqe-navbar .nav-link:hover{background:rgba(255,255,255,.1);color:#fff!important}
 .starqe-navbar .nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
-.btn-nav-cta{background:#fff!important;color:#123e73!important;padding:.42rem 1.2rem!important;border-radius:var(--r-pill);font-weight:500}
-.btn-nav-cta:hover{background:#e4edf8!important;color:#123e73!important}
+.starqe-navbar .nav-link{white-space:nowrap}
 .theme-btn{background:none;border:none;color:#cfdded;width:38px;height:38px;border-radius:var(--r-sm);font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .theme-btn:hover{background:rgba(255,255,255,.1);color:#fff}
 [data-bs-theme=dark] .theme-btn .bi-moon,:root:not([data-bs-theme=dark]) .theme-btn .bi-sun{display:none}
@@ -499,6 +498,28 @@ img{max-width:100%}
 @media(max-width:575.98px){.home-row{flex-wrap:wrap}.home-row-main{flex-basis:100%}.home-row-num{text-align:left}.home-row .btn{margin-left:auto}.home-map{height:220px}}
 /* ─── FOOTER ─────────────────────────────────────────────── */
 .site-footer{background:var(--blue-deep);padding:2rem 0 1.25rem;color:#c5d5e6;font-size:.9rem}
+.site-footer{container-type:inline-size;transition:padding-left .2s}
+/* The sidebar is fixed, so the footer has to start beside it, as the page does. */
+@media(min-width:992px){
+  :is(.admin-wrap,.with-sidebar) ~ .site-footer{padding-left:var(--sidebar-w)}
+  :is(.admin-wrap,.with-sidebar).collapsed ~ .site-footer{padding-left:var(--sidebar-w-collapsed)}
+  :is(.admin-wrap,.with-sidebar) ~ .site-footer>.container{max-width:none;padding-inline:1.75rem}
+}
+/* Columns follow the footer's own width, not the window's: beside the
+   sidebar, or zoomed in, it is much narrower than the window. */
+.footer-cols{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:1.25rem 2rem}
+.footer-cols>div{min-width:0}
+.footer-about p{max-width:300px;margin:.4rem 0 0}
+.footer-contact .footer-link{overflow-wrap:anywhere;margin-bottom:0}
+@container (max-width:760px){
+  .footer-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .footer-about{grid-column:1/-1}
+  .footer-about p{max-width:none}
+}
+@container (max-width:520px){
+  .footer-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer-contact{grid-column:1/-1}
+}
 .footer-brand{font-size:1.1rem;font-weight:700;color:#fff}
 .footer-heading{font-size:.9rem;font-weight:600;color:#fff;margin-bottom:.5rem}
 .footer-link{color:#c5d5e6;display:block;margin-bottom:.3rem}
@@ -587,7 +608,7 @@ img{max-width:100%}
   /* Keep the primary destinations reachable. index.php and map.php have
      no sidebar, so hiding every nav link here previously left a logged-in
      user on those pages with no route to Map/Dashboard at all. */
-  .starqe-navbar .nav-link:not(.btn-nav-cta):not([data-primary]){display:none}
+  .starqe-navbar .nav-link:not([data-primary]){display:none}
   .starqe-navbar .nav-link[data-primary]{padding:.4rem .55rem!important}
   .starqe-navbar .nav-link[data-primary] span{display:none}
   /* Stack the map's filter row instead of squeezing two <select> dropdowns
@@ -705,6 +726,26 @@ a.s-item-main,a.s-item-main:hover{color:inherit;text-decoration:none}
 .plan-bar span{display:block;height:100%}
 .plan-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:.45rem}
 .plan-pin{width:28px;height:28px;border-radius:50%;background:#1d5fad;border:2px solid #fff;color:#fff;font:700 13px/24px var(--font-b);text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.plan-pin.is-trial{width:34px;height:34px;line-height:30px;font-size:12px;cursor:grab}
+.plan-pin.is-site{width:32px;height:32px;line-height:28px;cursor:grab}
+.plan-pin.is-mine,.plan-num.is-mine{background:#7a3e9d}
+.plan-versus{font-size:.95rem;font-weight:600;color:var(--ink);margin:0 0 .3rem}
+.plan-never{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;padding:.6rem 1.2rem;border-bottom:1px solid var(--border);font-size:.86rem}
+.plan-never .btn{margin:0!important;padding:.1rem .5rem}
+.plan-controls>.plan-range{flex:2 1 300px;max-width:440px}
+.plan-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.plan-range .plan-row{flex-wrap:nowrap}
+.plan-range .form-range{flex:1;min-width:0}
+.plan-range .inp{width:5.4rem;flex:none}
+.plan-check{align-self:center;font-size:.9rem}
+.plan-check label{display:block;margin:.15rem 0}
+.plan-reach{font-size:.86rem;font-weight:600;color:var(--ink-soft);margin-right:.4rem}
+.plan-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.7rem 1rem;border-bottom:1px solid var(--border)}
+.plan-hint{flex:1 0 100%;font-size:.85rem;color:var(--ink-soft)}
+.plan-map.is-placing,.plan-map.is-placing .leaflet-interactive{cursor:crosshair}
+.plan-popup .leaflet-popup-content{width:230px!important}
+.plan-ports{width:5.4rem;padding:.3rem .5rem}
+.plan-sort{width:auto;padding:.25rem .5rem;font-size:.82rem;font-weight:400}
 .plan-help{max-width:72ch}
 .plan-help h2{font-size:1.05rem;margin:1.4rem 0 .35rem}
 .plan-help h2:first-child{margin-top:0}

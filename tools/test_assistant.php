@@ -452,6 +452,69 @@ foreach ($ROUTE as $c) {
     if (isset($c[3]) && (count($got['stations']) !== 1 || strpos($got['stations'][0]['station_name'], $c[3]) === false)) $bad2 = true;
     if ($bad2) $rf[] = [$c[0], $c[1], $got['intent'], json_encode($got['entities']), implode(', ', array_column($got['stations'], 'station_name'))];
 }
+// Records and planning. [message, op, list or plan kind, filters or
+// settings that must be present, own rows only]
+$OPS = [
+    ['history logs',                              'list', 'history',  [], false],
+    ['history logs today',                        'list', 'history',  ['period' => 'today'], false],
+    ['my history logs',                           'list', 'history',  [], true],
+    ['who logged in today',                       'list', 'history',  ['kind' => 'LOGIN'], false],
+    ['list of users',                             'list', 'users',    [], false],
+    ['can i see all users',                       'list', 'users',    [], false],
+    ['disabled users',                            'list', 'users',    ['status' => 'disabled'], false],
+    ['reports',                                   'list', 'reports',  [], false],
+    ['pending reports',                           'list', 'reports',  ['status' => 'pending'], false],
+    ['all bookings',                              'list', 'bookings', [], false],
+    ['show all bookings not only nearest',        'list', 'bookings', [], false],
+    ['all my bookings',                           'list', 'bookings', [], true],
+    ['bookings in pasig',                         'list', 'bookings', ['city' => 'Pasig'], false],
+    ['coverage in pasig',                         'plan', 'summary',  ['city' => 'Pasig']],
+    ['what percentage of people have a charger nearby', 'plan', 'summary', []],
+    ['which areas have no charger',               'plan', 'gaps',     []],
+    ['which barangays are uncovered within 1.5 km', 'plan', 'gaps',   ['radius' => 1.5]],
+    ['which areas have too few ports',            'plan', 'thin',     []],
+    ['is tondo covered',                          'plan', 'area',     []],
+    ['which city has better coverage',            'plan', 'cities',   []],
+    ['farthest area from a charger',              'plan', 'far',      []],
+    ['how is coverage calculated',                'plan', 'rating',   []],
+    ['does coverage use road distance',           'plan', 'rating',   []],
+    ['where should we build next',                'plan', 'sites',    []],
+    ['best 3 sites in pasig within 2 km',         'plan', 'sites',    ['p' => 3, 'city' => 'Pasig', 'radius' => 2.0]],
+    ['how many stations are needed to cover 80% of people', 'plan', 'need', ['goal_pct' => 80]],
+    ['should we build in tondo',                  'plan', 'area',     []],
+    ['how does the siting optimiser work',        'plan', 'how',      []],
+    ['does the optimiser consider flood risk',    'plan', 'factors',  []],
+    ['compare greedy and annealing',              'plan', 'compare',  []],
+];
+$of = [];
+foreach ($OPS as $c) {
+    $got = aiRoute($c[0], true)['ops'] ?? null;
+    $in  = $got['plan'] ?? $got['filters'] ?? [];
+    $ok  = $got && $got['op'] === $c[1] && ($got['list'] ?? $got['plan']['kind'] ?? '') === $c[2] && (!isset($c[4]) || $got['mine'] === $c[4]);
+    foreach ($c[3] as $k => $v) if (($in[$k] ?? null) != $v) $ok = false;
+    if (!$ok) $of[] = "\"$c[0]\" -> " . json_encode($got);
+    // Anyone else gets their own rows or no answer from here, never everyone's.
+    $user = aiRoute($c[0], false)['ops'] ?? null;
+    if ($user && ($user['op'] === 'plan' || ($user['op'] === 'list' && $user['list'] !== 'users' && !$user['mine']))) $of[] = "not an administrator: \"$c[0]\" -> " . json_encode($user);
+}
+// These still belong to the articles, pages and actions.
+foreach (['how do i add a station' => 'kb', 'what is the siting optimiser' => 'page_help', 'open the coverage planner' => 'page_help',
+          'manage users' => 'page_help', 'report a problem' => 'report_issue', 'my bookings' => 'my_bookings', 'cancel my booking' => 'cancel_booking',
+          'when did i last log in' => 'login_history', 'which areas do you cover' => 'coverage_areas', 'station report for 2026' => 'station_report'] as $m => $want) {
+    $g = aiRoute($m, true)['intent'];
+    if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
+}
+if ((aiRoute('show all stations', true)['entities']['any_status'] ?? '') !== '1')        $of[] = 'all stations left out the busy ones';
+if (isset(aiRoute('show all available stations', true)['entities']['any_status']))       $of[] = 'available stations included the busy ones';
+// A follow-up changes only what it mentions.
+$pv = aiCleanContext(['plan' => ['kind' => 'sites', 'city' => 'Pasig', 'radius' => 1.5, 'p' => 3]]);
+$g  = aiRoute('how about manila', true, $pv)['ops']['plan'] ?? [];
+if (($g['city'] ?? '') !== 'Manila' || ($g['radius'] ?? 0) != 1.5 || ($g['kind'] ?? '') !== 'sites') $of[] = 'follow-up city: ' . json_encode($g);
+$g  = aiRoute('within 2 km', true, $pv)['ops']['plan'] ?? [];
+if (($g['radius'] ?? 0) != 2 || ($g['city'] ?? '') !== 'Pasig' || ($g['p'] ?? 0) !== 3)  $of[] = 'follow-up distance: ' . json_encode($g);
+if (aiCleanPlan(['kind' => 'x']) !== null || aiCleanList(['status' => "x' OR 1=1", 'kind' => '%']) !== []) $of[] = 'tampered settings were accepted';
+printf("\n== records and planning ==\n  %s\n", $of ? 'FAIL ' . implode("\n  FAIL ", $of) : count($OPS) . ' questions passed');
+
 // Follow-ups keep the last question's filters; a new city replaces the old.
 $prev = aiCleanContext('{"intent":"price_query","filters":{"city":"Makati","charging_type":"DC"}}');
 $got  = aiRoute('how about pasig', false, $prev);
@@ -485,4 +548,4 @@ if ("$late[date] $late[time]" !== '2026-12-27 06:00') $sf[] = "late night -> $la
 if (empty(aiNextSlot(['date' => '2027-06-01', 'time' => '10:00'], $now)['too_far'])) $sf[] = 'a date months away was accepted';
 printf("\n== slots, fixed clock ==\n  %s\n", $sf ? 'FAIL ' . implode("\n  FAIL ", $sf) : (count($SLOTS) + 2) . ' passed');
 
-exit($rf || $sf || $fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);
+exit($of || $rf || $sf || $fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);
