@@ -44,14 +44,9 @@ define('APP_FOLDER', 'starqe'); // change if your folder name differs
 
 ## 4. Log in
 
-Demo accounts (seeded by `starqe_db.sql`, password `password` for both):
+`starqe_db.sql` creates demo accounts.
 
-| Role  | Email              |
-|-------|--------------------|
-| Admin | admin@starqe.ph    |
-| User  | juan@example.com   |
-
-**Change or remove these before any real deployment.**
+**Change or remove them before any real deployment.**
 
 ## 5. Run the checks
 
