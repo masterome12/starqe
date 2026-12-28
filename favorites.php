@@ -1,12 +1,11 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
-$pageTitle='Favorites'; $activePage='favorites'; $settings=getSettings();
+$pageTitle='Favorites'; $activePage='favorites';
 $favs=dbAll('SELECT f.*,s.station_name,s.address,s.city,s.status,s.charging_type,s.available_ports,s.total_ports,s.price_per_kwh,s.station_id FROM favorites f JOIN stations s ON f.station_id=s.station_id WHERE f.user_id=? ORDER BY f.created_at DESC',[currentUserId()]);
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:960px;margin:0 auto">
   <?= breadcrumbs([['label'=>'Favorites']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">

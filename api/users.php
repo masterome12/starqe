@@ -63,7 +63,6 @@ if ($method === 'POST') {
                 jsonOut(false,'That email is already registered to another account.');
             }
             $data[]='email=?'; $params[]=$email;
-            $_SESSION['email']=$email;
         }
         if (!$data) jsonOut(false,'Nothing to update.');
         $params[]=currentUserId();

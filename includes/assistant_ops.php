@@ -4,7 +4,7 @@
 // Two kinds of question the rest of the assistant had no live answer for:
 //
 //   lists   users, all bookings, reports, history logs
-//   plan    what the Coverage Planner and Siting Optimiser know
+//   plan    what the Urban Planner knows
 //
 // aiOpsRoute() recognises them and returns the filters; the aiList and
 // aiPlan functions run them. Planning goes through includes/siting.php, the
@@ -46,9 +46,6 @@ function aiPeriodRange(?string $p): ?array {
 // An account named in the message. Two matching names beat one, and a name
 // several people share is left alone rather than guessed at.
 function aiUserMatch(string $norm): ?array {
-    if (preg_match('/\b[a-z0-9._%+-]+@[a-z0-9.-]+\b/', $norm, $m)) {
-        return dbOne('SELECT user_id, fullname FROM users WHERE LOWER(email)=?', [$m[0]]);
-    }
     $said = array_flip(explode(' ', preg_replace("/'s\\b/", '', $norm)));
     $best = 0; $hits = [];
     foreach (dbAll('SELECT user_id, fullname FROM users') as $u) {
@@ -105,8 +102,16 @@ function aiPlanNumbers(string $raw, string $norm, bool $bare = false): array {
     return $o;
 }
 
+// An email address in the message as typed; aiNorm() drops the @ and dots.
+function aiEmail(string $raw): ?string {
+    return preg_match('/[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+/i', $raw, $m) ? $m[0] : null;
+}
+
 // The answer's filters, or null when this is some other question.
 function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $prev): ?array {
+    // The address picks the account; its words are not part of the question.
+    $email = $isAdmin ? aiEmail($raw) : null;
+    if ($email !== null) $norm = aiFixTypos(aiNorm($raw = str_replace($email, ' ', $raw)));
     $has   = fn(string $w) => (bool)preg_match('/\b(' . $w . ')\b/u', $norm);
     $words = substr_count($norm, ' ') + 1;
 
@@ -136,6 +141,11 @@ function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $p
 
     $mine   = $has('my|mine|ko|akin|did i|have i|i have|i made|i filed|i did|i booked');
     $who    = $isAdmin && !$mine ? aiUserMatch($norm) : null;
+    if ($email !== null) {
+        $who = dbOne('SELECT user_id, fullname FROM users WHERE email=?', [$email]);
+        if (!$who) return ['op' => 'no_account', 'email' => $email];
+        $mine = false;
+    }
     $period = aiPeriod($norm);
     $month  = !empty($e['year']) ? (string)$e['year'] : null;
     $f      = array_filter(['user_id' => $who['user_id'] ?? null, 'period' => $period, 'year' => $month]);
@@ -185,7 +195,7 @@ function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $p
         ])];
     }
     // "Who is Juan Dela Cruz"
-    if ($who && $words <= 6 && $has('who|find|search|info|information|details|about')) return $list('users');
+    if ($who && $words <= 6 && ($norm === '' || $has('who|find|search|info|information|details|about'))) return $list('users');
     return null;
 }
 
@@ -195,7 +205,7 @@ function aiPlanRoute(string $raw, string $norm, array $e, bool $isAdmin): ?array
     if ($has('book|reserve|price|cost|magkano|do you cover|export|download|save|delete')) return null;
 
     $named   = $has('siting|optimi[sz]er|optimi[sz]e|optimi[sz]ation|optimal|annealing|qubo');
-    $planner = $has('coverage planner|planner');
+    $planner = $has('planner');
     $site    = $has('stations?|chargers?|sites?|locations?|charging');
     $build   = ($site && ($has('build|expand|expansion|invest') || $has('new stations?|new chargers?|new sites?|more stations|additional stations?')))
             || preg_match('/\bwhere (should|to|do|can|could|would)\b.*\b(build|put|place|install|locate|add|expand)\b/', $norm)
@@ -246,7 +256,7 @@ function aiPlanRoute(string $raw, string $norm, array $e, bool $isAdmin): ?array
     if (($plan['goal'] ?? '') === 'thin') return $go('thin');
     if ($has('how many|percent|percentage|population|people|residents') || strpos($raw, '%') !== false) return $go('summary');
     if ($noCharger || $has('gaps?|uncovered|unserved|worst|priority|priorities|urgent|badly served|poorly served|not covered|not served')) return $go('gaps');
-    // Bare "coverage planner" is a request for the page.
+    // Bare "urban planner" is a request for the page.
     if ($planner && $words <= 3 && !$city) return null;
     if ($has('what is') && !$city && !$has('current|our|the coverage (of|in|for|rate|now)')) return null;
     // "Coverage area" and the like are asking where STARQE operates.
@@ -428,10 +438,12 @@ function aiPlanAnswer(array $q): array {
     $within = 'within ' . $km($radius);
     $in     = $city ? " in $city" : ' in ' . implode(' and ', aiPlanCities());
     $siting = in_array($q['kind'], AI_SITING_KINDS, true);
+    // The page counts ports, and a new station there has two unless changed.
     $link   = array_filter(['city' => $city, 'radius' => $radius,
-                            'p' => $siting ? ($q['p'] ?? null) : null, 'goal' => $siting ? ($q['goal'] ?? null) : null]);
-    $open   = ['label' => $siting ? 'Open Siting Optimiser' : 'Open Coverage Planner', 'action' => 'navigate',
-               'url' => BASE_URL . '/admin/' . ($siting ? 'siting' : 'coverage') . '.php' . ($link ? '?' . http_build_query($link) : '')];
+                            'ports' => $siting && isset($q['p']) ? max(2, min(60, $q['p'] * 2)) : null,
+                            'weight' => $siting && ($q['goal'] ?? '') === 'thin' ? 50 : null]);
+    $open   = ['label' => $siting ? 'Compare plans' : 'Open Urban Planner', 'action' => 'navigate',
+               'url' => BASE_URL . '/admin/planner.php' . ($link ? '?' . http_build_query($link) : '') . ($siting ? '#compare' : '')];
     $out    = ['admin' => true, 'rows' => [], 'context' => ['plan' => $q], 'chips' => [$open]];
     $rating = ['gap' => 'No charger nearby', 'thin' => 'Too few ports', 'ok' => 'Served'];
     $row    = fn(array $a) => ['title' => $a['name'] . ', ' . $a['city'], 'badge' => $a['status'], 'badge_text' => $rating[$a['status']],
@@ -445,7 +457,7 @@ function aiPlanAnswer(array $q): array {
     }
 
     if ($q['kind'] === 'rating') {
-        $out['reply'] = "The Coverage Planner measures the straight line from the centre of each area to every charger. \"Nearby\" means 1 km unless you choose another distance, and you can ask me for one.\n\n"
+        $out['reply'] = "The Urban Planner measures the straight line from the centre of each area to every charger. \"Nearby\" means 1 km unless you choose another distance, and you can ask me for one.\n\n"
             . "**No charger nearby:** nothing within that distance.\n"
             . "**Too few ports:** a charger is in reach, but so many people share its ports that the area gets less than half the average.\n"
             . "**Served:** everything else.\n\n"
@@ -469,7 +481,9 @@ function aiPlanAnswer(array $q): array {
     }
 
     if (!$siting) {
-        $areas = planAreas($city, $radius);
+        $all   = planAreas(null, $radius);
+        $of    = fn(?string $c) => $c === null ? $all : array_values(array_filter($all, fn($a) => $a['city'] === $c));
+        $areas = $of($city);
         $t     = planTotals($areas);
         $pick  = function (string $status) use ($areas): array {
             $x = array_values(array_filter($areas, fn($a) => $a['status'] === $status));
@@ -480,7 +494,7 @@ function aiPlanAnswer(array $q): array {
         switch ($q['kind']) {
             case 'area': {
                 // Read without the city filter, as an area may be named alone.
-                $rows = array_values(array_filter(planAreas(null, $radius), fn($a) => in_array($a['barangay_id'], $q['areas'], true)));
+                $rows = array_values(array_filter($all, fn($a) => in_array($a['barangay_id'], $q['areas'], true)));
                 $bits = [];
                 foreach ($rows as $a) {
                     $bits[] = "**{$a['name']}, {$a['city']}** has {$n($a['population'])} residents. "
@@ -494,9 +508,9 @@ function aiPlanAnswer(array $q): array {
                 if (count($rows) === 1) {
                     foreach (aiPlanSolve(null, $radius, 'gap', 25)['sites'] as $i => $s) {
                         if ($s['barangay_id'] === $rows[0]['barangay_id']) {
-                            $bits[] = 'The Siting Optimiser suggests building here, as number **' . ($i + 1) . "** on its list. It would bring a charger to {$n($s['gain'])} people.";
+                            $bits[] = 'The optimiser suggests building here, as number **' . ($i + 1) . "** on its list. It would bring a charger to {$n($s['gain'])} people.";
                         } elseif (in_array($rows[0]['name'], $s['names'], true) && $rows[0]['status'] === 'gap') {
-                            $bits[] = 'The Siting Optimiser would reach it from **' . $s['name'] . ', ' . $s['city'] . '**, number ' . ($i + 1) . ' on its list.';
+                            $bits[] = 'The optimiser would reach it from **' . $s['name'] . ', ' . $s['city'] . '**, number ' . ($i + 1) . ' on its list.';
                         }
                     }
                 }
@@ -539,7 +553,7 @@ function aiPlanAnswer(array $q): array {
             }
             case 'cities': {
                 $lines = [];
-                foreach (aiPlanCities() as $c) $lines[$c] = planTotals(planAreas($c, $radius));
+                foreach (aiPlanCities() as $c) $lines[$c] = planTotals($of($c));
                 uasort($lines, fn($a, $b) => $b['reach_pct'] <=> $a['reach_pct']);
                 $best = array_key_first($lines);
                 $out['reply'] = "**$best** has the better coverage: {$lines[$best]['reach_pct']}% of its residents have a charger $within.";
@@ -586,8 +600,7 @@ function aiPlanAnswer(array $q): array {
         // "Cover 80%" is 80% of everyone, counting those already in reach.
         $pct = $q['goal_pct'] ?? null; $sum = 0; $need = null; $reached = 0;
         $now = planTotals(planAreas($city, $radius));
-        $goal = 'gap';
-        $full = aiPlanSolve($city, $radius, $pct !== null ? 'gap' : ($q['goal'] ?? 'gap'), 25);
+        if ($pct !== null && $goal !== 'gap') $full = aiPlanSolve($city, $radius, 'gap', 25);
         if ($pct !== null && $now['reach_pct'] >= $pct) {
             $out['reply'] = "No new stations are needed for that. **{$now['reach_pct']}%** of residents$in already have a charger $within.";
             $out['chips'][] = 'How many stations are needed to cover everyone?';
@@ -644,14 +657,14 @@ function aiPlanSolve(?string $city, float $radius, string $goal, int $p, string 
 }
 
 // The imported planner articles describe a generic tool ("if that setting is
-// exposed"). These say what STARQE's own two pages do. Null leaves the
+// exposed"). These say what STARQE's own page does. Null leaves the
 // article as it is, which is right for the general concepts.
 function aiPlanArticle(string $intent): ?string {
     static $say = null;
     if ($say === null) {
-        $noScenario = 'Use the trial on the Coverage Planner. You can add trial stations, change ports, or move or close a real station, and compare the result with today. One trial is kept in your browser until you clear it, and you can download it as CSV. It never changes a real station.';
-        $fixed      = 'You can shape the plan on the Siting Optimiser map. Place your own site, drag a suggested one, keep it, change its ports, or rule out an area. The optimiser then fills the remaining stations around your choices. Its own suggestions are always area centres in Manila and Pasig, and sites cannot be imported from a file.';
-        $settings   = 'The Coverage Planner has two settings: the city, and the distance that counts as nearby, from 200 m to 25 km. You can also try out new stations on its map. It has no travel-time, connector, power, grid or target setting.';
+        $noScenario = 'Use the My plan tab on the Urban Planner. You can add stations, change ports, or move or close a real station, and see the score against today and against the best plan tested. One plan is kept in your browser until you clear it, and you can download it as CSV. It never changes a real station.';
+        $fixed      = 'You can shape the plan on the Urban Planner. On Compare plans, choose Use this plan, then drag its stations, change their ports, remove them or add your own. Suggest the next station finds the best place for one more. Click an area to rule it out of every plan. Suggestions are always area centres in Manila and Pasig, and sites cannot be imported from a file.';
+        $settings   = 'The Urban Planner lets you set the city, the distance that counts as nearby (200 m to 25 km), how many ports to add, the ports at each new station, and whether a nearby charger or enough ports matters more. It has no travel-time, connector, power, grid or target setting.';
         $straight   = 'Coverage is measured in a straight line from the centre of each area to the charger. It does not use roads, traffic or travel time.';
         $static     = 'Coverage counts every station with a map position, whatever its status today. A busy or offline station still counts, because that is temporary.';
         $say = [];
@@ -661,13 +674,16 @@ function aiPlanArticle(string $intent): ?string {
         foreach (['coverage_road_network', 'coverage_distance_vs_time', 'coverage_time_effect', 'coverage_barriers', 'coverage_metric_avg_dist'] as $k) $say[$k] = $straight;
         foreach (['coverage_setting_stations', 'coverage_setting_status', 'coverage_offline_station', 'coverage_planned', 'coverage_availability', 'coverage_outside'] as $k) $say[$k] = $static;
         $say['coverage_population'] = $say['coverage_metric_pop_pct'] = 'Yes. Coverage is counted in people: each area carries its population, and the headline figure is the share of residents with a charger nearby. The population figures are estimates.';
-        $say['siting_scenarios'] = 'The Siting Optimiser keeps one plan in your browser until you reset it. "Test in Coverage Planner" passes it on as a trial, and you can download it as CSV.';
-        $say['siting_set_number']  = $say['siting_multi_sites'] = 'Set "New stations to build", from 1 to 25. You can also ask me, for example "best 3 sites in Pasig".';
-        $say['siting_budget']      = 'There is no money budget. The limit is the number of new stations, from 1 to 25, because STARQE has no land or construction costs.';
-        $say['siting_export']      = 'Yes. "Download plan (CSV)" saves the sites, including your own changes, and the Method tab can download the problem as QUBO JSON.';
+        $say['siting_scenarios'] = 'The Urban Planner compares five plans with the same number of ports. Use this plan copies one to My plan, which is kept in your browser until you clear it. Both can be downloaded as CSV.';
+        $say['siting_set_number']  = $say['siting_multi_sites'] = 'Set "New ports to add in total", from 2 to 60, and "Ports at each new station". You can also ask me, for example "best 3 sites in Pasig".';
+        $say['siting_budget']      = 'There is no money budget. The limit is the number of new ports, from 2 to 60, because STARQE has no land or construction costs.';
+        $say['siting_export']      = 'Yes. The Download menu saves the plan comparison and your own plan as CSV, and the Method tab can download the problem as QUBO JSON.';
         $say['siting_existing_stations'] = 'Yes. People who already have a charger within the chosen distance are not counted, so sites land where there is a gap.';
-        $say['siting_who'] = $say['coverage_roles'] = 'Administrators only. Both planning pages are in the admin area.';
-        $say['coverage_export_data'] = $say['coverage_export_map'] = 'The download menu on the Coverage Planner saves the area ratings as CSV.';
+        $say['siting_who'] = $say['coverage_roles'] = 'Administrators only. The Urban Planner is in the admin area.';
+        $say['compare_siting_coverage'] = 'They are now one page, the **Urban Planner**. The Today tab shows where coverage is short, Compare plans works out where to build, and My plan lets you change the result.';
+        $say['coverage_improvement']    = $say['ast_plan_help'] = 'Open the Urban Planner. Today shows the areas that need ports, Compare plans ranks five ways to add them, and How sure is this? shows which sites stay good choices if the figures are off.';
+        $say['workflow_new_station']    = 'Find the gap and compare plans on the Urban Planner, then adjust the sites on My plan. Check land, power and permits yourself. When a site is settled, choose Add for real to create the station.';
+        $say['coverage_export_data'] = $say['coverage_export_map'] = 'The Download menu on the Urban Planner saves the area ratings as CSV.';
     }
     if (strncmp($intent, 'siting_factor_', 14) === 0) {
         return 'No. The optimiser only uses where people live, where the current stations are, and the distance you count as nearby. Check anything else yourself before choosing a site.';

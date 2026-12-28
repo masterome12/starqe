@@ -1,12 +1,11 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
-$pageTitle='My Profile'; $activePage='profile'; $settings=getSettings();
+$pageTitle='My Profile'; $activePage='profile';
 $user=dbOne('SELECT * FROM users WHERE user_id=?',[currentUserId()]);
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:720px;margin:0 auto">
   <?= breadcrumbs([['label'=>'My Profile']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">My profile</h1>

@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Manage Users'; $activePage='users'; $settings=getSettings();
+$pageTitle='Manage Users'; $activePage='users';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Users']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
@@ -86,11 +85,8 @@ function openEdit(u){
   USER_V.clear();
   new bootstrap.Modal(document.getElementById('euModal')).show();
 }
-function saveUser(){
+async function saveUser(){
   if(!USER_V.validateAll()) return;
-  return doSaveUser();
-}
-async function doSaveUser(){
   const btn=document.getElementById('eu-btn');
   await APP.withLock(btn, async()=>{
     const r=await APP.put(BASE+'/api/users.php',{

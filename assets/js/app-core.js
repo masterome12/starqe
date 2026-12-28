@@ -68,17 +68,17 @@ const APP = {
     // it like any other failure. Non-JSON replies (a PHP fatal renders an
     // HTML error page) also land in the catch rather than throwing.
     async get(url, params={}, timeoutMs=15000) {
-        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = ctl ? setTimeout(()=>ctl.abort(), timeoutMs) : null;
+        const ctl = new AbortController();
+        const timer = setTimeout(()=>ctl.abort(), timeoutMs);
         try {
             const qs  = new URLSearchParams(params).toString();
-            const res = await fetch(qs ? url+'?'+qs : url, ctl ? {signal:ctl.signal} : undefined);
+            const res = await fetch(qs ? url+'?'+qs : url, {signal:ctl.signal});
             return await res.json();
         } catch(e) {
             return {success:false, message: e && e.name === 'AbortError'
                 ? 'The server took too long to respond.'
                 : 'Could not reach the server.'};
-        } finally { if (timer) clearTimeout(timer); }
+        } finally { clearTimeout(timer); }
     },
     async post(url, data={}) {
         try {
@@ -131,63 +131,14 @@ const APP = {
         document.body.insertAdjacentHTML('beforeend', html);
         const el = document.getElementById(id);
         const m = new bootstrap.Modal(el);
-        document.getElementById(id+'ok').onclick = ()=>{ m.hide(); onYes(); };
-        el.addEventListener('shown.bs.modal', ()=>document.getElementById(id+'ok').focus());
+        // Once only. Bootstrap ignores hide() while the dialog is still fading
+        // in, so an early click leaves it up for a moment and a second click
+        // used to run the action again.
+        let done = false;
+        document.getElementById(id+'ok').onclick = ()=>{ if (done) return; done = true; m.hide(); onYes(); };
+        el.addEventListener('shown.bs.modal', ()=>{ if (done) m.hide(); else document.getElementById(id+'ok').focus(); });
         el.addEventListener('hidden.bs.modal', ()=>el.remove());
         m.show();
-    },
-
-    /* ── Message dialog ───────────────────────────────────────
-       A popup for outcomes the user should acknowledge, where a toast
-       is too easy to miss — sign-in succeeded, sign-in refused. Shares
-       APP.confirm's structure (labelled, aria-modal, focus moved to the
-       action) but has a single dismiss button instead of a choice.
-
-       opts: { type:'success'|'error'|'info', title, message,
-               okText, autoClose (ms), onClose }
-       `message` is escaped here — unlike confirm(), whose callers pass
-       deliberate markup. Anything needing markup should build it and
-       escape its own interpolations first. */
-    dialog(opts={}) {
-        const { type='info', title='', message='', okText='OK',
-                autoClose=0, onClose=null } = opts;
-        const look = {
-            success: ['bi-check-circle',       'var(--green-text)', 'Success'],
-            error:   ['bi-exclamation-circle', 'var(--red)',        'Something went wrong'],
-            info:    ['bi-info-circle',        'var(--blue-text)',  'Notice'],
-        };
-        const [icon, colour, fallbackTitle] = look[type] || look.info;
-        const heading = title || fallbackTitle;
-        const id = 'dlg' + Date.now() + Math.floor(Math.random()*1000);
-
-        document.body.insertAdjacentHTML('beforeend', `
-<div class="modal fade modal-popup" id="${id}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="${id}t">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content">
-      <div class="modal-body">
-        <h5 class="modal-title" id="${id}t" style="margin-bottom:.35rem"><i class="bi ${icon} me-2" aria-hidden="true" style="color:${colour}"></i>${this.esc(heading)}</h5>
-        <p class="mb-0" style="font-size:.92rem">${this.esc(message)}</p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-green btn btn-sm" id="${id}ok">${this.esc(okText)}</button>
-      </div>
-    </div>
-  </div>
-</div>`);
-
-        const el = document.getElementById(id);
-        const m  = new bootstrap.Modal(el, {backdrop: autoClose ? 'static' : true});
-        let done = false;
-        // onClose must fire exactly once whether the user dismissed it,
-        // the timer elapsed, or both raced.
-        const finish = () => { if (done) return; done = true; if (onClose) onClose(); };
-
-        document.getElementById(id+'ok').onclick = () => m.hide();
-        el.addEventListener('shown.bs.modal', () => document.getElementById(id+'ok').focus());
-        el.addEventListener('hidden.bs.modal', () => { el.remove(); finish(); });
-        if (autoClose > 0) setTimeout(() => m.hide(), autoClose);
-        m.show();
-        return m;
     },
 
     /* ── Error states ────────────────────────────────────── */
@@ -231,13 +182,6 @@ const APP = {
         const [h,m] = String(t||'').split(':').map(Number);
         return isNaN(h) || isNaN(m) ? '—' : `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;
     },
-    timeAgo(s) {
-        const d = Math.floor((Date.now()-new Date(s))/1000);
-        if(d<60)    return d+'s ago';
-        if(d<3600)  return Math.floor(d/60)+'m ago';
-        if(d<86400) return Math.floor(d/3600)+'h ago';
-        return Math.floor(d/86400)+'d ago';
-    },
     distKm(la1,ln1,la2,ln2) {
         const R=6371, dL=(la2-la1)*Math.PI/180, dN=(ln2-ln1)*Math.PI/180;
         const a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dN/2)**2;
@@ -245,7 +189,7 @@ const APP = {
     },
     fmtDist(km)  { return km<1 ? Math.round(km*1000)+'m' : km.toFixed(1)+' km'; },
     fmtETA(km)   { const m=Math.ceil(km/30*60); return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'; },
-    gmaps(lat,lng,name) { window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); },
+    gmaps(lat,lng) { window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); },
     waze(lat,lng)       { window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, '_blank'); },
     // Colours come from the theme in style.css, so charts and pins match
     // the page in light and dark. Read them when drawing, not once at load.
@@ -289,24 +233,6 @@ const APP = {
         });
     },
 
-    /* ── Tooltips on icon-only controls ──────────────────────────
-       Icon-only buttons previously relied on the browser's native
-       title tooltip: ~1s delay, unstyled, and suppressed entirely
-       inside some containers. These are Bootstrap tooltips instead.
-
-       Only controls with no visible text of their own qualify — a
-       button that already reads "Add Station" doesn't need a label
-       repeated on hover, and tooltips on everything is noise.
-
-       Two details this app specifically needs:
-       - container:'body', because the station list scrolls and the
-         Leaflet popup wrapper is overflow:hidden; a tooltip rendered
-         in place would be clipped by both.
-       - a MutationObserver, because the station list, every admin
-         table and the map popups are all re-rendered via innerHTML.
-         New nodes need wiring, and tooltips whose trigger has been
-         removed must be disposed or they hang on screen forever
-         pointing at nothing. */
     /* ── Form validation ─────────────────────────────────────────
        Every form previously hand-rolled its own checks inside its
        submit handler, so rules drifted between pages and nothing was
@@ -332,7 +258,6 @@ const APP = {
             const o = document.getElementById(otherId);
             return (o && v === o.value) ? null : `${label} do not match.`;
         }, {watch:otherId}),
-        num:      (label='This') => v => v !== '' && !isNaN(+v) ? null : `${label} must be a number.`,
         range:    (min,max,label='This') => v => {
             if (v === '') return null;                 // pair with required() when mandatory
             const n = +v;
@@ -341,8 +266,6 @@ const APP = {
             if (n > max)   return `${label} cannot be more than ${max}.`;
             return null;
         },
-        // Guards the one invariant api/stations.php enforces server-side
-        // that isn't expressible on a single field.
         whole:    (label='This') => v => v === '' || Number.isInteger(+v) ? null : `${label} must be a whole number.`,
         dateBetween: (label='Date') => (v, el) => {
             if (!v) return `${label} is required.`;
@@ -353,6 +276,8 @@ const APP = {
         // Required only when another field has a certain value.
         requiredIf: (otherId,value,msg) => Object.assign(v =>
             document.getElementById(otherId)?.value === value && !v.trim() ? msg : null, {watch:otherId}),
+        // Guards the one invariant api/stations.php enforces server-side
+        // that isn't expressible on a single field.
         notMoreThan: (otherId,label='This',otherLabel='the total') => Object.assign(v => {
             const o = document.getElementById(otherId);
             if (!o || v === '' || o.value === '') return null;
@@ -419,7 +344,6 @@ const APP = {
            not an error; submitting reports everything. */
         attach(spec) {
             const api = {
-                spec,
                 validateAll: () => {
                     let firstBad = null;
                     for (const [id, checks] of Object.entries(spec)) {
@@ -525,6 +449,24 @@ const APP = {
         }
     },
 
+    /* ── Tooltips on icon-only controls ──────────────────────────
+       Icon-only buttons previously relied on the browser's native
+       title tooltip: ~1s delay, unstyled, and suppressed entirely
+       inside some containers. These are Bootstrap tooltips instead.
+
+       Only controls with no visible text of their own qualify — a
+       button that already reads "Add Station" doesn't need a label
+       repeated on hover, and tooltips on everything is noise.
+
+       Two details this app specifically needs:
+       - container:'body', because the station list scrolls and the
+         Leaflet popup wrapper is overflow:hidden; a tooltip rendered
+         in place would be clipped by both.
+       - a MutationObserver, because the station list, every admin
+         table and the map popups are all re-rendered via innerHTML.
+         New nodes need wiring, and tooltips whose trigger has been
+         removed must be disposed or they hang on screen forever
+         pointing at nothing. */
     tooltips: {
         _opts: {placement:'top', trigger:'hover focus', container:'body',
                 delay:{show:350, hide:0}},
@@ -578,15 +520,6 @@ const APP = {
                 requestAnimationFrame(() => { queued = false; this.scan(document); APP.labelTables(); });
             }).observe(document.body, {childList:true, subtree:true});
         }
-    },
-
-    statusPill(s) {
-        const m={available:'pill-available',busy:'pill-busy',full:'pill-full',maintenance:'pill-maintenance',pending:'pill-pending',confirmed:'pill-confirmed',cancelled:'pill-cancelled',completed:'pill-completed'};
-        return `<span class="pill ${m[s]||''}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;
-    },
-    typeBadge(t) {
-        const m={'AC':'type-ac','DC':'type-dc','AC/DC':'type-acdc'};
-        return `<span class="pill ${m[t]||''}" >${t}</span>`;
     }
 };
 
@@ -606,7 +539,6 @@ APP.on({
     gmaps(lat, lng) { APP.gmaps(lat, lng); },
     waze(lat, lng)  { APP.waze(lat, lng); },
     reloadPage()    { location.reload(); },
-    goBack()        { history.back(); },
     // Used by the dashboard, My Bookings and the booking page.
     cancelBooking(id, ref) {
         const btn = this;
@@ -648,12 +580,11 @@ APP.forms.enhance();
    catches any logout link, including ones added later. ───────────── */
 document.addEventListener('click', e => {
     const link = e.target.closest('a[href*="logout.php"]');
-    if (!link || typeof APP === 'undefined' || !APP.confirm) return;
-    if (link.dataset.logoutConfirmed === '1') return;   // second pass, let it through
+    if (!link) return;
     e.preventDefault();
     APP.confirm(
         'Are you sure you want to sign out?',
-        () => { link.dataset.logoutConfirmed = '1'; window.location = link.href; },
+        () => { window.location = link.href; },
         'Sign out'
     );
 });

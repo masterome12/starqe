@@ -1,14 +1,14 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
-$pageTitle='Book a Station'; $activePage='bookings'; $settings=getSettings();
+$pageTitle='Book a Station'; $activePage='bookings';
 $sid     = intVal($_GET['station_id']??0);
 $ref     = clean($_GET['ref']??'');
 $station = $sid ? dbOne('SELECT * FROM stations WHERE station_id=?',[$sid]) : null;
 $booking = $ref ? dbOne('SELECT b.*,s.station_name,s.address,s.city,s.charging_type,s.power_capacity,s.price_per_kwh,s.operator,s.latitude,s.longitude FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.reference_no=?',[$ref]) : null;
 // A reference number is not a secret — it gets screenshotted, emailed and
 // pasted into chats — so looking one up has to be ownership-checked the
-// same way api/bookings.php?ref= already does. Without this, any signed-in
+// same way api/bookings.php?id= is. Without this, any signed-in
 // user could read another customer's station, schedule, amount and notes
 // just by putting their ref in the URL.
 if ($booking && !isAdmin() && (int)$booking['user_id'] !== currentUserId()) {
@@ -22,7 +22,6 @@ $isFav   = ($station && isUser()) ? isFavorite(currentUserId(),(int)$station['st
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:880px;margin:0 auto">
   <?= breadcrumbs([['label'=>'My Bookings','url'=>BASE_URL.'/bookings.php'],['label'=>'Book a Station']]) ?>
 
@@ -59,7 +58,7 @@ include 'includes/sidebar.php';
         <a href="<?= BASE_URL ?>/map.php?sid=<?= $booking['station_id'] ?>&route=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-signpost-2 me-1"></i>Directions</a>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-click="gmaps" data-args="[<?= (float)$booking['latitude'] ?>,<?= (float)$booking['longitude'] ?>]"><i class="bi bi-map me-1"></i>Google Maps</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-click="waze" data-args="[<?= (float)$booking['latitude'] ?>,<?= (float)$booking['longitude'] ?>]"><i class="bi bi-sign-turn-right me-1"></i>Waze</button>
-        <?php if(in_array($booking['status'],['pending','confirmed'])): ?>
+        <?php if(canCancel($booking)): ?>
         <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-click="cancelBooking" data-args="<?= dataArgs((int)$booking['booking_id'],$booking['reference_no']) ?>">
           <i class="bi bi-x-circle me-1"></i>Cancel booking
         </button>
@@ -180,10 +179,7 @@ include 'includes/sidebar.php';
 // These blocks call L.map() and APP.* at top level, so they must run
 // AFTER includes/footer.php loads Leaflet and app-core.js. Buffering
 // them into $extraScripts lets footer.php emit them in the right
-// place — previously they were printed before the footer, so the very
-// first statement threw "L is not defined" and aborted the block,
-// leaving doBook()/toggleFav()/submitReport() undefined and the
-// Confirm Booking button inert.
+// place.
 $extraScripts = '';
 ?>
 <?php if($station): ?>

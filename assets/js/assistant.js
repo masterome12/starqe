@@ -173,9 +173,6 @@
     busy = false; sendBtn.disabled = false;
   }
 
-  /* Bookings link to their own page rather than acting in place. Opening
-     a record is a navigation, so it is an <a> with a real href — middle
-     click and "open in new tab" keep working. */
   /* Users, bookings, reports, history and planning areas. A row with a url
      opens that record; the rest are information only, so they are not
      buttons. */
@@ -210,6 +207,9 @@
     if (first && thread.scrollHeight - first.offsetTop > thread.clientHeight) thread.scrollTop = first.offsetTop - thread.offsetTop - 8;
   }
 
+  /* Bookings link to their own page rather than acting in place. Opening
+     a record is a navigation, so it is an <a> with a real href — middle
+     click and "open in new tab" keep working. */
   function renderBookings(list) {
     const wrap = cardList(list.length);
     list.forEach(b => {

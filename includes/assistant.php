@@ -127,7 +127,7 @@ function aiIntents(): array {
         // handler resolves which one from aiPages(), so this intent does
         // not have to list every destination twice.
         'page_help' => [
-            'exact' => ['siting optimiser', 'siting optimizer', 'coverage planner', 'live map',
+            'exact' => ['urban planner', 'urban planning', 'what is the urban planner', 'siting optimiser', 'siting optimizer', 'coverage planner', 'live map',
                         'manage stations', 'manage users', 'manage bookings', 'manage reports',
                         'reports page', 'users page', 'stations page', 'bookings page', 'history page',
                         'favorites page', 'profile page', 'map page', 'system log', 'audit trail',
@@ -263,7 +263,7 @@ const AI_BOOKING_NOUNS = ['booking', 'reservation', 'slot', 'schedule'];
 // costs a clarifying question while a false negative would show someone
 // a booking card they explicitly said they did not want.
 function aiNegatedVerb(string $norm): bool {
-    $neg   = ['not', 'dont', "don't", 'no', 'never', 'huwag', 'wag', 'ayaw', 'cancel-not'];
+    $neg   = ['not', 'dont', "don't", 'no', 'never', 'huwag', 'wag', 'ayaw'];
     $verbs = array_merge(AI_BOOK_VERBS, AI_CANCEL_VERBS);
     $words = preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY);
     foreach ($words as $i => $word) {
@@ -339,8 +339,8 @@ function aiMatch(string $norm): array {
     // 0.6 a two-group match scores, "how to show all logs" lost
     // arbitration to a corpus entry about application error logs — a
     // different kind of log than the one anyone means here.
-    if (array_intersect(array_keys($set), ['log', 'activity', 'history'])
-        && array_intersect(array_keys($set), ['show', 'view', 'see', 'open', 'list', 'display', 'check', 'read'])) {
+    if (array_intersect($w, ['log', 'activity', 'history'])
+        && array_intersect($w, ['show', 'view', 'see', 'open', 'list', 'display', 'check', 'read'])) {
         return ['history_log', 1.0];
     }
 
@@ -351,7 +351,7 @@ function aiMatch(string $norm): array {
     // total should be calculated from station records".
     if (preg_match('/\b(many|count|total|number)\b/', $norm)
         && preg_match('/\b(maintenance|busy|full|available|offline|free)\b/', $norm)
-        && array_intersect(array_keys($set), ['station', 'charger'])) {
+        && array_intersect($w, ['station', 'charger'])) {
         return ['station_count', 1.0];
     }
 
@@ -744,7 +744,7 @@ function aiKbLive(string $intent, bool $isAdmin): ?string {
                  . 'Anything further out is refused when the booking is submitted.';
         }
         case 'siting_max_coverage':
-            return 'Yes — that is exactly what the Siting Optimiser does. It solves the maximal covering '
+            return 'Yes. The Urban Planner does this with its "Reach the most people" plan. It solves the maximal covering '
                  . 'location problem: given a budget of p stations and a service radius, it picks the sites '
                  . 'that put the most currently-unserved demand within range.';
 
@@ -756,11 +756,11 @@ function aiKbLive(string $intent, bool $isAdmin): ?string {
             return 'STARQE has no "rejected" status. A booking is pending, confirmed, cancelled or completed — '
                  . 'a request that is turned down is recorded as **cancelled**.';
         case 'dash_count_candidate_sites':
-            return 'Candidate sites are not stored. The Siting Optimiser builds them from barangay centroids '
+            return 'Candidate sites are not stored. The Urban Planner builds them from barangay centroids '
                  . 'each time it runs, so there is no saved set to count.';
         case 'dash_count_saved_scenarios':
-            return 'Planning scenarios are not saved in this system. The Siting Optimiser runs against the '
-                 . 'parameters on screen and the result is not persisted.';
+            return 'Planning scenarios are not saved in the database, so there is no count. The Urban Planner keeps one plan '
+                 . 'of your own in your browser, and you can download it.';
     }
     return null;
 }
@@ -851,7 +851,15 @@ function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
 }
 
 // ── Page registry ───────────────────────────────────────────
-// Every destination in the sidebar, so "what is the Siting Optimiser"
+// The imported articles still use the names of the two pages the Urban Planner
+// replaced. Renamed on the way out, so the articles still match those names.
+function aiPageNames(string $text): string {
+    $old = '(?:Coverage Planner|Siting Optimi[sz]er)';
+    $text = preg_replace('/\b(a|A) (?=Coverage Planner)/', '$1n ', $text);
+    return preg_replace("/\\b$old(?:(?:,? (?:and|or) |, |\/)(?:the )?$old)*/i", 'Urban Planner', $text);
+}
+
+// Every destination in the sidebar, so "what is the Urban Planner"
 // and "take me to the map" are answerable without a separate intent per
 // page. One registry also means a new page is one entry here rather than
 // an intent block, a handler and three chips.
@@ -918,20 +926,15 @@ function aiPages(): array {
             'phrases' => ['reports page', 'manage reports', 'fault reports', 'review reports'],
             'blurb' => 'Fault reports submitted by drivers — out of order, offline, damaged, wrong information. Approve or reject each one.',
         ],
-        'siting' => [
-            'label' => 'Siting Optimiser', 'url' => '/admin/siting.php', 'admin' => true,
-            'phrases' => ['siting optimiser', 'siting optimizer', 'siting', 'where should we build',
-                          'where to build', 'optimiser', 'optimizer'],
-            'blurb' => 'Answers where the next stations should go. Give it a budget of p stations and a service radius, '
-                     . 'and it solves the maximal covering location problem over barangay demand — picking the sites that '
-                     . 'reach the most people currently out of range. Two solver backends, and the problem exports as a '
-                     . 'QUBO for a future quantum backend.',
-        ],
-        'coverage' => [
-            'label' => 'Coverage Planner', 'url' => '/admin/coverage.php', 'admin' => true,
-            'phrases' => ['coverage planner', 'coverage page', 'coverage gap', 'coverage gaps', 'planner'],
-            'blurb' => 'Ranks barangays by how badly they are served, zero-station ones first, with population and area '
-                     . 'alongside. Exports as CSV or GeoJSON. Where the Siting Optimiser recommends, this one describes.',
+        'planner' => [
+            'label' => 'Urban Planner', 'url' => '/admin/planner.php', 'admin' => true,
+            // The last names are those of the two pages it replaced.
+            'phrases' => ['urban planner', 'urban planning', 'planner', 'compare plans', 'siting optimiser', 'siting optimizer',
+                          'siting', 'where should we build', 'where to build', 'optimiser', 'optimizer',
+                          'coverage planner', 'coverage page', 'coverage gap', 'coverage gaps'],
+            'blurb' => 'Plans charging for Manila and Pasig. It shows which areas lack chargers or ports, spends the same number of '
+                     . 'new ports five different ways and ranks the results, and repeats the simulation to show how dependable the winner is. '
+                     . 'You can load any plan on the map and change it. It replaces the Coverage Planner and the Siting Optimiser, and never changes a real station.',
         ],
         'admin_history' => [
             'label' => 'History Log', 'url' => '/admin/history.php', 'admin' => true,

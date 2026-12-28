@@ -1,6 +1,6 @@
 <?php
 /**
- * Siting optimiser harness.
+ * Siting solver harness.
  *
  *   php tools/test_siting.php
  *

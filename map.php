@@ -2,13 +2,10 @@
 require_once 'config/config.php';
 $pageTitle  = 'Live Map';
 $activePage = 'map';
-$settings   = getSettings();
 $focusSid   = intVal($_GET['sid']??0);
 $startQ     = mb_substr(sanitize(is_string($_GET['q']??null)?$_GET['q']:''),0,80);
 include 'includes/header.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 <style>
   body{overflow:hidden}
   .page-wrap{padding-top:var(--nav-h);position:relative}
@@ -209,7 +206,7 @@ const MapReport = {
           <div class="col-md-3"><label class="lbl" for="as-type">Type</label>
             <select class="inp" id="as-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
           <div class="col-md-3"><label class="lbl" for="as-power">Power (kW)</label><input type="number" step="0.01" class="inp" id="as-power" value="7.4"></div>
-          <div class="col-md-3"><label class="lbl" for="as-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl" for="as-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="as-price" value="<?= clean((string)getSettings()['default_price']) ?>"></div>
           <div class="col-md-3"><label class="lbl" for="as-op">Operator</label><input type="text" class="inp" id="as-op" maxlength="150" placeholder="e.g. AC Mobility"></div>
           <div class="col-md-6"><label class="lbl" for="as-avail">Available Ports</label><input type="number" class="inp" id="as-avail" value="2" min="0"></div>
           <div class="col-md-6"><label class="lbl" for="as-total">Total Ports</label><input type="number" class="inp" id="as-total" value="2" min="1"></div>
@@ -228,7 +225,7 @@ const MapReport = {
 <?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
-<script src="<?= BASE_URL ?>/assets/js/map.js?v=<?= @filemtime(__DIR__.'/assets/js/map.js') ?: time() ?>"></script>
+<script src="<?= asset('js/map.js') ?>"></script>
 <script>
 <?php if (isUser()): ?>
 const MAP_REPORT_V = APP.forms.attach({
@@ -249,7 +246,6 @@ SMAP.init('starqe-map', {move: !START.sid && !searchBox.value}).then(() => {
     if (found.length) SMAP.map.fitBounds(found.map(s => [+s.latitude, +s.longitude]), {padding:[60,60], maxZoom:15});
   }
 });
-SROUTE.init(SMAP.map);
 
 const applyFilter = APP.debounce(()=>{
   SMAP.filter(
@@ -295,9 +291,7 @@ const AddStation = {
     },
 
     place(latlng) {
-        document.getElementById('add-station-banner').style.display = 'none';
-        if (this._clickHandler) { SMAP.map.off('click', this._clickHandler); this._clickHandler = null; }
-
+        this.cancelPlacement();
         if (this.marker) SMAP.map.removeLayer(this.marker);
         const icon = L.divIcon({
             className:'', iconSize:[26,26], iconAnchor:[13,26],
@@ -313,7 +307,8 @@ const AddStation = {
         document.getElementById('as-status').value = 'available';
         document.getElementById('as-type').value = 'AC';
         document.getElementById('as-power').value = 7.4;
-        document.getElementById('as-price').value = 12.00;
+        const price = document.getElementById('as-price');
+        price.value = price.defaultValue;   // the default price from Settings
         document.getElementById('as-avail').value = 2;
         document.getElementById('as-total').value = 2;
 

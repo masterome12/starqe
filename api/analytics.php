@@ -14,17 +14,23 @@ $grp = match($period) {
     default=> "DATE(created_at)"
 };
 
+$month    = 'MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())';
+$users    = dbOne("SELECT COUNT(*) total, SUM($month) month FROM users");
+$stations = dbOne("SELECT COUNT(*) total, SUM(status='available') available FROM stations");
+$bookings = dbOne("SELECT COUNT(*) total, SUM($month) month, SUM(status='pending') pending,
+                          SUM(IF(status IN ('confirmed','completed'),total_amount,0)) revenue FROM bookings");
+
 jsonOut(true,'ok',[
     'totals' => [
-        'users'              => (int)(dbOne('SELECT COUNT(*) c FROM users')['c']??0),
-        'stations'           => (int)(dbOne('SELECT COUNT(*) c FROM stations')['c']??0),
-        'bookings'           => (int)(dbOne('SELECT COUNT(*) c FROM bookings')['c']??0),
-        'revenue'            => (float)(dbOne("SELECT COALESCE(SUM(total_amount),0) r FROM bookings WHERE status IN ('confirmed','completed')")['r']??0),
-        'available_stations' => (int)(dbOne("SELECT COUNT(*) c FROM stations WHERE status='available'")['c']??0),
-        'new_users_month'    => (int)(dbOne("SELECT COUNT(*) c FROM users WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())")['c']??0),
-        'bookings_month'     => (int)(dbOne("SELECT COUNT(*) c FROM bookings WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())")['c']??0),
+        'users'              => (int)$users['total'],
+        'stations'           => (int)$stations['total'],
+        'bookings'           => (int)$bookings['total'],
+        'revenue'            => (float)$bookings['revenue'],
+        'available_stations' => (int)$stations['available'],
+        'new_users_month'    => (int)$users['month'],
+        'bookings_month'     => (int)$bookings['month'],
         'pending_reports'    => (int)(dbOne("SELECT COUNT(*) c FROM reports WHERE status='pending'")['c']??0),
-        'pending_bookings'   => (int)(dbOne("SELECT COUNT(*) c FROM bookings WHERE status='pending'")['c']??0),
+        'pending_bookings'   => (int)$bookings['pending'],
     ],
     'revenue_chart'  => dbAll("SELECT $grp period, COALESCE(SUM(total_amount),0) revenue, COUNT(*) count FROM bookings WHERE status IN ('confirmed','completed') $limit GROUP BY $grp ORDER BY period"),
     'station_usage'  => dbAll("SELECT s.station_name, COUNT(b.booking_id) bookings, COALESCE(SUM(b.total_amount),0) revenue FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.status IN ('confirmed','completed') GROUP BY b.station_id ORDER BY bookings DESC LIMIT 10"),

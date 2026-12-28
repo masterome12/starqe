@@ -2,19 +2,19 @@
 require_once 'config/config.php';
 requireLogin();
 sweepStaleBookings();
-$pageTitle='Dashboard'; $activePage='dashboard'; $settings=getSettings(); $uid=currentUserId();
+$pageTitle='Dashboard'; $activePage='dashboard'; $uid=currentUserId();
 $myBookings  = dbAll('SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 6',[$uid]);
 $myFavs      = dbAll('SELECT f.*,s.station_name,s.city,s.status,s.charging_type,s.price_per_kwh,s.available_ports,s.total_ports,s.station_id FROM favorites f JOIN stations s ON f.station_id=s.station_id WHERE f.user_id=? ORDER BY f.created_at DESC LIMIT 5',[$uid]);
 $actHistory  = dbAll('SELECT * FROM history WHERE user_id=? ORDER BY created_at DESC LIMIT 8',[$uid]);
-$totalBooks  = (int)(dbOne('SELECT COUNT(*) c FROM bookings WHERE user_id=?',[$uid])['c']??0);
-$activeBooks = (int)(dbOne("SELECT COUNT(*) c FROM bookings WHERE user_id=? AND status IN ('pending','confirmed')",[$uid])['c']??0);
+$sums = dbOne("SELECT COUNT(*) books, COALESCE(SUM(status IN ('pending','confirmed')),0) active,
+    COALESCE(SUM(IF(status IN ('confirmed','completed'),total_amount,0)),0) spent FROM bookings WHERE user_id=?",[$uid]);
+$totalBooks  = (int)$sums['books'];
+$activeBooks = (int)$sums['active'];
+$totalSpent  = (float)$sums['spent'];
 $totalFavs   = (int)(dbOne('SELECT COUNT(*) c FROM favorites WHERE user_id=?',[$uid])['c']??0);
-$totalSpent  = (float)(dbOne("SELECT COALESCE(SUM(total_amount),0) r FROM bookings WHERE user_id=? AND status IN ('confirmed','completed')",[$uid])['r']??0);
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content">
   <?= breadcrumbs([['label'=>'Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
@@ -29,11 +29,11 @@ include 'includes/sidebar.php';
   <!-- Metrics -->
   <div class="row g-3 mb-4">
     <?php foreach ([
-      ['g','bi-calendar-check',$totalBooks,'All bookings'],
-      ['o','bi-clock',$activeBooks,'Active bookings'],
-      ['b','bi-heart',$totalFavs,'Saved stations'],
-      ['g','bi-currency-exchange','₱'.number_format($totalSpent,0),'Total spent'],
-    ] as [$col,$icon,$val,$lbl]): ?>
+      ['bi-calendar-check',$totalBooks,'All bookings'],
+      ['bi-clock',$activeBooks,'Active bookings'],
+      ['bi-heart',$totalFavs,'Saved stations'],
+      ['bi-currency-exchange','₱'.number_format($totalSpent,0),'Total spent'],
+    ] as [$icon,$val,$lbl]): ?>
     <div class="col-6 col-lg-3">
       <div class="metric-card">
         <div class="m-icon"><i class="bi <?= $icon ?>"></i></div>
@@ -76,7 +76,9 @@ include 'includes/sidebar.php';
             <?php if(in_array($b['status'],['pending','confirmed'])): ?>
             <div class="d-flex gap-2 mt-2">
               <a href="<?= BASE_URL ?>/booking.php?ref=<?= $b['reference_no'] ?>" class="btn btn-sm btn-outline-secondary">View</a>
+              <?php if(canCancel($b)): ?>
               <button type="button" class="btn btn-sm btn-outline-danger" data-click="cancelBooking" data-args="<?= dataArgs((int)$b['booking_id'],$b['reference_no']) ?>">Cancel</button>
+              <?php endif; ?>
             </div>
             <?php elseif($b['status']==='completed'): ?>
             <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $b['station_id'] ?>" class="btn btn-sm btn-outline-secondary mt-2">Book again</a>

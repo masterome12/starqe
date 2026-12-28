@@ -2,11 +2,8 @@
 require_once 'config/config.php';
 if (isLoggedIn()) { header('Location: '.BASE_URL.'/dashboard.php'); exit; }
 $pageTitle = 'Register'; $activePage = 'register';
-$settings  = getSettings();
 include 'includes/header.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 <div class="auth-wrap">
   <div class="auth-card">
     <h1>Create an account</h1>

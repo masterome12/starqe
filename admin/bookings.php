@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Manage Bookings'; $activePage='admin-bookings'; $settings=getSettings();
+$pageTitle='Manage Bookings'; $activePage='admin-bookings';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Bookings']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Bookings</h1>
@@ -58,7 +57,7 @@ async function load(page=1){
     <td><div style="font-weight:600;font-size:.875rem">${APP.esc(b.station_name)}</div><div style="font-size:.75rem;color:var(--muted)">${APP.esc(b.city)}</div></td>
     <td style="font-size:.82rem">${APP.formatDate(b.booking_date)}<br><span style="color:var(--muted)">${APP.formatTime(b.booking_time)}</span></td>
     <td style="font-size:.875rem">${b.duration_hours}h</td>
-    <td style="font-variant-numeric:tabular-nums">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
+    <td style="font-variant-numeric:tabular-nums">${APP.money(b.total_amount)}</td>
     <td><span class="pill ${SCLS[b.status]||''}">${b.status}</span></td>
     <td><div class="d-flex gap-1">
       ${b.status==='pending'?`<button type="button" class="btn btn-sm btn-green" data-click="setStatus" data-args="${APP.args(b.booking_id,'confirmed',b.reference_no)}">Approve</button>`:''}
@@ -81,7 +80,7 @@ async function viewB(id){
       <div class="col-sm-4"><div class="lbl">Date</div>${APP.formatDate(b.booking_date)}</div>
       <div class="col-sm-4"><div class="lbl">Time</div>${APP.formatTime(b.booking_time)}</div>
       <div class="col-sm-4"><div class="lbl">Duration</div>${b.duration_hours}h</div>
-      <div class="col-12"><div class="lbl">Total Amount</div><div style="font-size:1.3rem;font-weight:700;color:var(--heading)">₱${(+b.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</div></div>
+      <div class="col-12"><div class="lbl">Total Amount</div><div style="font-size:1.3rem;font-weight:700;color:var(--heading)">${APP.money(b.total_amount)}</div></div>
       ${b.notes?`<div class="col-12"><div class="lbl">Notes</div>${APP.esc(b.notes)}</div>`:''}
       <div class="col-12"><div class="lbl">Booked at</div>${APP.formatDT(b.created_at)}</div>
     </div>`;

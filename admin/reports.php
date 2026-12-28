@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Station Reports'; $activePage='reports'; $settings=getSettings();
+$pageTitle='Station Reports'; $activePage='reports';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Reports']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Reports</h1>

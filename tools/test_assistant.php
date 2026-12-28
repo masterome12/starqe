@@ -154,6 +154,9 @@ $CASES = [
     ['what is the siting optimiser', 'page_help'],
     ['siting optimizer', 'page_help'],
     ['coverage planner', 'page_help'],
+    ['urban planner', 'page_help'],
+    ['what is the urban planner', 'page_help'],
+    ['open the urban planner', 'page_help'],
     ['live map', 'page_help'],
     ['manage stations', 'page_help'],
     ['manage users', 'page_help'],
@@ -506,6 +509,14 @@ foreach (['how do i add a station' => 'kb', 'what is the siting optimiser' => 'p
 }
 if ((aiRoute('show all stations', true)['entities']['any_status'] ?? '') !== '1')        $of[] = 'all stations left out the busy ones';
 if (isset(aiRoute('show all available stations', true)['entities']['any_status']))       $of[] = 'available stations included the busy ones';
+// An address finds its account, whatever the person is called.
+$u = dbOne("SELECT user_id, email FROM users WHERE role='user' ORDER BY user_id DESC LIMIT 1");
+if ($u) foreach (['%s', 'find user %s', 'who is %s?', 'show bookings of %s'] as $q) {
+    $g = aiRoute(sprintf($q, $u['email']), true)['ops'] ?? [];
+    if (($g['filters']['user_id'] ?? 0) !== $u['user_id']) $of[] = 'by email: ' . $q . ' ' . json_encode($g);
+}
+if ((aiRoute('find nobody@nowhere.example', true)['ops']['op'] ?? '') !== 'no_account')  $of[] = 'an unknown email was not reported';
+if ($u && !empty(aiRoute('find user ' . $u['email'], false)['ops']['filters']['user_id'])) $of[] = 'a user looked up another account by email';
 // A follow-up changes only what it mentions.
 $pv = aiCleanContext(['plan' => ['kind' => 'sites', 'city' => 'Pasig', 'radius' => 1.5, 'p' => 3]]);
 $g  = aiRoute('how about manila', true, $pv)['ops']['plan'] ?? [];

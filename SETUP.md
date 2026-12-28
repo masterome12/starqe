@@ -20,16 +20,21 @@ mysql -u root starqe_db < database/migrations/2026_08_16_luzon_station_update.sq
 mysql -u root starqe_db < database/migrations/2026_10_20_barangay_and_geospatial.sql
 mysql -u root starqe_db < database/migrations/2026_10_20_barangays_reference_and_audit.sql
 mysql -u root starqe_db < database/migrations/2026_11_22_barangay_centroids_and_assignment.sql
+mysql -u root starqe_db < database/migrations/2026_12_25_assistant_knowledge_base.sql
+mysql -u root starqe_db < database/migrations/2026_12_25_booking_lifecycle.sql
+mysql -u root starqe_db < database/migrations/2026_12_25_kb_variants.sql
+mysql -u root starqe_db < database/migrations/2026_12_25_login_lockout.sql
 mysql -u root starqe_db < database/migrations/2026_12_25_pasig_manila_station_refresh.sql
 mysql -u root starqe_db < database/migrations/2026_12_25_remember_me_tokens.sql
-mysql -u root starqe_db < database/migrations/2026_12_25_login_lockout.sql
 mysql -u root starqe_db < database/migrations/2026_12_26_assistant_chats.sql
 ```
 
 `starqe_db.sql` creates the database and seeds it with demo users, sample
-stations, and settings. The two files in `database/migrations/` are
-additive updates layered on top (index performance tuning, and a Luzon EV
-station data refresh) — apply them in filename order after the base seed.
+stations, and settings. The files in `database/migrations/` build on it, so apply
+the ones above, in this order.
+
+Leave out `2026_12_25_station_name_cleanup.sql`. It corrects three rows of the
+original database by id, and on a new install those ids are other stations.
 
 ## 3. Configure
 
@@ -41,6 +46,13 @@ define('DB_NAME', 'starqe_db');
 define('DB_USER', 'root');
 define('DB_PASS', '');          // blank for default WAMP
 define('APP_FOLDER', 'starqe'); // change if your folder name differs
+```
+
+Then load the assistant's help articles:
+
+```bash
+php tools/import_kb.php database/seed/EV_Station_Planner_Knowledge_Base.csv
+php tools/expand_kb.php
 ```
 
 ## 4. Log in
@@ -88,7 +100,3 @@ PHP_BIN=/c/wamp64/bin/php/php8.2.29/php.exe bash tools/check.sh
   `false` anywhere other than your own machine: with it on, error messages
   (including SQL and file paths) are shown in the response instead of only
   being written to the PHP error log.
-- Two empty, oddly-named folders (`{admin,api,config,...}`) sit at the
-  project root — leftovers from a broken `mkdir -p {a,b,c}`-style command
-  run before this repo's history starts (Windows shells don't expand
-  braces the way bash does). Harmless; safe to delete if they bother you.

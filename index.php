@@ -2,16 +2,14 @@
 require_once 'config/config.php';
 $pageTitle  = 'Home';
 $activePage = 'home';
-$settings   = getSettings();
-$total = (int)(dbOne('SELECT COUNT(*) c FROM stations')['c']??0);
+$sums = dbOne("SELECT COUNT(*) total, COALESCE(SUM(status='available'),0) open FROM stations");
+$total = (int)$sums['total'];
+$openCount = (int)$sums['open'];
 $free  = dbAll("SELECT station_id,station_name,address,city,charging_type,power_capacity,available_ports,total_ports,price_per_kwh
                 FROM stations WHERE status='available' AND available_ports>0 ORDER BY available_ports DESC, station_name LIMIT 6");
-$openCount = (int)(dbOne("SELECT COUNT(*) c FROM stations WHERE status='available'")['c']??0);
 $cities = dbAll('SELECT city, COUNT(*) c FROM stations GROUP BY city ORDER BY c DESC, city LIMIT 14');
 include 'includes/header.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 
 <section class="home-top">
   <div class="container">

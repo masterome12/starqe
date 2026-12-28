@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Admin Dashboard'; $activePage='dash'; $settings=getSettings();
+$pageTitle='Admin Dashboard'; $activePage='dash'; $usesCharts=true;
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin Dashboard']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
@@ -50,12 +49,12 @@ async function loadStats(){
   if(!r.success){APP.errorState({boxId:'metrics'},r.message,'loadStats');APP.errorState({boxId:'top-list'},r.message);return;}
   const d=r.data;
   document.getElementById('metrics').innerHTML=[
-    ['g','bi-people',d.totals.users.toLocaleString(),'Users','+'+d.totals.new_users_month+' this month'],
-    ['b','bi-ev-station',d.totals.stations,'Stations',d.totals.available_stations+' available'],
-    ['o','bi-calendar-clock','<a href="'+BASE+'/admin/bookings.php?status=pending" >'+d.totals.pending_bookings+'</a>','Pending bookings',d.totals.pending_bookings?'Waiting':'None waiting'],
-    ['r','bi-flag','<a href="'+BASE+'/admin/reports.php" >'+d.totals.pending_reports+'</a>','Pending reports',d.totals.pending_reports?'Waiting':'None waiting'],
-    ['g','bi-currency-exchange','₱'+parseInt(d.totals.revenue).toLocaleString(),'Revenue',d.totals.bookings_month+' bookings this month'],
-  ].map(([c,i,v,l,s])=>`<div class="col-6 col-md-4 col-xl"><div class="metric-card"><div class="m-icon"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
+    ['bi-people',d.totals.users.toLocaleString(),'Users','+'+d.totals.new_users_month+' this month'],
+    ['bi-ev-station',d.totals.stations,'Stations',d.totals.available_stations+' available'],
+    ['bi-calendar-clock','<a href="'+BASE+'/admin/bookings.php?status=pending" >'+d.totals.pending_bookings+'</a>','Pending bookings',d.totals.pending_bookings?'Waiting':'None waiting'],
+    ['bi-flag','<a href="'+BASE+'/admin/reports.php" >'+d.totals.pending_reports+'</a>','Pending reports',d.totals.pending_reports?'Waiting':'None waiting'],
+    ['bi-currency-exchange','₱'+parseInt(d.totals.revenue).toLocaleString(),'Revenue',d.totals.bookings_month+' bookings this month'],
+  ].map(([i,v,l,s])=>`<div class="col-6 col-md-4 col-xl"><div class="metric-card"><div class="m-icon"><i class="bi ${i}"></i></div><div class="m-val">${v}</div><div class="m-lbl">${l}</div><div class="m-sub">${s}</div></div></div>`).join('');
 
   drawCharts(d);
   document.getElementById('top-list').innerHTML=d.station_usage.map((s,i)=>`

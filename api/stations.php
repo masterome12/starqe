@@ -5,13 +5,10 @@ header('Content-Type: application/json; charset=UTF-8');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    // Barangay reference list — powers the admin Barangay datalist and
-    // planner-facing coverage views. Small (≈46 rows), safe to return whole.
+    // Barangay reference list for the admin station form. Small (≈46 rows),
+    // safe to return whole.
     if (!empty($_GET['barangays'])) {
-        $where=[]; $p=[];
-        if (!empty($_GET['city'])) { $where[]='city=?'; $p[]=$_GET['city']; }
-        $sql = 'SELECT barangay_id,city,name,population,area_km2,ev_registrations FROM barangays'.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY city,name';
-        jsonOut(true,'ok',dbAll($sql,$p));
+        jsonOut(true,'ok',dbAll('SELECT barangay_id,city,name FROM barangays ORDER BY city,name'));
     }
     // Single station
     if (!empty($_GET['id'])) {
@@ -32,13 +29,17 @@ if ($method === 'GET') {
     $where=[]; $p=[];
     if (!empty($_GET['status']))  { $where[]='status=?';        $p[]=$_GET['status']; }
     if (!empty($_GET['type']))    { $where[]='charging_type=?'; $p[]=$_GET['type']; }
-    if (!empty($_GET['city']))    { $where[]='city LIKE ?';     $p[]='%'.$_GET['city'].'%'; }
-    if (!empty($_GET['barangay'])){ $where[]='barangay LIKE ?'; $p[]='%'.$_GET['barangay'].'%'; }
     if (!empty($_GET['q'])) {
         $where[]='(station_name LIKE ? OR address LIKE ? OR city LIKE ? OR barangay LIKE ? OR operator LIKE ?)';
         $s='%'.$_GET['q'].'%'; $p=array_merge($p,[$s,$s,$s,$s,$s]);
     }
-    $baseSql = 'SELECT station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator FROM stations'.($where?' WHERE '.implode(' AND ',$where):'');
+    $wc = $where ? ' WHERE '.implode(' AND ',$where) : '';
+    $list = function (string $limit = '') use ($wc, $p): array {
+        $rows = dbAll('SELECT '.STATION_LIST_COLUMNS.' FROM stations'.$wc.' ORDER BY station_name'.$limit, $p);
+        $favIds = isUser() ? getFavoriteIds(currentUserId()) : [];
+        foreach ($rows as &$row) $row['is_favorite'] = in_array($row['station_id'],$favIds);
+        return $rows;
+    };
 
     // Pagination only kicks in when ?page is explicitly passed, so existing
     // callers (public map, home page) keep getting the flat array they
@@ -47,17 +48,25 @@ if ($method === 'GET') {
     if (!empty($_GET['page'])) {
         $page   = max(1, intVal($_GET['page']));
         $perPage= max(1, min(200, intVal($_GET['per_page']??50)));
-        $total  = (int)dbOne('SELECT COUNT(*) c FROM stations'.($where?' WHERE '.implode(' AND ',$where):''),$p)['c'];
-        $rows   = dbAll($baseSql.' ORDER BY station_name LIMIT '.$perPage.' OFFSET '.(($page-1)*$perPage), $p);
-        $favIds = isUser() ? getFavoriteIds(currentUserId()) : [];
-        foreach ($rows as &$row) $row['is_favorite'] = in_array($row['station_id'],$favIds);
+        $total  = (int)dbOne('SELECT COUNT(*) c FROM stations'.$wc,$p)['c'];
+        $rows   = $list(' LIMIT '.$perPage.' OFFSET '.(($page-1)*$perPage));
         jsonOut(true,'ok',['rows'=>$rows,'total'=>$total,'page'=>$page,'per_page'=>$perPage,'pages'=>(int)ceil($total/$perPage)]);
     }
 
-    $rows = dbAll($baseSql.' ORDER BY station_name',$p);
-    $favIds = isUser() ? getFavoriteIds(currentUserId()) : [];
-    foreach ($rows as &$row) $row['is_favorite'] = in_array($row['station_id'],$favIds);
-    jsonOut(true,'ok',$rows);
+    jsonOut(true,'ok',$list());
+}
+
+// Limits shared by adding and editing. Same rules as the station forms.
+// MySQL would otherwise trim a too-large number to fit without saying so.
+function stationProblem(array $s): ?string {
+    if (mb_strlen($s['station_name']) > 180) return 'Station name is too long (max 180 characters).';
+    if (!validLatLng($s['latitude'],$s['longitude'])) return 'Latitude must be -90..90 and longitude -180..180.';
+    if ($s['total_ports'] < 0 || $s['available_ports'] < 0) return 'Port counts cannot be negative.';
+    if ($s['total_ports'] > 255 || $s['available_ports'] > 255) return 'Port counts cannot exceed 255.';
+    if ($s['available_ports'] > $s['total_ports']) return 'Available ports cannot exceed total ports.';
+    if ($s['price_per_kwh'] < 0 || $s['power_capacity'] < 0) return 'Price and capacity cannot be negative.';
+    if ($s['price_per_kwh'] > 9999 || $s['power_capacity'] > 9999) return 'Price and capacity cannot exceed 9999.';
+    return null;
 }
 
 if ($method === 'POST') {
@@ -65,18 +74,16 @@ if ($method === 'POST') {
     requireCsrf();
     $d = $_POST;
     if (empty($d['station_name'])||empty($d['city'])||empty($d['latitude'])||empty($d['longitude'])) jsonOut(false,'Required fields missing');
-    if (!validLatLng((float)$d['latitude'],(float)$d['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
     if (isset($d['status']) && !in_array($d['status'],STATION_STATUSES,true))            jsonOut(false,'Invalid status.');
     if (isset($d['charging_type']) && !in_array($d['charging_type'],CHARGING_TYPES,true)) jsonOut(false,'Invalid charging type.');
-    if (intVal($d['available_ports']??2) > intVal($d['total_ports']??2)) jsonOut(false,'Available ports cannot exceed total ports.');
-    if (mb_strlen((string)($d['station_name']??'')) > 180) jsonOut(false,'Station name is too long (max 180 characters).');
     $city = sanitize($d['city']); $barangay = sanitize($d['barangay']??'');
     $barangayId = resolveBarangayId($city,$barangay);
     $new = ['station_name'=>sanitize($d['station_name']),'address'=>sanitize($d['address']??''),'city'=>$city,'barangay'=>$barangay,
         'latitude'=>floatVal($d['latitude']),'longitude'=>floatVal($d['longitude']),'status'=>sanitize($d['status']??'available'),
         'charging_type'=>sanitize($d['charging_type']??'AC'),'power_capacity'=>floatVal($d['power_capacity']??7.4),
         'available_ports'=>intVal($d['available_ports']??2),'total_ports'=>intVal($d['total_ports']??2),
-        'price_per_kwh'=>floatVal($d['price_per_kwh']??12),'operator'=>sanitize($d['operator']??'')];
+        'price_per_kwh'=>floatVal($d['price_per_kwh']??getSettings()['default_price']),'operator'=>sanitize($d['operator']??'')];
+    if ($problem = stationProblem($new)) jsonOut(false,$problem);
     dbQuery('INSERT INTO stations (station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [$new['station_name'],$new['address'],$new['city'],$new['barangay'],$barangayId,$new['latitude'],$new['longitude'],
          $new['status'],$new['charging_type'],$new['power_capacity'],$new['available_ports'],$new['total_ports'],$new['price_per_kwh'],$new['operator']]);
@@ -115,11 +122,7 @@ if ($method === 'PUT') {
         'charging_type'=>sanitize($val('charging_type')),'power_capacity'=>floatVal($val('power_capacity')),
         'available_ports'=>intVal($val('available_ports')),'total_ports'=>intVal($val('total_ports')),
         'price_per_kwh'=>floatVal($val('price_per_kwh')),'operator'=>sanitize($val('operator'))];
-    if (!validLatLng($after['latitude'],$after['longitude'])) jsonOut(false,'Latitude must be -90..90 and longitude -180..180.');
-    if ($after['total_ports'] < 0 || $after['available_ports'] < 0) jsonOut(false,'Port counts cannot be negative.');
-    if ($after['total_ports'] > 255 || $after['available_ports'] > 255) jsonOut(false,'Port counts cannot exceed 255.');
-    if ($after['available_ports'] > $after['total_ports']) jsonOut(false,'Available ports cannot exceed total ports.');
-    if ($after['price_per_kwh'] < 0 || $after['power_capacity'] < 0) jsonOut(false,'Price and capacity cannot be negative.');
+    if ($problem = stationProblem($after)) jsonOut(false,$problem);
     dbQuery('UPDATE stations SET station_name=?,address=?,city=?,barangay=?,barangay_id=?,latitude=?,longitude=?,status=?,charging_type=?,power_capacity=?,available_ports=?,total_ports=?,price_per_kwh=?,operator=? WHERE station_id=?',
         [$after['station_name'],$after['address'],$after['city'],$after['barangay'],$barangayId,$after['latitude'],$after['longitude'],
          $after['status'],$after['charging_type'],$after['power_capacity'],$after['available_ports'],
@@ -143,7 +146,7 @@ if ($method === 'DELETE') {
         jsonOut(false,'This station has bookings, so deleting it would erase those records. Set it to Maintenance instead.',null,409);
     }
     dbQuery('DELETE FROM stations WHERE station_id=?',[$id]);
-    logHistory(currentUserId(),'STATION_DELETED','Station #'.$id.($before?': '.$before['station_name']:''), $before ? ['before'=>$before] : null);
+    logHistory(currentUserId(),'STATION_DELETED','Station #'.$id.': '.$before['station_name'], ['before'=>$before]);
     jsonOut(true,'Station deleted');
 }
 jsonOut(false,'Method not allowed',null,405);

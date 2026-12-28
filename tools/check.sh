@@ -40,7 +40,7 @@ if command -v node >/dev/null 2>&1; then
       if (preg_match_all("#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#s",$s,$m)) {
         foreach ($m[1] as $i=>$js) {
           $js=preg_replace("/<\?(php|=).*?\?>/s","0",$js);
-          file_put_contents($argv[2]."/".basename($f).".$i.js",$js); $n++;
+          file_put_contents($argv[2]."/".str_replace(["./","/"],["","_"],$f).".$i.js",$js); $n++;
         }
       }' "$f" "$tmp" 2>/dev/null
   done < <(find . -name '*.php' -not -path './vendor/*')

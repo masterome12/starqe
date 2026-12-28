@@ -1,7 +1,7 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
-$pageTitle='Activity History'; $activePage='history'; $settings=getSettings();
+$pageTitle='Activity History'; $activePage='history';
 $history=dbAll('SELECT * FROM history WHERE user_id=? ORDER BY created_at DESC LIMIT 100',[currentUserId()]);
 include 'includes/header.php';
 include 'includes/sidebar.php';

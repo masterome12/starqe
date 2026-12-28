@@ -4,16 +4,12 @@ require_once 'includes/assistant_chats.php';
 requireLogin();
 $pageTitle  = 'Assistant';
 $activePage = 'assistant';
-$settings   = getSettings();
 // Page-specific stylesheet via the header's existing hook, cache-busted
 // the same way style.css is.
-$extraHead  = '<link rel="stylesheet" href="' . BASE_URL . '/assets/css/assistant.css?v='
-            . (@filemtime(__DIR__ . '/assets/css/assistant.css') ?: time()) . '">';
+$extraHead  = '<link rel="stylesheet" href="' . asset('css/assistant.css') . '">';
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 
 <div class="with-sidebar">
   <div class="ai-page">
@@ -85,4 +81,4 @@ include 'includes/sidebar.php';
 </div>
 
 <?php include 'includes/footer.php'; ?>
-<script src="<?= BASE_URL ?>/assets/js/assistant.js?v=<?= @filemtime(__DIR__.'/assets/js/assistant.js') ?: time() ?>"></script>
+<script src="<?= asset('js/assistant.js') ?>"></script>

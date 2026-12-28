@@ -5,17 +5,13 @@ require_once '../config/config.php';
 // (QGIS, ArcGIS) instead of only inside STARQE's own map.
 
 $format = clean($_GET['format'] ?? 'geojson');
-$where=[]; $p=[];
-if (!empty($_GET['city']))     { $where[]='city=?';     $p[]=$_GET['city']; }
-if (!empty($_GET['barangay'])) { $where[]='barangay=?'; $p[]=$_GET['barangay']; }
-$wc = $where ? ' WHERE '.implode(' AND ',$where) : '';
-$rows = dbAll('SELECT station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator FROM stations'.$wc.' ORDER BY station_name', $p);
+$rows = dbAll('SELECT '.STATION_LIST_COLUMNS.' FROM stations ORDER BY station_name');
 
 if ($format === 'csv') {
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="starqe_stations.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, array_keys($rows[0] ?? ['station_id'=>'','station_name'=>'','address'=>'','city'=>'','barangay'=>'','latitude'=>'','longitude'=>'','status'=>'','charging_type'=>'','power_capacity'=>'','available_ports'=>'','total_ports'=>'','price_per_kwh'=>'','operator'=>'']), ',', '"', '');
+    fputcsv($out, explode(',', STATION_LIST_COLUMNS), ',', '"', '');
     foreach ($rows as $r) csvRow($out, $r);
     fclose($out);
     exit;

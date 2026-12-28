@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Settings'; $activePage='settings'; $settings=getSettings();
+$pageTitle='Settings'; $activePage='settings';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content" style="max-width:720px">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Settings']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">Settings</h1>

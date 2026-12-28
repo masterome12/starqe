@@ -1,5 +1,5 @@
-// Shared by the Coverage Planner and the Siting Optimiser: the map, the
-// rating labels, tabs that survive a reload, and settings kept in the URL.
+// The Urban Planner's groundwork: the ratings, the map, the rating labels,
+// tabs that survive a reload, and settings kept in the URL.
 const PLAN = {
     // Text always goes with the colour, so nothing depends on colour alone.
     status: {
@@ -11,6 +11,11 @@ const PLAN = {
     count(n, one, many) { return `${this.n(n)} ${+n === 1 ? one : (many || one + 's')}`; },
     km(v) { return v == null ? '—' : (+v < 1 ? Math.round(v * 1000) + ' m' : +(+v).toFixed(2) + ' km'); },
     pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : 0; },
+    // The rating colours in the current theme. Read once per drawing.
+    colours() { return Object.fromEntries(Object.entries(this.status).map(([k, s]) => [k, APP.css(s.color)])); },
+    btn(action, label, args = [], cls = 'btn-outline-secondary') {
+        return `<button type="button" class="btn btn-sm ${cls} me-1 mb-1" data-click="${action}" data-args="${APP.args(...args)}">${APP.esc(label)}</button>`;
+    },
     pill(s) { const d = this.status[s]; return `<span class="pill pill-plain ${d.pill}">${d.label}</span>`; },
     dot(s) { return `<span class="plan-dot" style="background:var(${this.status[s].color})"></span>`; },
     metric(icon, label, value, sub) {
@@ -77,47 +82,6 @@ const PLAN = {
         }, null).a;
     },
 
-    // ── Siting ──────────────────────────────────────────────
-    // Kept the same as sitingSolveGreedy() and sitingExplain() in
-    // includes/siting.php; tools/test_siting_js.php compares the two.
-    // Areas carry "need", the people a new site could help there.
-    covers(site, a, km) { return this.dist(a.latitude, a.longitude, site.latitude, site.longitude) <= km; },
-    // Picks the area centre that adds the most people, up to count times.
-    // fixed: sites already decided. taken: area ids that may not be picked.
-    solveSites(areas, count, km, fixed = [], taken = new Set()) {
-        let open = areas.filter(a => a.need > 0 && !fixed.some(s => this.covers(s, a, s.reach)));
-        const picked = [];
-        while (picked.length < count) {
-            let best = null, most = 0;
-            for (const a of areas) {
-                if (taken.has(a.barangay_id) || picked.some(p => p.barangay_id === a.barangay_id)) continue;
-                const gain = open.reduce((n, b) => n + (this.covers(a, b, km) ? b.need : 0), 0);
-                if (gain > most) { most = gain; best = a; }
-            }
-            if (!best) break;   // nothing left to gain
-            picked.push({...best, gain: most});
-            open = open.filter(b => !this.covers(best, b, km));
-        }
-        return picked;
-    },
-    // Orders sites by what each adds on top of those before it.
-    explainSites(areas, sites) {
-        const left = [...sites], steps = [];
-        let open = areas.filter(a => a.need > 0);
-        while (left.length) {
-            let best = 0, gain = -1, got = [];
-            left.forEach((s, i) => {
-                const reached = open.filter(a => this.covers(s, a, s.reach));
-                const g = reached.reduce((n, a) => n + a.need, 0);
-                if (g > gain) { gain = g; best = i; got = reached; }
-            });
-            open = open.filter(a => !got.includes(a));
-            steps.push({...left[best], gain, areas: got.sort((a, b) => b.population - a.population)});
-            left.splice(best, 1);
-        }
-        return steps;
-    },
-
     // Saves rows as a CSV file. Cells are quoted, and never start with a
     // character a spreadsheet would run.
     csv(name, rows) {
@@ -128,7 +92,7 @@ const PLAN = {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
-    // Where the Coverage Planner keeps its trial.
+    // Where the planner's own plan is kept. The name is from the page before.
     trialKey(user) { return 'starqe_coverage_trial_' + user; },
 
     // A slider for exploring and a box for an exact figure, kept in step.
@@ -198,7 +162,26 @@ const PLAN = {
         [...areas].sort((a, b) => b.population - a.population).forEach(a => {
             marks[a.barangay_id] = L.circleMarker([a.latitude, a.longitude], {
                 radius: Math.max(6, Math.min(30, Math.sqrt(a.population) / 27)), color: '#fff', weight: 1.5, fillOpacity: .8,
-            }).bindPopup(() => popup(a.barangay_id), {minWidth: 230, className: 'plan-popup'}).on('click', e => onClick(a, e)).addTo(layer);
+            }).bindPopup(() => popup(a.barangay_id), this.popup).on('click', e => onClick(a, e)).addTo(layer);
+        });
+    },
+    popup: {minWidth: 230, className: 'plan-popup'},
+    // The button and hint for placing a station by clicking the map.
+    // Returns whether placing is now on.
+    setPlacing(on, hint) {
+        on = on && !!this.map;
+        const add = document.getElementById('t-add');
+        document.getElementById('map').classList.toggle('is-placing', on);
+        add.setAttribute('aria-pressed', String(on));
+        add.classList.toggle('active', on);
+        document.getElementById('t-hint').textContent = on ? 'Click the map where the station would go. Press Esc to stop.' : hint;
+        return on;
+    },
+    // Marks which map view is chosen.
+    showView(view) {
+        document.querySelectorAll('#t-view button').forEach(b => {
+            const mine = b.dataset.view === view;
+            b.classList.toggle('active', mine); b.setAttribute('aria-pressed', String(mine));
         });
     },
     ring(p, km, colour, faint) {

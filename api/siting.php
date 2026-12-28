@@ -1,6 +1,6 @@
 <?php
-// Data for the Coverage Planner and the Siting Optimiser. Both read the same
-// ratings, so the two pages cannot disagree about which areas lack a charger.
+// Data for the Urban Planner. It uses the same ratings as the assistant, so the
+// two cannot disagree about which areas lack a charger.
 require_once '../config/config.php';
 require_once '../includes/siting.php';
 header('Content-Type: application/json; charset=UTF-8');
@@ -32,15 +32,13 @@ function csvDownload(string $name, array $head, array $rows): void {
 }
 
 // ── Coverage ────────────────────────────────────────────────
-// Everything both pages need to rate areas and choose sites themselves, so
+// Everything the page needs to rate areas and compare plans itself, so
 // moving the range or a station does not wait for the server.
 if ($action === 'model') {
     $in = implode(',', array_fill(0, count($cities), '?'));
     $others = $cities ? dbAll("SELECT city, COUNT(*) AS stations, COALESCE(SUM(total_ports),0) AS ports
                                  FROM stations WHERE city NOT IN ($in) GROUP BY city ORDER BY stations DESC, city", $cities) : [];
-    $keep = array_flip(['barangay_id', 'city', 'name', 'population', 'latitude', 'longitude']);
-    jsonOut(true, 'ok', ['areas' => array_map(fn($a) => array_intersect_key($a, $keep), planAreas(null, $radius)),
-                         'stations' => planStations(), 'others' => $others]);
+    jsonOut(true, 'ok', ['areas' => planAreaRows(), 'stations' => planStations(), 'others' => $others]);
 }
 if ($action === 'coverage_csv') {
     $areas = planAreas($scope, $radius);
@@ -54,7 +52,7 @@ if ($action === 'coverage_csv') {
 }
 
 // ── Siting ──────────────────────────────────────────────────
-// The page plans for itself (assets/js/siting.js). These two stay here because
+// The page plans for itself (assets/js/plansim.js). These two stay here because
 // they need the QUBO.
 if (!in_array($action, ['qubo', 'compare'], true)) jsonOut(false, 'Unknown action.', null, 400);
 $demand = sitingDemand($scope, $radius, $goal);

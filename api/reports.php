@@ -22,7 +22,7 @@ if ($method==='GET') {
         $tot=(int)(dbOne("SELECT COUNT(*) c FROM reports r $wc",$p)['c']??0);
         jsonOut(true,'ok',['reports'=>$rows,'total'=>$tot,'pages'=>ceil($tot/$per)]);
     }
-    jsonOut(true,'ok',dbAll('SELECT r.*,s.station_name,s.city FROM reports r JOIN stations s ON r.station_id=s.station_id WHERE r.user_id=? ORDER BY r.created_at DESC',[currentUserId()]));
+    jsonOut(false,'Admin only',null,403);
 }
 if ($method==='POST') {
     if (!isUser()) jsonOut(false,'Guests cannot report.');

@@ -1,7 +1,7 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='History Log'; $activePage='admin-history'; $settings=getSettings();
+$pageTitle='History Log'; $activePage='admin-history';
 
 // Raw-but-stripped for the SQL LIKE; clean() is applied where it's echoed
 // back into the search box, not here (see the input's value attribute).
@@ -38,7 +38,6 @@ $qs = fn($extra) => http_build_query(array_merge(['q'=>$q,'action'=>$action,'sta
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'History Log']]) ?>
   <h1 style="font-size:1.7rem;margin-bottom:1.5rem">History log</h1>

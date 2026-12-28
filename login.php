@@ -11,11 +11,8 @@ if (isLoggedIn()) { header('Location: '.BASE_URL.'/dashboard.php'); exit; }
 // pre-fill it. Only the address is ever stored.
 $rememberedEmail = $_COOKIE[REMEMBER_EMAIL_COOKIE] ?? '';
 $pageTitle = 'Login'; $activePage = 'login';
-$settings  = getSettings();
 include 'includes/header.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>">
-<meta name="csrf"     content="<?= csrf() ?>">
 <div class="auth-wrap">
   <div class="auth-card">
     <h1>Sign in</h1>

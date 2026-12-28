@@ -1,11 +1,10 @@
 <?php
 require_once '../config/config.php';
 requireAdmin();
-$pageTitle='Manage Stations'; $activePage='stations'; $settings=getSettings();
+$pageTitle='Manage Stations'; $activePage='stations';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="admin-wrap"><div class="content">
   <?= breadcrumbs([['label'=>'Admin','url'=>BASE_URL.'/admin/dashboard.php'],['label'=>'Stations']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
@@ -72,7 +71,7 @@ include '../includes/sidebar.php';
           <div class="col-md-3"><label class="lbl" for="s-type">Type</label>
             <select class="inp" id="s-type"><option value="AC">AC</option><option value="DC">DC</option><option value="AC/DC">AC/DC</option></select></div>
           <div class="col-md-3"><label class="lbl" for="s-power">Power (kW)</label><input type="number" step="0.01" class="inp" id="s-power" value="7.4"></div>
-          <div class="col-md-3"><label class="lbl" for="s-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="s-price" value="12.00"></div>
+          <div class="col-md-3"><label class="lbl" for="s-price">Price/kWh (₱)</label><input type="number" step="0.01" class="inp" id="s-price" value="<?= clean((string)getSettings()['default_price']) ?>"></div>
           <div class="col-md-3"><label class="lbl" for="s-op">Operator</label><input type="text" class="inp" id="s-op" maxlength="150" placeholder="e.g. AC Mobility"></div>
           <div class="col-md-3"><label class="lbl" for="s-avail">Available Ports</label><input type="number" class="inp" id="s-avail" value="2" min="0"></div>
           <div class="col-md-3"><label class="lbl" for="s-total">Total Ports</label><input type="number" class="inp" id="s-total" value="2" min="1"></div>
@@ -165,11 +164,10 @@ function openModal(d=null, preset=null){
         mmarker=L.marker(e.latlng).addTo(mmap);
       });
     }
-    if(!isEdit && mmarker){mmap.removeLayer(mmarker);mmarker=null;}
+    if(mmarker){mmap.removeLayer(mmarker);mmarker=null;}
     if(isEdit||preset){
       const lt=+(isEdit?d.latitude:preset.lat),ln=+(isEdit?d.longitude:preset.lng);
       mmap.setView([lt,ln],15);
-      if(mmarker)mmap.removeLayer(mmarker);
       mmarker=L.marker([lt,ln]).addTo(mmap);
     }
     mmap.invalidateSize();

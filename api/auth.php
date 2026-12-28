@@ -18,10 +18,7 @@ if ($action === 'login') {
     // same either way and can't be used to probe which accounts exist.
     $lock = loginLockState($email);
     if ($lock['locked']) {
-        jsonOut(false,
-            'Too many failed attempts. This account is locked. Try again in '
-            . humanDuration($lock['seconds']) . '.',
-            ['locked_for' => $lock['seconds']], 429);
+        jsonOut(false, loginFailMessage($lock), null, 429);
     }
 
     $u = dbOne('SELECT * FROM users WHERE email=?',[$email]);
@@ -58,13 +55,7 @@ if ($action === 'login') {
         // Remember the address (never the password) so the login form can
         // pre-fill it after a sign-out. httponly: only PHP reads it back,
         // so a script on the page can't harvest it.
-        setcookie(REMEMBER_EMAIL_COOKIE, $u['email'], [
-            'expires'  => time() + REMEMBER_DAYS * 86400,
-            'path'     => '/',
-            'secure'   => !empty($_SERVER['HTTPS']),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        setcookie(REMEMBER_EMAIL_COOKIE, $u['email'], rememberCookieParams(time() + REMEMBER_DAYS * 86400));
     } else {
         // Box left unticked: forget what an earlier sign-in remembered
         // here, or the choice would appear to be ignored.
@@ -98,25 +89,6 @@ if ($action === 'register') {
     setSession($u);
     logHistory($uid,'REGISTER','New user: '.$email);
     jsonOut(true,'Welcome to STARQE!',['redirect'=>BASE_URL.'/dashboard.php']);
-}
-
-if ($action === 'logout') {
-    requireCsrf();
-    if (isLoggedIn()) logHistory(currentUserId(),'LOGOUT','User logged out');
-    // Mirrors logout.php — without this, signing out through the API left
-    // the remembered-device token live and the next request signed the
-    // browser straight back in.
-    clearRememberToken();
-    clearSession();
-    jsonOut(true,'Logged out',['redirect'=>BASE_URL.'/index.php']);
-}
-
-if ($action === 'guest') {
-    requireCsrf();
-    session_regenerate_id(true);
-    $_SESSION['role']    = 'guest';
-    $_SESSION['fullname']= 'Guest';
-    jsonOut(true,'ok',['redirect'=>BASE_URL.'/map.php']);
 }
 
 jsonOut(false,'Unknown action',null,400);

@@ -126,8 +126,8 @@ const SMAP = {
         btn ? await APP.withLock(btn, run) : await run();
     },
 
-    _stationIcon(s) {
-        const col = this.colors[s.status]||this.colors.maintenance;
+    _stationIcon(s, colors=this.colors) {
+        const col = colors[s.status]||colors.maintenance;
         return L.divIcon({
             className:'', iconSize:[30,38], iconAnchor:[15,38], popupAnchor:[0,-38],
             html:`<div style="position:relative;width:30px;height:38px">
@@ -187,9 +187,9 @@ const SMAP = {
     renderMarkers() {
         if (this.cluster) this.cluster.clearLayers();
         this.markers = {};
-        const visible = new Set(this._visible());
+        const visible = new Set(this._visible()), colors = this.colors;
         this.stations.forEach(s => {
-            const icon = this._stationIcon(s);
+            const icon = this._stationIcon(s, colors);
             const m = L.marker([+s.latitude,+s.longitude],{icon});
             m.sData = s;
             m.bindPopup(()=>this.popup(m.sData), {maxWidth:320, className:'popup-rich'});
@@ -255,9 +255,10 @@ const SMAP = {
                 APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude));
         }
         const bookedIds = new Set(this.activeBookings.map(b=>String(b.station_id)));
+        const colors = this.colors;
         list.innerHTML = arr.map(s => {
             const d = (this.userLat&&this.userLng) ? APP.fmtDist(APP.distKm(this.userLat,this.userLng,+s.latitude,+s.longitude)) : '';
-            const col = this.colors[s.status]||this.colors.maintenance;
+            const col = colors[s.status]||colors.maintenance;
             const isBooked = bookedIds.has(String(s.station_id));
             return `<div class="s-item" id="li-${s.station_id}">
               <button type="button" class="s-item-main" data-click="focusStation" data-args="[${+s.station_id}]" aria-label="Show ${APP.esc(s.station_name)} on the map">
@@ -334,9 +335,7 @@ const SMAP = {
         this.renderList(arr);
         Object.values(this.markers).forEach(m => { if(this.cluster) this.cluster.removeLayer(m); });
         arr.forEach(s => { if(this.markers[s.station_id]&&this.cluster) this.cluster.addLayer(this.markers[s.station_id]); });
-    },
-
-    reset() { this._filter = {q:'',status:'',type:''}; this.renderList(); this.stations.forEach(s=>{ if(this.markers[s.station_id]&&this.cluster) this.cluster.addLayer(this.markers[s.station_id]); }); }
+    }
 };
 
 /* ── Route / Directions Module ──────────────────────────────
@@ -352,8 +351,7 @@ const SROUTE = {
     startMarker:null, destMarker:null,
     routes:[], routeLayers:[], selectedIdx:0,
     _pickHandler:null,
-
-    init(map) { this.map = map; },
+    _req:0,   // the latest route or place request; answers to older ones are ignored
 
     openById(stationId) {
         const s = SMAP.stations.find(x => String(x.station_id)===String(stationId));
@@ -376,6 +374,7 @@ const SROUTE = {
 
     close() {
         this.active = false;
+        this._req++;
         document.getElementById('route-panel')?.classList.remove('open');
         document.getElementById('map-panel')?.classList.remove('hidden-for-route');
         if (this._pickHandler) { this.map.off('click', this._pickHandler); this._pickHandler=null; }
@@ -402,7 +401,7 @@ const SROUTE = {
     useMyLocation() {
         if (!navigator.geolocation) { APP.toast('Geolocation is not supported on this device.','error'); return; }
         navigator.geolocation.getCurrentPosition(
-            pos => this.setStart({lat:pos.coords.latitude, lng:pos.coords.longitude, label:'My Location'}),
+            pos => { if (this.active) this.setStart({lat:pos.coords.latitude, lng:pos.coords.longitude, label:'My Location'}); },
             () => APP.toast('Could not get your location. Check location permissions.','error'),
             {enableHighAccuracy:true, timeout:8000}
         );
@@ -422,11 +421,15 @@ const SROUTE = {
     async searchStart(q) {
         q = (q||'').trim();
         if (!q) return;
+        const req = ++this._req;
         this.state='loading'; this._render();
         const r = await APP.get(APP.baseUrl+'/api/geocode.php', {q});
+        if (req !== this._req) return;
         if (!r.success || !r.data.length) {
             APP.toast(r.message || 'Location not found.','error');
-            this.state = this.start ? 'ready' : 'idle'; this._render();
+            this.state = this.routes.length ? 'ready' : 'idle'; this._render();
+            // The search replaced a route request that had not been answered.
+            if (this.start && !this.routes.length) this.fetchRoutes();
             return;
         }
         const hit = r.data[0];
@@ -435,19 +438,23 @@ const SROUTE = {
 
     async fetchRoutes() {
         if (!this.start || !this.dest) return;
+        const req = ++this._req;
+        this.routes = [];
         this.state='loading'; this._render();
         try {
             const url = `https://router.project-osrm.org/route/v1/driving/`
                 + `${this.start.lng},${this.start.lat};${this.dest.lng},${this.dest.lat}`
                 + `?alternatives=true&steps=true&overview=full&geometries=geojson`;
-            const res = await fetch(url);
+            const res = await fetch(url, {signal:AbortSignal.timeout(15000)});
             const d = await res.json();
+            if (req !== this._req) return;
             if (d.code!=='Ok' || !d.routes?.length) throw new Error(d.message||'no route');
             this.routes = d.routes.slice().sort((a,b)=>a.duration-b.duration); // fastest first = recommended
             this.selectedIdx = 0;
             this._drawRoutes();
             this.state='ready';
         } catch (e) {
+            if (req !== this._req) return;
             this._clearLayers();
             this.state='error';
         }

@@ -25,6 +25,21 @@
 // would be false.
 
 // ── 1. Areas and demand ─────────────────────────────────────
+// Every area with the figures the planning tools need.
+function planAreaRows(): array {
+    $areas = dbAll('SELECT barangay_id, city, name, population, latitude, longitude
+                      FROM barangays
+                     WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND population IS NOT NULL
+                     ORDER BY city, name');
+    foreach ($areas as &$a) {
+        $a['barangay_id'] = (int)$a['barangay_id'];
+        $a['population']  = (int)$a['population'];
+        $a['latitude']    = (float)$a['latitude'];
+        $a['longitude']   = (float)$a['longitude'];
+    }
+    return $areas;
+}
+
 // How well each planning area is served, measured by distance to real
 // chargers. Counting only the stations registered to a barangay called 32
 // areas unserved that had a charger within 1.5 km, just over a boundary.
@@ -42,18 +57,11 @@
 // Every station counts, whatever its city or current status: maintenance is
 // temporary and people cross city lines.
 function planAreas(?string $city, float $radiusKm): array {
-    $areas = dbAll('SELECT barangay_id, city, name, population, latitude, longitude
-                      FROM barangays
-                     WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND population IS NOT NULL
-                     ORDER BY city, name');
+    $areas = planAreaRows();
     $stations = planStations();
 
     $reach = []; $people = array_fill(0, count($stations), 0);
     foreach ($areas as $i => &$a) {
-        $a['barangay_id'] = (int)$a['barangay_id'];
-        $a['population']  = (int)$a['population'];
-        $a['latitude']    = (float)$a['latitude'];
-        $a['longitude']   = (float)$a['longitude'];
         $a['nearest'] = null; $a['nearest_km'] = null;
         $reach[$i] = [];
         foreach ($stations as $k => $s) {
@@ -274,10 +282,7 @@ function sitingBuildQubo(array $demand, array $cands, array $cov, int $p, float 
         'n'        => $n,
         'p'        => $p,
         'mu'       => $mu,
-        'lambda'   => $lambda,
         'offset'   => $mu * $p * $p,
-        'gain'     => $c,
-        'overlap'  => $o,
         'terms'    => count($Q),
     ];
 }

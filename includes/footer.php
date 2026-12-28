@@ -25,7 +25,7 @@
             </div>
             <div class="footer-contact">
                 <div class="footer-heading">Contact</div>
-                <p class="footer-link"><i class="bi bi-envelope me-2"></i><?= isset($settings) ? clean($settings['contact_email']) : 'support@starqe.ph' ?></p>
+                <p class="footer-link"><i class="bi bi-envelope me-2"></i><?= clean($settings['contact_email']) ?></p>
             </div>
         </div>
         <div class="footer-bottom">
@@ -39,8 +39,9 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="<?= BASE_URL ?>/assets/js/app-core.js?v=<?= @filemtime(BASE_PATH.'/../assets/js/app-core.js') ?: time() ?>"></script>
+<?php if(!empty($usesCharts)): ?><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<?php endif; ?>
+<script src="<?= asset('js/app-core.js') ?>"></script>
 <?php if(isset($extraScripts)) echo $extraScripts; ?>
 <script>
 // Auto-dismiss flash alerts

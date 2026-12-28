@@ -55,11 +55,18 @@ function getDB(): PDO {
                 ]
             );
         } catch (PDOException $e) {
-            die('<div style="font-family:sans-serif;padding:2rem;color:red">
-                <h2>Database Error</h2>
-                <p>' . htmlspecialchars($e->getMessage()) . '</p>
-                <p>Check your credentials in <b>config/config.php</b></p>
-            </div>');
+            // The message names the server and login, so it goes to the
+            // error log rather than to visitors.
+            error_log('STARQE database connection failed: ' . $e->getMessage());
+            if (PHP_SAPI === 'cli') {
+                fwrite(STDERR, 'Database connection failed: ' . $e->getMessage() . "\nCheck config/config.php\n");
+                exit(1);
+            }
+            $sorry = 'STARQE is not available right now. Please try again in a few minutes.';
+            if (str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) jsonOut(false, $sorry, null, 503);
+            http_response_code(503);
+            die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STARQE</title></head>'
+                . '<body style="font-family:sans-serif;padding:2rem"><h1>We will be right back</h1><p>' . $sorry . '</p></body></html>');
         }
     }
     return $pdo;
@@ -69,6 +76,7 @@ function getDB(): PDO {
 // generated column, which json_encode() can't serialize (it's not valid
 // UTF-8), so any query feeding a JSON response must select columns by
 // name instead of using SELECT *.
+const STATION_LIST_COLUMNS = 'station_id,station_name,address,city,barangay,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator';
 const STATION_COLUMNS = 'station_id,station_name,address,city,barangay,barangay_id,latitude,longitude,status,charging_type,power_capacity,available_ports,total_ports,price_per_kwh,operator,created_at,updated_at';
 
 // Mirrors the ENUM definitions in database/starqe_db.sql. Validate against
@@ -79,12 +87,12 @@ const CHARGING_TYPES   = ['AC','DC','AC/DC'];
 const BOOKING_STATUSES = ['pending','confirmed','cancelled','completed'];
 
 // Resolves a free-text city/barangay pair to its barangays.barangay_id,
-// case-insensitively. Returns null rather than guessing when there's no
+// ignoring case, as the columns' collation does. Returns null rather than guessing when there's no
 // exact match, so dirty/unmapped input is left for manual review instead
 // of being silently attached to the wrong planning unit.
 function resolveBarangayId(string $city, ?string $barangay): ?int {
     if (!$barangay) return null;
-    $row = dbOne('SELECT barangay_id FROM barangays WHERE LOWER(city)=LOWER(TRIM(?)) AND LOWER(name)=LOWER(TRIM(?))', [$city,$barangay]);
+    $row = dbOne('SELECT barangay_id FROM barangays WHERE city=TRIM(?) AND name=TRIM(?)', [$city,$barangay]);
     return $row ? (int)$row['barangay_id'] : null;
 }
 
@@ -132,10 +140,7 @@ function revalidateSession(): bool {
     return $ok = true;
 }
 function requireLogin(): void {
-    if (!isLoggedIn() || !revalidateSession()) {
-        if (isApiRequest()) jsonOut(false,'Your session has ended. Please sign in again.',null,401);
-        redirect('login.php?msg=session_ended');
-    }
+    if (!revalidateSession()) redirect('login.php?msg=session_ended');
 }
 function requireAdmin(): void {
     requireLogin();
@@ -144,7 +149,7 @@ function requireAdmin(): void {
 // JSON equivalent of requireLogin() for api/* endpoints, which answer with
 // a status code rather than a redirect.
 function requireApiLogin(): void {
-    if (!isLoggedIn() || !revalidateSession()) {
+    if (!revalidateSession()) {
         jsonOut(false,'Your session has ended. Please sign in again.',null,401);
     }
 }
@@ -157,7 +162,6 @@ function setSession(array $user): void {
     session_regenerate_id(true);
     $_SESSION['user_id']  = (int)$user['user_id'];
     $_SESSION['fullname'] = $user['fullname'];
-    $_SESSION['email']    = $user['email'];
     $_SESSION['role']     = $user['role'];
     $_SESSION['pic']      = $user['profile_picture'] ?? '';
 }
@@ -220,8 +224,8 @@ function issueRememberToken(int $userId): void {
     setcookie(REMEMBER_COOKIE, $selector . ':' . $validator, rememberCookieParams($expiresAt));
 }
 
-// Drops the caller's token (logout). Pass null to revoke every token a
-// user holds — used after a password change, where any device still
+// Drops this device's token (logout). Pass a user id to revoke every token
+// that user holds — used after a password change, where any device still
 // holding a token must be cut off.
 function clearRememberToken(?int $userId = null): void {
     if ($userId !== null) {
@@ -251,7 +255,6 @@ function tryRememberLogin(): bool {
     if (!$row) { clearRememberToken(); return false; }
 
     if (strtotime($row['expires_at']) < time()) {
-        dbQuery('DELETE FROM auth_tokens WHERE token_id=?', [$row['token_id']]);
         clearRememberToken();
         return false;
     }
@@ -259,8 +262,7 @@ function tryRememberLogin(): bool {
         // Right selector, wrong secret: either a forgery or a stale copy
         // of a token that has since rotated. Drop every token this user
         // holds and make them sign in again.
-        dbQuery('DELETE FROM auth_tokens WHERE user_id=?', [$row['user_id']]);
-        clearRememberToken();
+        clearRememberToken((int)$row['user_id']);
         return false;
     }
 
@@ -268,8 +270,7 @@ function tryRememberLogin(): bool {
     // request goes through, so a disabled user can't walk back in.
     $u = dbOne('SELECT * FROM users WHERE user_id=?', [(int)$row['user_id']]);
     if (!$u || ($u['status'] ?? '') === 'disabled') {
-        dbQuery('DELETE FROM auth_tokens WHERE user_id=?', [$row['user_id']]);
-        clearRememberToken();
+        clearRememberToken((int)$row['user_id']);
         return false;
     }
 
@@ -384,9 +385,6 @@ function csrf(): string {
 function verifyCsrf(string $token): bool {
     return !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
 }
-function csrfField(): string {
-    return '<input type="hidden" name="csrf" value="' . csrf() . '">';
-}
 // Reads the token from POST body, or PUT/DELETE's parsed body ($d), and
 // rejects the request with a 403 JSON error if it doesn't match the
 // session's token. Call as the first line of every mutating API handler.
@@ -413,8 +411,6 @@ function clean(?string $v): string {
 function sanitize(?string $v): string {
     return trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string)$v));
 }
-//function intal($v): int   { return (int)filter_var($v, FILTER_SANITIZE_NUMBER_INT); }
-//function floatVal($v): float { return (float)filter_var($v, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION); }
 function cleanEmail(?string $v): string { return filter_var(trim((string)$v), FILTER_SANITIZE_EMAIL); }
 function validEmail(string $e): bool    { return (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
 
@@ -520,6 +516,11 @@ function diffFields(array $before, array $after): array {
 function dataArgs(...$values): string {
     return htmlspecialchars(json_encode($values, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 }
+// URL of a file in assets/, versioned so browsers fetch it again only when
+// it changes.
+function asset(string $path): string {
+    return BASE_URL.'/assets/'.$path.'?v='.(@filemtime(BASE_PATH.'/../assets/'.$path) ?: time());
+}
 // Renders a breadcrumb trail. Always starts at Home; pass the chain of
 // crumbs after it, e.g. breadcrumbs([['label'=>'Admin','url'=>'...'],
 // ['label'=>'Stations']]) — omit 'url' on the last one since it's the
@@ -539,7 +540,8 @@ function breadcrumbs(array $items): string {
     return $html.'</nav>';
 }
 function getSettings(): array {
-    return dbOne('SELECT * FROM settings LIMIT 1') ?? [
+    static $settings = null;
+    return $settings ??= dbOne('SELECT * FROM settings LIMIT 1') ?? [
         'site_name'=>'STARQE','contact_email'=>'support@starqe.ph',
         'default_price'=>12,'maintenance_mode'=>0,
         'booking_advance_days'=>7,'max_booking_hours'=>8
@@ -589,6 +591,13 @@ function sweepStaleBookings(): void {
         logHistory(null, 'BOOKING_SWEEP',
             "Retired $d confirmed booking(s) to completed and $g unapproved booking(s) to cancelled.");
     }
+}
+
+// A customer can cancel until the slot starts. After that the charger was
+// held for them, and cancelling would take the booking out of revenue.
+function canCancel(array $b): bool {
+    return in_array($b['status'], ['pending', 'confirmed'], true)
+        && strtotime($b['booking_date'] . ' ' . $b['booking_time']) > time();
 }
 
 // ── Slot availability ───────────────────────────────────────

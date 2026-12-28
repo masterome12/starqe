@@ -1,7 +1,7 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
-$pageTitle='My Bookings'; $activePage='bookings'; $settings=getSettings();
+$pageTitle='My Bookings'; $activePage='bookings';
 $filter = sanitize($_GET['status']??'');
 $w = $filter ? 'AND b.status=?' : '';
 $p = $filter ? [currentUserId(),$filter] : [currentUserId()];
@@ -9,7 +9,6 @@ $bookings = dbAll("SELECT b.*,s.station_name,s.city,s.charging_type FROM booking
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
-<meta name="base-url" content="<?= BASE_URL ?>"><meta name="csrf" content="<?= csrf() ?>">
 <div class="with-sidebar"><div class="content" style="max-width:900px;margin:0 auto">
   <?= breadcrumbs([['label'=>'My Bookings']]) ?>
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
@@ -46,7 +45,7 @@ include 'includes/sidebar.php';
         <?= statusPill($b['status']) ?>
         <div class="d-flex gap-2">
           <a href="<?= BASE_URL ?>/booking.php?ref=<?= $b['reference_no'] ?>" class="btn-outline-g btn btn-sm">View</a>
-          <?php if(in_array($b['status'],['pending','confirmed'])): ?>
+          <?php if(canCancel($b)): ?>
           <button type="button" class="btn btn-sm btn-outline-danger" data-click="cancelBooking" data-args="<?= dataArgs((int)$b['booking_id'],$b['reference_no']) ?>">Cancel</button>
           <?php elseif($b['status']==='completed'): ?>
           <a href="<?= BASE_URL ?>/booking.php?station_id=<?= $b['station_id'] ?>" class="btn-outline-g btn btn-sm">Book again</a>

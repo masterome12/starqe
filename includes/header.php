@@ -17,6 +17,8 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="base-url" content="<?= BASE_URL ?>">
+<meta name="csrf" content="<?= csrf() ?>">
 <title><?= isset($pageTitle) ? clean($pageTitle).' — ' : '' ?><?= clean($siteName) ?></title>
 <script>
 // Before anything paints, so a dark page never flashes white. The saved
@@ -28,11 +30,11 @@ document.documentElement.dataset.bsTheme=t||(matchMedia('(prefers-color-scheme: 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/icons.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/icons.css') ?: time() ?>">
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH.'/../assets/css/style.css') ?: time() ?>">
+<link rel="stylesheet" href="<?= asset('css/icons.css') ?>">
+<link rel="stylesheet" href="<?= asset('css/style.css') ?>">
 <?php if(isset($extraHead)) echo $extraHead; ?>
 </head>
-<body data-logged-in="<?= isUser() ? '1' : '0' ?>" data-is-admin="<?= isAdmin() ? '1' : '0' ?>">
+<body data-logged-in="<?= isUser() ? '1' : '0' ?>">
 
 <!-- ── NAVBAR ─────────────────────────────────────────────── -->
 <nav class="starqe-navbar">

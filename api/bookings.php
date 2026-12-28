@@ -7,12 +7,6 @@ sweepStaleBookings();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    if (!empty($_GET['ref'])) {
-        $b = dbOne('SELECT b.*,s.station_name,s.address,s.city,s.charging_type,s.power_capacity,s.price_per_kwh,s.operator,s.latitude,s.longitude FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.reference_no=?',[clean($_GET['ref'])]);
-        if (!$b) jsonOut(false,'Not found',null,404);
-        if (!isAdmin()&&(int)$b['user_id']!==currentUserId()) jsonOut(false,'Forbidden',null,403);
-        jsonOut(true,'ok',$b);
-    }
     if (!empty($_GET['id'])) {
         $b = dbOne('SELECT b.*,s.station_name,s.city,s.charging_type,s.power_capacity,s.price_per_kwh FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.booking_id=?',[intVal($_GET['id'])]);
         if (!$b) jsonOut(false,'Not found',null,404);
@@ -31,7 +25,7 @@ if ($method === 'GET') {
         if (!empty($_GET['status'])) { $w[]='b.status=?'; $p[]=$_GET['status']; }
         if (!empty($_GET['q'])) { $w[]='(b.reference_no LIKE ? OR u.fullname LIKE ? OR s.station_name LIKE ?)'; $s='%'.$_GET['q'].'%'; $p=array_merge($p,[$s,$s,$s]); }
         $wc = $w ? 'WHERE '.implode(' AND ',$w) : '';
-        $rows = dbAll("SELECT b.*,s.station_name,s.city,u.fullname,u.email FROM bookings b JOIN stations s ON b.station_id=s.station_id JOIN users u ON b.user_id=u.user_id $wc ORDER BY b.created_at DESC LIMIT $per OFFSET $off",array_merge($p));
+        $rows = dbAll("SELECT b.*,s.station_name,s.city,u.fullname,u.email FROM bookings b JOIN stations s ON b.station_id=s.station_id JOIN users u ON b.user_id=u.user_id $wc ORDER BY b.created_at DESC LIMIT $per OFFSET $off",$p);
         $tot  = (int)(dbOne("SELECT COUNT(*) c FROM bookings b JOIN stations s ON b.station_id=s.station_id JOIN users u ON b.user_id=u.user_id $wc",$p)['c']??0);
         jsonOut(true,'ok',['bookings'=>$rows,'total'=>$tot,'pages'=>ceil($tot/$per)]);
     }
@@ -99,8 +93,7 @@ if ($method === 'POST') {
     $bid = dbLastId();
     $db->commit();
     logHistory(currentUserId(),'BOOKING_CREATED',"Booking $ref at station #$sid");
-    $booking = dbOne('SELECT b.*,s.station_name,s.city,s.charging_type FROM bookings b JOIN stations s ON b.station_id=s.station_id WHERE b.booking_id=?',[$bid]);
-    jsonOut(true,"Booking request sent and awaiting approval. Ref: $ref",$booking,201);
+    jsonOut(true,"Booking request sent and awaiting approval. Ref: $ref",['booking_id'=>$bid,'reference_no'=>$ref],201);
 }
 
 if ($method === 'PUT') {
@@ -111,7 +104,7 @@ if ($method === 'PUT') {
     if (!$id||!$status) jsonOut(false,'booking_id and status required.');
     $b = dbOne('SELECT * FROM bookings WHERE booking_id=?',[$id]);
     if (!$b) jsonOut(false,'Not found.',null,404);
-    if (!in_array($status,['pending','confirmed','cancelled','completed'])) jsonOut(false,'Invalid status.');
+    if (!in_array($status,BOOKING_STATUSES)) jsonOut(false,'Invalid status.');
     if (!isAdmin()) {
         if ((int)$b['user_id']!==currentUserId()) jsonOut(false,'Forbidden',null,403);
         if ($status!=='cancelled') jsonOut(false,'Users may only cancel.');
@@ -122,6 +115,7 @@ if ($method === 'PUT') {
         if (!in_array($b['status'],['pending','confirmed'])) {
             jsonOut(false,'This booking can no longer be cancelled.',null,409);
         }
+        if (!canCancel($b)) jsonOut(false,'This booking has already started, so it can no longer be cancelled.',null,409);
     }
     if ($b['status']===$status) jsonOut(true,'Booking already '.$status.'.');
     // Reviving a cancelled or completed booking takes a port again, so it

@@ -1,7 +1,7 @@
 <?php
 /**
- * The Coverage Planner rates areas in the browser (PLAN.rate in
- * assets/js/planning.js); the assistant, the CSV and the Siting Optimiser
+ * The Urban Planner rates areas in the browser (PLAN.rate in
+ * assets/js/planning.js); the assistant and the CSV
  * use planAreas() in includes/siting.php. This fails if they disagree.
  *
  *   php tools/test_coverage.php      needs node
