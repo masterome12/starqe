@@ -627,6 +627,7 @@ switch ($intent) {
         // data, so a regular account gets their own activity for the year
         // instead. Same question, answer scoped to who is asking.
         if (isAdmin()) {
+            $out['admin'] = true;
             $sum = dbOne('SELECT COUNT(*) n, COUNT(DISTINCT station_id) st, COALESCE(SUM(total_amount),0) amt,
                                  COALESCE(SUM(duration_hours),0) hrs
                             FROM bookings WHERE YEAR(booking_date)=?', [$year]);
@@ -721,6 +722,7 @@ switch ($intent) {
         // An admin asking for "system activity" gets everyone's; everybody
         // else gets their own rows and has no way to ask for another's.
         $wantsSystem = isAdmin() && preg_match('/\b(system|everyone|all|everybody)\b/', $norm);
+        if ($wantsSystem) $out['admin'] = true;
         $rows = aiHistory($wantsSystem ? null : currentUserId(), 8);
 
         if (!$rows) { $out['reply'] = 'Nothing recorded yet.'; $out['chips'] = $DEFAULT_CHIPS; break; }
@@ -854,7 +856,9 @@ switch ($intent) {
             $out['confidence'] = round(min(1.0, (float)$kb['overlap']), 2);
             // A real figure beats the stored text whenever this system can
             // produce one.
-            $out['reply']      = aiKbLive($kb['intent'], isAdmin()) ?? aiPageNames($kb['answer']);
+            $live = aiKbLive($kb['intent'], isAdmin());
+            if ($live !== null && isAdmin()) $out['admin'] = true;
+            $out['reply']      = $live ?? aiPageNames($kb['answer']);
             $out['chips']      = array_merge(array_map($ask, $kb['alternatives']), ['What else can I ask?']);
             break;
         }

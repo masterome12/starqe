@@ -25,6 +25,11 @@ session_set_cookie_params([
 ]);
 session_start();
 
+// No form or API here takes a list, so ?q[]=x is dropped instead of reaching
+// code that expects text.
+$_GET  = array_filter($_GET, 'is_string');
+$_POST = array_filter($_POST, 'is_string');
+
 // ── Database ────────────────────────────────────────────────
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'starqe_db');
@@ -41,11 +46,13 @@ define('BASE_PATH',  __DIR__);   // points to /config folder
 date_default_timezone_set('Asia/Manila');
 
 // ── PDO Connection ──────────────────────────────────────────
-function getDB(): PDO {
-    static $pdo = null;
-    if ($pdo === null) {
+// In a rush, MySQL can be full (1040) or Windows out of network ports (2002,
+// "Only one usage") for a moment. Those two are worth waiting for; anything
+// else, such as a stopped server, fails at once.
+function connectDB(): PDO {
+    for ($wait = 50; ; $wait *= 2) {
         try {
-            $pdo = new PDO(
+            return new PDO(
                 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
                 DB_USER, DB_PASS,
                 [
@@ -54,6 +61,18 @@ function getDB(): PDO {
                     PDO::ATTR_EMULATE_PREPARES   => false,
                 ]
             );
+        } catch (PDOException $e) {
+            $busy = str_contains($e->getMessage(), '[1040]') || str_contains($e->getMessage(), 'Only one usage');
+            if (!$busy || $wait > 800) throw $e;
+            usleep(($wait + random_int(0, $wait)) * 1000);
+        }
+    }
+}
+function getDB(): PDO {
+    static $pdo = null;
+    if ($pdo === null) {
+        try {
+            $pdo = connectDB();
         } catch (PDOException $e) {
             // The message names the server and login, so it goes to the
             // error log rather than to visitors.
@@ -108,6 +127,10 @@ function dbOne(string $sql, array $p = []): ?array {
 }
 function dbAll(string $sql, array $p = []): array {
     return dbQuery($sql, $p)->fetchAll();
+}
+// True when a save was refused because the value is already there.
+function isDuplicate(PDOException $e): bool {
+    return ($e->errorInfo[1] ?? 0) === 1062;
 }
 function dbLastId(): int {
     return (int) getDB()->lastInsertId();
@@ -412,7 +435,14 @@ function sanitize(?string $v): string {
     return trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string)$v));
 }
 function cleanEmail(?string $v): string { return filter_var(trim((string)$v), FILTER_SANITIZE_EMAIL); }
+function validName(string $n): bool     { return mb_strlen($n) >= 2 && mb_strlen($n) <= 120; }
 function validEmail(string $e): bool    { return (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
+
+// The fields of a PUT or DELETE request, which PHP does not read by itself.
+function requestBody(): array {
+    parse_str((string)file_get_contents('php://input'), $d);
+    return array_filter($d, 'is_string');
+}
 
 // ── Utilities ───────────────────────────────────────────────
 function redirect(string $page): void {

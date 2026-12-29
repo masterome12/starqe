@@ -1,0 +1,2691 @@
+{
+ "finished": "2026-12-29T00:20:09.105Z",
+ "commit": "625134b",
+ "results": [
+  {
+   "id": "UT-001",
+   "area": "Text handling",
+   "title": "clean() escapes HTML",
+   "steps": [
+    "clean(\"  <b>O'Brien</b> \")"
+   ],
+   "expected": "Tags and quotes become entities; outer spaces are removed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-002",
+   "area": "Text handling",
+   "title": "sanitize() keeps text but drops control characters",
+   "steps": [
+    "sanitize(\"Caf\\u{e9}\\x00\\x07 \")"
+   ],
+   "expected": "\"Café\", not HTML-escaped.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-003",
+   "area": "Text handling",
+   "title": "sanitize() accepts null",
+   "steps": [
+    "sanitize(null)"
+   ],
+   "expected": "Empty text, no error.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-004",
+   "area": "Text handling",
+   "title": "validEmail() accepts real addresses only",
+   "steps": [
+    "a@b.co, \"abc\", \"a@b\", \"\""
+   ],
+   "expected": "Only the first is valid.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-005",
+   "area": "Text handling",
+   "title": "csvSafe() defuses spreadsheet formulas",
+   "steps": [
+    "=1+1, +1, -1, @x, plain"
+   ],
+   "expected": "The first four get a leading tab; plain text is unchanged.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-006",
+   "area": "Text handling",
+   "title": "dataArgs() is safe inside an attribute",
+   "steps": [
+    "dataArgs(5, \"Robinson's \\\"A\\\"\")"
+   ],
+   "expected": "No raw quote; decodes back to the same values.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-007",
+   "area": "Text handling",
+   "title": "statusPill() escapes unknown values",
+   "steps": [
+    "statusPill(\"<script>\")"
+   ],
+   "expected": "No script tag in the output.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-010",
+   "area": "Numbers and time",
+   "title": "money() formats pesos",
+   "steps": [
+    "money(1234.5)"
+   ],
+   "expected": "₱1,234.50",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-011",
+   "area": "Numbers and time",
+   "title": "humanDuration() uses plain units",
+   "steps": [
+    "1, 45, 61, 600 seconds"
+   ],
+   "expected": "1 second, 45 seconds, 2 minutes, 10 minutes",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-012",
+   "area": "Numbers and time",
+   "title": "timeAgo() picks the right unit",
+   "steps": [
+    "5 min, 3 h and 2 days ago"
+   ],
+   "expected": "5m ago, 3h ago, 2d ago",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-013",
+   "area": "Numbers and time",
+   "title": "validLatLng() enforces the limits",
+   "steps": [
+    "(90,180), (90.1,0), (0,-180.1)"
+   ],
+   "expected": "Valid, invalid, invalid.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-014",
+   "area": "Numbers and time",
+   "title": "genRef() makes unique references",
+   "steps": [
+    "5,000 references"
+   ],
+   "expected": "All unique, each STQ- plus 8 letters or digits.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-015",
+   "area": "Numbers and time",
+   "title": "diffFields() lists real changes only",
+   "steps": [
+    "price \"12.00\" to 12 and name A to B"
+   ],
+   "expected": "Only the name is listed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-016",
+   "area": "Files",
+   "title": "extFromMime() allows images only",
+   "steps": [
+    "image/png, image/svg+xml, text/x-php"
+   ],
+   "expected": "png, refused, refused",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-020",
+   "area": "Booking slots",
+   "title": "An empty station is free",
+   "steps": [
+    "1 port, no bookings"
+   ],
+   "expected": "Free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-021",
+   "area": "Booking slots",
+   "title": "An overlapping booking takes the only port",
+   "steps": [
+    "10:00–12:00 booked, ask for 11:00–12:00 with 1 port"
+   ],
+   "expected": "Not free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-022",
+   "area": "Booking slots",
+   "title": "Back-to-back bookings do not clash",
+   "steps": [
+    "10:00–12:00 booked, ask for 12:00 and for 09:00–10:00"
+   ],
+   "expected": "Both free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-023",
+   "area": "Booking slots",
+   "title": "A second port can be used at the same time",
+   "steps": [
+    "Same slot, 2 ports"
+   ],
+   "expected": "Free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-024",
+   "area": "Booking slots",
+   "title": "Bookings one after another share a port",
+   "steps": [
+    "10–12 and 12–14 booked, ask for 10–14 with 2 ports"
+   ],
+   "expected": "Free, because only one port is in use at a time",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-025",
+   "area": "Booking slots",
+   "title": "A booking past midnight blocks the next day",
+   "steps": [
+    "23:00 for 3 h booked, ask for 01:00 next day, 1 port"
+   ],
+   "expected": "Not free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-026",
+   "area": "Booking slots",
+   "title": "Cancelled and completed bookings hold no port",
+   "steps": [
+    "Both states in the slot, 1 port"
+   ],
+   "expected": "Free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-027",
+   "area": "Booking slots",
+   "title": "A booking does not clash with itself",
+   "steps": [
+    "Check a slot while ignoring its own booking"
+   ],
+   "expected": "Free",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-028",
+   "area": "Booking slots",
+   "title": "canCancel() allows only upcoming active bookings",
+   "steps": [
+    "Future pending, future completed, past confirmed"
+   ],
+   "expected": "Yes, no, no",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-029",
+   "area": "Booking slots",
+   "title": "Ended bookings are retired",
+   "steps": [
+    "One confirmed and one pending booking from yesterday, one from the future"
+   ],
+   "expected": "Completed, cancelled, unchanged",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-030",
+   "area": "Sign-in protection",
+   "title": "Six failures do not lock",
+   "steps": [
+    "6 failures"
+   ],
+   "expected": "Not locked, 1 attempt left",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-031",
+   "area": "Sign-in protection",
+   "title": "The seventh failure locks for 10 minutes",
+   "steps": [
+    "1 more failure"
+   ],
+   "expected": "Locked, 600 seconds",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-032",
+   "area": "Sign-in protection",
+   "title": "The lock ignores capitals and spaces",
+   "steps": [
+    "The same address typed as \" unit.lock@QA.test \""
+   ],
+   "expected": "Still locked",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-033",
+   "area": "Sign-in protection",
+   "title": "A lock that has ended starts from zero",
+   "steps": [
+    "Lock end moved to the past"
+   ],
+   "expected": "Not locked, 0 attempts",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-034",
+   "area": "Sign-in protection",
+   "title": "The form token must match",
+   "steps": [
+    "Right, wrong and empty token"
+   ],
+   "expected": "Accepted, refused, refused",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-040",
+   "area": "Areas",
+   "title": "A barangay is matched whatever its capitals",
+   "steps": [
+    "\"pasig\" / \"KAPITOLYO\""
+   ],
+   "expected": "Same id as Pasig / Kapitolyo",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-041",
+   "area": "Areas",
+   "title": "An unknown barangay is not guessed",
+   "steps": [
+    "\"Pasig\" / \"Nowhere\""
+   ],
+   "expected": "No id",
+   "status": "pass",
+   "actual": "As expected.",
+   "type": "Unit",
+   "ms": 0
+  },
+  {
+   "id": "UT-050",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "APP.esc() escapes text for the page",
+   "steps": [
+    "APP.esc(`<img src=x onerror=\"a\">'`)"
+   ],
+   "expected": "No raw < > \" or ' remains.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "UT-051",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "Distance between two known points",
+   "steps": [
+    "Manila City Hall to Pasig City Hall (14.5896,120.9817 to 14.5605,121.0765)"
+   ],
+   "expected": "10.7 km, within 0.2",
+   "status": "pass",
+   "actual": "10.70 km",
+   "ms": 0
+  },
+  {
+   "id": "UT-052",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "Distances and travel times read well",
+   "steps": [
+    "0.45 km, 2.34 km; travel time for 10 km and 45 km"
+   ],
+   "expected": "450m, 2.3 km, 20 min, 1h 30m",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "UT-053",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "Times use a 12-hour clock",
+   "steps": [
+    "00:05, 12:00, 13:30, empty"
+   ],
+   "expected": "12:05 AM, 12:00 PM, 1:30 PM, a dash",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "UT-054",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "Form rules catch bad input",
+   "steps": [
+    "Empty required, bad email, 25 in 1–24, 1.5 as a whole number, latitude 91"
+   ],
+   "expected": "Every one gives a message; good values give none.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "UT-055",
+   "type": "Unit",
+   "area": "Browser helpers",
+   "title": "Page buttons appear only when needed",
+   "steps": [
+    "1 page; page 5 of 10"
+   ],
+   "expected": "None for 1 page. Otherwise previous, next, first, last and neighbours.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "UT-060",
+   "type": "Unit",
+   "area": "Logic suites",
+   "title": "The assistant understands questions",
+   "steps": [
+    "php tools/test_assistant.php"
+   ],
+   "expected": "Every sample phrase reaches the right answer, in English and Filipino.",
+   "status": "pass",
+   "actual": "8 passed",
+   "ms": 731
+  },
+  {
+   "id": "UT-061",
+   "type": "Unit",
+   "area": "Logic suites",
+   "title": "Station placement calculations",
+   "steps": [
+    "php tools/test_siting.php"
+   ],
+   "expected": "Both methods meet their rules and match worked examples.",
+   "status": "pass",
+   "actual": "All siting checks passed.",
+   "ms": 1379
+  },
+  {
+   "id": "UT-062",
+   "type": "Unit",
+   "area": "Logic suites",
+   "title": "The coverage figures agree",
+   "steps": [
+    "php tools/test_coverage.php"
+   ],
+   "expected": "The server and the page give the same rating for every area.",
+   "status": "pass",
+   "actual": "4600 figures agree",
+   "ms": 445
+  },
+  {
+   "id": "UT-063",
+   "type": "Unit",
+   "area": "Logic suites",
+   "title": "The plan simulation is consistent",
+   "steps": [
+    "php tools/test_plansim.php"
+   ],
+   "expected": "Every plan spends the same ports and scores match the map.",
+   "status": "pass",
+   "actual": "5005 checks agree",
+   "ms": 3657
+  },
+  {
+   "id": "UT-064",
+   "type": "Unit",
+   "area": "Logic suites",
+   "title": "Code checks",
+   "steps": [
+    "bash tools/check.sh"
+   ],
+   "expected": "All PHP and page scripts parse; every form field has a label.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 15195
+  },
+  {
+   "id": "FT-001",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Register a new account",
+   "steps": [
+    "Submit a name, new email and valid password"
+   ],
+   "expected": "Account is created and signed in as a normal user.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 330
+  },
+  {
+   "id": "FT-002",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses an email already in use",
+   "steps": [
+    "Register with an email already in use"
+   ],
+   "expected": "Refused with a message about \"already registered\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Email already registered.\"",
+   "ms": 144
+  },
+  {
+   "id": "FT-003",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses an invalid email",
+   "steps": [
+    "Register with an invalid email"
+   ],
+   "expected": "Refused with a message about \"invalid email\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Invalid email address.\"",
+   "ms": 104
+  },
+  {
+   "id": "FT-004",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses a short password",
+   "steps": [
+    "Register with a short password"
+   ],
+   "expected": "Refused with a message about \"8 characters\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Password must be at least 8 characters.\"",
+   "ms": 101
+  },
+  {
+   "id": "FT-005",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses a password with no capital letter",
+   "steps": [
+    "Register with a password with no capital letter"
+   ],
+   "expected": "Refused with a message about \"uppercase\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Password needs at least one uppercase letter.\"",
+   "ms": 101
+  },
+  {
+   "id": "FT-006",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses a password with no number",
+   "steps": [
+    "Register with a password with no number"
+   ],
+   "expected": "Refused with a message about \"number\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Password needs at least one number.\"",
+   "ms": 99
+  },
+  {
+   "id": "FT-007",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses passwords that differ",
+   "steps": [
+    "Register with passwords that differ"
+   ],
+   "expected": "Refused with a message about \"do not match\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Passwords do not match.\"",
+   "ms": 139
+  },
+  {
+   "id": "FT-008",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Registration refuses a one-letter name",
+   "steps": [
+    "Register with a one-letter name"
+   ],
+   "expected": "Refused with a message about \"2 to 120\". No account is made.",
+   "status": "pass",
+   "actual": "Refused: \"Full name must be 2 to 120 characters.\"",
+   "ms": 108
+  },
+  {
+   "id": "FT-009",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "A new account cannot make itself admin",
+   "steps": [
+    "Register and add role=admin to the request"
+   ],
+   "expected": "The account is a normal user.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 294
+  },
+  {
+   "id": "FT-010",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Sign in by role",
+   "steps": [
+    "Sign in as admin, then as a driver"
+   ],
+   "expected": "Admin goes to the admin dashboard; driver goes to their own.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 507
+  },
+  {
+   "id": "FT-011",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Wrong password and unknown email look the same",
+   "steps": [
+    "Sign in with each"
+   ],
+   "expected": "Same message, so nobody can test which emails exist.",
+   "status": "pass",
+   "actual": "Incorrect email or password.",
+   "ms": 610
+  },
+  {
+   "id": "FT-012",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "A disabled account cannot sign in",
+   "steps": [
+    "Sign in to a disabled account with the right password"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"This account is inactive. Contact support.\"",
+   "ms": 102
+  },
+  {
+   "id": "FT-013",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Update profile",
+   "steps": [
+    "Save a new name with an apostrophe and ñ"
+   ],
+   "expected": "Saved exactly as typed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 420
+  },
+  {
+   "id": "FT-014",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Profile refuses an email used by someone else",
+   "steps": [
+    "Change email to an existing one"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"That email is already registered to another account.\"",
+   "ms": 16
+  },
+  {
+   "id": "FT-015",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Profile refuses a blank name",
+   "steps": [
+    "Save a name that is only spaces"
+   ],
+   "expected": "Refused, and the old name stays.",
+   "status": "pass",
+   "actual": "Refused: \"Full name must be 2 to 120 characters.\"",
+   "ms": 414
+  },
+  {
+   "id": "FT-016",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Change password",
+   "steps": [
+    "Give the current password and a new one",
+    "Sign in with the old, then the new"
+   ],
+   "expected": "Old one is refused; new one works.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 1347
+  },
+  {
+   "id": "FT-017",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Changing password needs the current one",
+   "steps": [
+    "Give a wrong current password"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"Current password is incorrect.\"",
+   "ms": 239
+  },
+  {
+   "id": "FT-018",
+   "type": "Functional",
+   "area": "Accounts",
+   "title": "Upload a profile photo",
+   "steps": [
+    "Upload a PNG"
+   ],
+   "expected": "Saved, and the picture opens.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 352
+  },
+  {
+   "id": "FT-020",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "List every station",
+   "steps": [
+    "Open the station list"
+   ],
+   "expected": "As many as in the database.",
+   "status": "pass",
+   "actual": "55 stations",
+   "ms": 51
+  },
+  {
+   "id": "FT-021",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Filter by status and charger type",
+   "steps": [
+    "status=available and type=DC"
+   ],
+   "expected": "Only matching stations, none missing.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 51
+  },
+  {
+   "id": "FT-022",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Search by city",
+   "steps": [
+    "q=pasig"
+   ],
+   "expected": "Every Pasig station is found.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 49
+  },
+  {
+   "id": "FT-023",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Nearest stations come in order",
+   "steps": [
+    "Ask near Pasig (14.5764, 121.0851)"
+   ],
+   "expected": "Up to 10 within 50 km, nearest first.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 30
+  },
+  {
+   "id": "FT-024",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Impossible coordinates are refused",
+   "steps": [
+    "lat=200"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"Invalid lat/lng.\"",
+   "ms": 3
+  },
+  {
+   "id": "FT-025",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "An unknown station gives \"not found\"",
+   "steps": [
+    "id=999999"
+   ],
+   "expected": "404.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 3
+  },
+  {
+   "id": "FT-026",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Pages of stations add up",
+   "steps": [
+    "Read every page, 20 at a time"
+   ],
+   "expected": "Each station exactly once.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 78
+  },
+  {
+   "id": "FT-027",
+   "type": "Functional",
+   "area": "Finding stations",
+   "title": "Address search checks its input",
+   "steps": [
+    "Search for nothing, then for 121 characters"
+   ],
+   "expected": "Both refused without contacting the map service.",
+   "status": "pass",
+   "actual": "Refused: \"Search query is too long.\"",
+   "ms": 9
+  },
+  {
+   "id": "FT-030",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Request a booking",
+   "steps": [
+    "Book 2 hours tomorrow at 10:00 on a 10 kW station at ₱12.50"
+   ],
+   "expected": "Pending, with a reference and a cost of ₱250.00.",
+   "status": "pass",
+   "actual": "STQ-5137100F",
+   "ms": 51
+  },
+  {
+   "id": "FT-031",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "A taken slot is refused",
+   "steps": [
+    "Another driver asks for the same slot on the 1-port station"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"All ports at this station are booked for that time. Choose a different slot.\"",
+   "ms": 6
+  },
+  {
+   "id": "FT-032",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "The next slot is allowed",
+   "steps": [
+    "Book 12:00, when the first booking ends"
+   ],
+   "expected": "Accepted.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 8
+  },
+  {
+   "id": "FT-033",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses a time that has passed",
+   "steps": [
+    "Book with a time that has passed"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"That time has already passed. Choose a later slot.\"",
+   "ms": 22
+  },
+  {
+   "id": "FT-034",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses a date past the booking window",
+   "steps": [
+    "Book with a date past the booking window"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"You can only book up to 7 days ahead.\"",
+   "ms": 5
+  },
+  {
+   "id": "FT-035",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses an impossible date",
+   "steps": [
+    "Book with an impossible date"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"Please choose a valid date.\"",
+   "ms": 4
+  },
+  {
+   "id": "FT-036",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses an impossible time",
+   "steps": [
+    "Book with an impossible time"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"Please choose a valid time.\"",
+   "ms": 4
+  },
+  {
+   "id": "FT-037",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses zero hours",
+   "steps": [
+    "Book with zero hours"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"Duration must be 1–8 hours.\"",
+   "ms": 5
+  },
+  {
+   "id": "FT-038",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses more hours than allowed",
+   "steps": [
+    "Book with more hours than allowed"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"Duration must be 1–8 hours.\"",
+   "ms": 29
+  },
+  {
+   "id": "FT-039",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Booking refuses notes over 500 characters",
+   "steps": [
+    "Book with notes over 500 characters"
+   ],
+   "expected": "Refused with a clear message.",
+   "status": "pass",
+   "actual": "Refused: \"Notes are too long (max 500 characters).\"",
+   "ms": 8
+  },
+  {
+   "id": "FT-040",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Full and maintenance stations cannot be booked",
+   "steps": [
+    "Try one of each"
+   ],
+   "expected": "Both refused.",
+   "status": "pass",
+   "actual": "Refused: \"Station is under maintenance.\"",
+   "ms": 105
+  },
+  {
+   "id": "FT-041",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "A driver cannot approve their own booking",
+   "steps": [
+    "Set own booking to confirmed"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"Users may only cancel.\"",
+   "ms": 4
+  },
+  {
+   "id": "FT-042",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "A driver cannot touch another booking",
+   "steps": [
+    "Open and cancel someone else's booking"
+   ],
+   "expected": "403 for both.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 9
+  },
+  {
+   "id": "FT-043",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Admin approves a booking",
+   "steps": [
+    "Set it to confirmed"
+   ],
+   "expected": "Confirmed, and recorded in the history log.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 95
+  },
+  {
+   "id": "FT-044",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "Cancelling frees the slot",
+   "steps": [
+    "Cancel, then book the same slot as another driver"
+   ],
+   "expected": "The second booking is accepted.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 16
+  },
+  {
+   "id": "FT-045",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "A cancelled booking cannot take back a used slot",
+   "steps": [
+    "Admin reopens the cancelled booking"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"That slot has since been taken, so this booking cannot be reopened.\"",
+   "ms": 5
+  },
+  {
+   "id": "FT-046",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "A completed booking cannot be cancelled by the driver",
+   "steps": [
+    "Cancel a completed booking"
+   ],
+   "expected": "Refused, so revenue is kept.",
+   "status": "pass",
+   "actual": "Refused: \"This booking can no longer be cancelled.\"",
+   "ms": 71
+  },
+  {
+   "id": "FT-047",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "My Bookings lists only mine",
+   "steps": [
+    "Open the list as one driver"
+   ],
+   "expected": "Every row belongs to that driver.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 48
+  },
+  {
+   "id": "FT-048",
+   "type": "Functional",
+   "area": "Booking",
+   "title": "My Bookings shows an ended booking as ended",
+   "steps": [
+    "A confirmed booking ended yesterday",
+    "Open My Bookings first, before any other page updates it"
+   ],
+   "expected": "It is shown as Completed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 411
+  },
+  {
+   "id": "FT-050",
+   "type": "Functional",
+   "area": "Favourites and reports",
+   "title": "Save and remove a favourite",
+   "steps": [
+    "Tap save twice"
+   ],
+   "expected": "Added, then removed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 14
+  },
+  {
+   "id": "FT-051",
+   "type": "Functional",
+   "area": "Favourites and reports",
+   "title": "Report a station",
+   "steps": [
+    "Send \"damaged\" with a note"
+   ],
+   "expected": "Saved as pending.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 66
+  },
+  {
+   "id": "FT-052",
+   "type": "Functional",
+   "area": "Favourites and reports",
+   "title": "Unknown report type is refused",
+   "steps": [
+    "Send type \"abc\""
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"Invalid type.\"",
+   "ms": 4
+  },
+  {
+   "id": "FT-053",
+   "type": "Functional",
+   "area": "Favourites and reports",
+   "title": "Admin reviews a report",
+   "steps": [
+    "Approve with a note"
+   ],
+   "expected": "Status and note are saved.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 50
+  },
+  {
+   "id": "FT-054",
+   "type": "Functional",
+   "area": "Favourites and reports",
+   "title": "Reviewing a report that does not exist",
+   "steps": [
+    "Approve report 999999"
+   ],
+   "expected": "\"Not found\".",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 4
+  },
+  {
+   "id": "FT-060",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Add a station",
+   "steps": [
+    "Submit the station form"
+   ],
+   "expected": "Created and linked to its barangay.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 49
+  },
+  {
+   "id": "FT-061",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Station form refuses bad numbers",
+   "steps": [
+    "5 free ports of 4",
+    "Latitude 95",
+    "Price -1"
+   ],
+   "expected": "All refused.",
+   "status": "pass",
+   "actual": "Refused: \"Price and capacity cannot be negative.\"",
+   "ms": 16
+  },
+  {
+   "id": "FT-062",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Edit a station",
+   "steps": [
+    "Change the price to 22"
+   ],
+   "expected": "Saved; the log shows the old and new price only.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 100
+  },
+  {
+   "id": "FT-063",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "A partial edit cannot blank a station",
+   "steps": [
+    "Send only the station number"
+   ],
+   "expected": "Refused, nothing changes.",
+   "status": "pass",
+   "actual": "Refused: \"Missing required field: station_name\"",
+   "ms": 50
+  },
+  {
+   "id": "FT-064",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "A station with bookings cannot be deleted",
+   "steps": [
+    "Delete it"
+   ],
+   "expected": "Refused, bookings kept.",
+   "status": "pass",
+   "actual": "Refused: \"This station has bookings, so deleting it would erase those records. Set it to Maintenance instead.\"",
+   "ms": 7
+  },
+  {
+   "id": "FT-065",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Delete an unused station",
+   "steps": [
+    "Delete it"
+   ],
+   "expected": "Removed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 50
+  },
+  {
+   "id": "FT-066",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Search users",
+   "steps": [
+    "q=Santos"
+   ],
+   "expected": "Maria Santos is listed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 6
+  },
+  {
+   "id": "FT-067",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "User list never contains passwords",
+   "steps": [
+    "Read the user list"
+   ],
+   "expected": "No password field.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 6
+  },
+  {
+   "id": "FT-068",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "An admin cannot lock themselves out",
+   "steps": [
+    "Disable, demote and delete own account"
+   ],
+   "expected": "All refused.",
+   "status": "pass",
+   "actual": "Refused: \"Cannot delete this user.\"",
+   "ms": 57
+  },
+  {
+   "id": "FT-069",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Users with bookings cannot be deleted",
+   "steps": [
+    "Delete a driver with bookings"
+   ],
+   "expected": "Refused; suggests disabling.",
+   "status": "pass",
+   "actual": "Refused: \"This user has bookings, so deleting them would erase those records. Disable the account instead.\"",
+   "ms": 47
+  },
+  {
+   "id": "FT-070",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Settings are checked",
+   "steps": [
+    "0 booking hours",
+    "31 days ahead",
+    "Bad email"
+   ],
+   "expected": "All refused.",
+   "status": "pass",
+   "actual": "Refused: \"Please enter a valid contact email.\"",
+   "ms": 14
+  },
+  {
+   "id": "FT-071",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "Dashboard totals match the database",
+   "steps": [
+    "Compare totals and revenue"
+   ],
+   "expected": "Identical.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 189
+  },
+  {
+   "id": "FT-072",
+   "type": "Functional",
+   "area": "Administration",
+   "title": "History log can be filtered",
+   "steps": [
+    "Filter by action REGISTER"
+   ],
+   "expected": "New accounts are listed; bookings are not.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 7
+  },
+  {
+   "id": "FT-080",
+   "type": "Functional",
+   "area": "Planner and exports",
+   "title": "Planner data is complete",
+   "steps": [
+    "Load the planner data"
+   ],
+   "expected": "Every barangay and every station.",
+   "status": "pass",
+   "actual": "46 areas, 59 stations",
+   "ms": 53
+  },
+  {
+   "id": "FT-081",
+   "type": "Functional",
+   "area": "Planner and exports",
+   "title": "Compare the two placement methods",
+   "steps": [
+    "5 stations, 1 km"
+   ],
+   "expected": "Both choose up to 5 sites and report people reached.",
+   "status": "pass",
+   "actual": "Classical greedy: 1120300; Simulated annealing: 1117300",
+   "ms": 262
+  },
+  {
+   "id": "FT-082",
+   "type": "Functional",
+   "area": "Planner and exports",
+   "title": "An unknown city is refused",
+   "steps": [
+    "city=Atlantis"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Refused: \"There is no population data for that city.\"",
+   "ms": 5
+  },
+  {
+   "id": "FT-083",
+   "type": "Functional",
+   "area": "Planner and exports",
+   "title": "Station exports match the database",
+   "steps": [
+    "Download CSV and GeoJSON"
+   ],
+   "expected": "Same number of stations in both.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 58
+  },
+  {
+   "id": "FT-090",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Counts come from live data",
+   "steps": [
+    "\"How many stations do we have?\""
+   ],
+   "expected": "The number in the database.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 66
+  },
+  {
+   "id": "FT-091",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Drivers cannot see admin answers",
+   "steps": [
+    "A driver asks \"List of users\""
+   ],
+   "expected": "No names or emails of other people.",
+   "status": "pass",
+   "actual": "Only administrators can see the list of accounts. I can show your own bookings, reports and activity.",
+   "ms": 12
+  },
+  {
+   "id": "FT-092",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Admin can list users, bookings, reports and history",
+   "steps": [
+    "Ask each in turn"
+   ],
+   "expected": "Each is answered with real rows.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 54
+  },
+  {
+   "id": "FT-093",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Conversations are saved",
+   "steps": [
+    "Ask two questions, then open the chat"
+   ],
+   "expected": "Both questions and answers are there.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 33
+  },
+  {
+   "id": "FT-094",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Nobody can open or delete another person's chat",
+   "steps": [
+    "Another driver opens and deletes it by number"
+   ],
+   "expected": "Not found, and it stays.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 57
+  },
+  {
+   "id": "FT-095",
+   "type": "Functional",
+   "area": "Assistant",
+   "title": "Admin answers stay hidden after losing admin rights",
+   "steps": [
+    "An admin asks for the history of the system, users and bookings",
+    "The account becomes a normal user and reopens the chats"
+   ],
+   "expected": "Every admin answer is replaced by a notice.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 542
+  },
+  {
+   "id": "ST-001",
+   "type": "System",
+   "area": "Installation and data",
+   "title": "A new install works from SETUP.md",
+   "steps": [
+    "Create a new database from the files listed in SETUP.md, in order",
+    "Load the help articles and set the account password"
+   ],
+   "expected": "Every step runs. Stations, areas, accounts and help articles are present.",
+   "status": "pass",
+   "actual": "13 files. 59 stations, 46 barangays, 13 users, 1100 kb_entries",
+   "ms": 180
+  },
+  {
+   "id": "ST-002",
+   "type": "System",
+   "area": "Installation and data",
+   "title": "Installed accounts are locked until a password is set",
+   "steps": [
+    "Read the accounts in starqe_db.sql"
+   ],
+   "expected": "No usable password is in the repository.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 1
+  },
+  {
+   "id": "ST-003",
+   "type": "System",
+   "area": "Installation and data",
+   "title": "Linked records are always valid",
+   "steps": [
+    "Check every link between tables"
+   ],
+   "expected": "No booking, report, favourite or message points to something missing.",
+   "status": "pass",
+   "actual": "12 links checked",
+   "ms": 605
+  },
+  {
+   "id": "ST-004",
+   "type": "System",
+   "area": "Installation and data",
+   "title": "Station data makes sense",
+   "steps": [
+    "Check coordinates and port counts"
+   ],
+   "expected": "All in the Philippines; free ports never exceed total ports.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 42
+  },
+  {
+   "id": "ST-010",
+   "type": "System",
+   "area": "Pages",
+   "title": "Public pages open for visitors",
+   "steps": [
+    "index.php",
+    "map.php",
+    "login.php",
+    "register.php"
+   ],
+   "expected": "All open without errors.",
+   "status": "pass",
+   "actual": "4 pages. Slowest: map.php, 10 ms",
+   "ms": 25
+  },
+  {
+   "id": "ST-011",
+   "type": "System",
+   "area": "Pages",
+   "title": "Driver pages open for drivers",
+   "steps": [
+    "dashboard.php",
+    "booking.php",
+    "bookings.php",
+    "favorites.php",
+    "history.php",
+    "profile.php",
+    "assistant.php"
+   ],
+   "expected": "All open without errors.",
+   "status": "pass",
+   "actual": "7 pages. Slowest: dashboard.php, 7 ms",
+   "ms": 34
+  },
+  {
+   "id": "ST-012",
+   "type": "System",
+   "area": "Pages",
+   "title": "Admin pages open for admins",
+   "steps": [
+    "admin/dashboard.php",
+    "admin/bookings.php",
+    "admin/history.php",
+    "admin/planner.php",
+    "admin/reports.php",
+    "admin/settings.php",
+    "admin/stations.php",
+    "admin/users.php"
+   ],
+   "expected": "All open without errors.",
+   "status": "pass",
+   "actual": "8 pages. Slowest: admin/dashboard.php, 16 ms",
+   "ms": 50
+  },
+  {
+   "id": "ST-013",
+   "type": "System",
+   "area": "Pages",
+   "title": "Every link and file on the pages exists",
+   "steps": [
+    "Collect every internal link, script, style and image from all pages",
+    "Open each one"
+   ],
+   "expected": "None is broken.",
+   "status": "pass",
+   "actual": "63 links checked",
+   "ms": 946
+  },
+  {
+   "id": "ST-014",
+   "type": "System",
+   "area": "Pages",
+   "title": "Old planner addresses still work",
+   "steps": [
+    "Open the old Coverage Planner and Siting Optimiser addresses"
+   ],
+   "expected": "Both lead to the Urban Planner.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 9
+  },
+  {
+   "id": "ST-020",
+   "type": "System",
+   "area": "Access control",
+   "title": "Visitors are sent to sign in",
+   "steps": [
+    "dashboard.php",
+    "booking.php",
+    "bookings.php",
+    "favorites.php",
+    "history.php",
+    "profile.php",
+    "assistant.php",
+    "admin/dashboard.php",
+    "admin/bookings.php",
+    "admin/history.php",
+    "admin/planner.php",
+    "admin/reports.php",
+    "admin/settings.php",
+    "admin/stations.php",
+    "admin/users.php"
+   ],
+   "expected": "Every private page redirects to sign in.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 191
+  },
+  {
+   "id": "ST-021",
+   "type": "System",
+   "area": "Access control",
+   "title": "Drivers cannot open admin pages",
+   "steps": [
+    "admin/dashboard.php",
+    "admin/bookings.php",
+    "admin/history.php",
+    "admin/planner.php",
+    "admin/reports.php",
+    "admin/settings.php",
+    "admin/stations.php",
+    "admin/users.php"
+   ],
+   "expected": "Every one redirects away.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 56
+  },
+  {
+   "id": "ST-022",
+   "type": "System",
+   "area": "Access control",
+   "title": "Drivers cannot use admin functions",
+   "steps": [
+    "Call every admin function as a driver"
+   ],
+   "expected": "403 every time.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 40
+  },
+  {
+   "id": "ST-023",
+   "type": "System",
+   "area": "Access control",
+   "title": "Demoted or disabled people lose access at once",
+   "steps": [
+    "Demote an admin and disable a driver while both are signed in"
+   ],
+   "expected": "Their next request is refused.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 750
+  },
+  {
+   "id": "ST-024",
+   "type": "System",
+   "area": "Access control",
+   "title": "Private folders cannot be opened",
+   "steps": [
+    "Open config, includes, database, tools, SETUP.md and .htaccess"
+   ],
+   "expected": "404 or 403 for all.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 10
+  },
+  {
+   "id": "ST-025",
+   "type": "System",
+   "area": "Access control",
+   "title": "Uploaded scripts never run",
+   "steps": [
+    "Place a .php file in the uploads folder and open it"
+   ],
+   "expected": "Not served.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 2
+  },
+  {
+   "id": "ST-030",
+   "type": "System",
+   "area": "Security",
+   "title": "Every change needs the form token",
+   "steps": [
+    "Send 12 kinds of change without the token"
+   ],
+   "expected": "403 every time.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 54
+  },
+  {
+   "id": "ST-031",
+   "type": "System",
+   "area": "Security",
+   "title": "SQL injection has no effect",
+   "steps": [
+    "Send ' OR 1=1 -- and similar in search, filters, sign-in and history"
+   ],
+   "expected": "No error, no extra rows, no sign-in.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 41
+  },
+  {
+   "id": "ST-032",
+   "type": "System",
+   "area": "Security",
+   "title": "Scripts typed by users are shown as text",
+   "steps": [
+    "Save <script> in a name, booking note and station name",
+    "Open every page that shows them"
+   ],
+   "expected": "Never output as a live tag.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 475
+  },
+  {
+   "id": "ST-033",
+   "type": "System",
+   "area": "Security",
+   "title": "Seven wrong passwords lock the account",
+   "steps": [
+    "Fail 7 times, then use the right password"
+   ],
+   "expected": "Locked for 10 minutes, even with the right password and a new browser.",
+   "status": "pass",
+   "actual": "Too many failed attempts. This account is locked. Try again in 10 minutes.",
+   "ms": 1862
+  },
+  {
+   "id": "ST-034",
+   "type": "System",
+   "area": "Security",
+   "title": "Session cookies are protected",
+   "steps": [
+    "Read the cookie on first visit"
+   ],
+   "expected": "HttpOnly and SameSite are set.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 6
+  },
+  {
+   "id": "ST-035",
+   "type": "System",
+   "area": "Security",
+   "title": "Signing in changes the session number",
+   "steps": [
+    "Compare it before and after"
+   ],
+   "expected": "Different, so a planted session is useless.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 252
+  },
+  {
+   "id": "ST-036",
+   "type": "System",
+   "area": "Security",
+   "title": "Stay signed in works and can be cancelled",
+   "steps": [
+    "Sign in with the box ticked, then return with only that cookie",
+    "Sign out and try the cookie again"
+   ],
+   "expected": "Signed in the first time; not after signing out.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 378
+  },
+  {
+   "id": "ST-037",
+   "type": "System",
+   "area": "Security",
+   "title": "A file that is not an image is refused",
+   "steps": [
+    "Upload PHP code named photo.png"
+   ],
+   "expected": "Refused.",
+   "status": "pass",
+   "actual": "Invalid file type. Use JPG, PNG, WEBP, or GIF.",
+   "ms": 25
+  },
+  {
+   "id": "ST-038",
+   "type": "System",
+   "area": "Security",
+   "title": "Exports cannot run formulas",
+   "steps": [
+    "A user named =1+1 is exported to CSV"
+   ],
+   "expected": "The cell is plain text.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 131
+  },
+  {
+   "id": "ST-039",
+   "type": "System",
+   "area": "Security",
+   "title": "Badly formed requests get a clear refusal",
+   "steps": [
+    "Send lists where text is expected (q[]=x, email[]=x, booking_date[]=x)"
+   ],
+   "expected": "A normal refusal, not a server error.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 14
+  },
+  {
+   "id": "ST-040",
+   "type": "System",
+   "area": "Whole-system behaviour",
+   "title": "A booking flows through every part",
+   "steps": [
+    "Driver books, admin approves, slot ends"
+   ],
+   "expected": "Appears in the driver list, admin list, map, assistant, history and revenue.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 460
+  },
+  {
+   "id": "ST-041",
+   "type": "System",
+   "area": "Whole-system behaviour",
+   "title": "Maintenance mode",
+   "steps": [
+    "Turn it on, visit as driver, visitor and admin, turn it off"
+   ],
+   "expected": "Drivers and visitors get a 503 notice; admin and sign-in still work.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 115
+  },
+  {
+   "id": "ST-042",
+   "type": "System",
+   "area": "Whole-system behaviour",
+   "title": "Database outage is handled",
+   "steps": [
+    "Point the site at a missing database, open a page and an API, then restore"
+   ],
+   "expected": "A polite 503 with no technical details, and normal service after.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 7103
+  },
+  {
+   "id": "ST-043",
+   "type": "System",
+   "area": "Whole-system behaviour",
+   "title": "The guest map link keeps a signed-in user signed in",
+   "steps": [
+    "While signed in, open the \"look at the map as a guest\" link"
+   ],
+   "expected": "Still signed in on the map.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 346
+  },
+  {
+   "id": "ST-044",
+   "type": "System",
+   "area": "Whole-system behaviour",
+   "title": "No hidden PHP errors",
+   "steps": [
+    "Read the PHP error log after the unit, functional and system tests"
+   ],
+   "expected": "Only the outage simulated in ST-042 is logged.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 1
+  },
+  {
+   "id": "UAT-01",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "A new driver creates an account",
+   "steps": [
+    "Open Create account",
+    "Fill in the form and submit"
+   ],
+   "expected": "Signed in and on the dashboard.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-01.jpg",
+   "ms": 972
+  },
+  {
+   "id": "UAT-02",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Mistakes in the form are explained",
+   "steps": [
+    "Submit Create account with a bad email and different passwords"
+   ],
+   "expected": "Each field says what is wrong; nothing is sent.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-02.jpg",
+   "ms": 644
+  },
+  {
+   "id": "UAT-03",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Find a station by name",
+   "steps": [
+    "Open the map",
+    "Type \"kapitolyo test\"",
+    "Choose the result"
+   ],
+   "expected": "One result; its details open on the map.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-03.jpg",
+   "ms": 955
+  },
+  {
+   "id": "UAT-04",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "A space after the search does not matter",
+   "steps": [
+    "Type \"pasig \" with a space at the end"
+   ],
+   "expected": "Same stations as \"pasig\".",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-04.jpg",
+   "ms": 1463
+  },
+  {
+   "id": "UAT-05",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Station details stay open while reading",
+   "steps": [
+    "Open a station on the map",
+    "Wait for the automatic 3-minute refresh (triggered directly here)"
+   ],
+   "expected": "The details stay open.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-05.jpg",
+   "ms": 1902
+  },
+  {
+   "id": "UAT-06",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Book a charger",
+   "steps": [
+    "Open the station",
+    "Choose tomorrow, 2:00 PM, 3 hours",
+    "Request booking"
+   ],
+   "expected": "Cost updates to ₱375.00. A reference and \"Pending\" are shown.",
+   "status": "pass",
+   "actual": "STQ-6CCE2AC7",
+   "shot": "screenshots/UAT-06.jpg",
+   "ms": 1549
+  },
+  {
+   "id": "UAT-07",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Save and remove a favourite",
+   "steps": [
+    "Save the station",
+    "Open Favorites and remove it"
+   ],
+   "expected": "It appears, then goes away.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-07.jpg",
+   "ms": 1089
+  },
+  {
+   "id": "UAT-08",
+   "type": "UAT",
+   "area": "Driver",
+   "title": "Report a broken charger",
+   "steps": [
+    "Open the station and choose Report it",
+    "Pick \"Equipment is damaged\" and send"
+   ],
+   "expected": "Thanks message; the report reaches the admins.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-08.jpg",
+   "ms": 980
+  },
+  {
+   "id": "UAT-10",
+   "type": "UAT",
+   "area": "Assistant",
+   "title": "The chat is still there after changing tabs",
+   "steps": [
+    "Ask two questions",
+    "Open My Bookings, then return"
+   ],
+   "expected": "Both questions and answers are shown.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-10.jpg",
+   "ms": 618
+  },
+  {
+   "id": "UAT-11",
+   "type": "UAT",
+   "area": "Assistant",
+   "title": "New chat keeps the old one on the right",
+   "steps": [
+    "Choose New chat and ask something",
+    "Open the earlier chat from the list"
+   ],
+   "expected": "Two chats are listed to the right of the conversation; the first opens again.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-11.jpg",
+   "ms": 444
+  },
+  {
+   "id": "UAT-12",
+   "type": "UAT",
+   "area": "Assistant",
+   "title": "Chats survive signing out",
+   "steps": [
+    "Sign out and confirm",
+    "Sign in and open the assistant"
+   ],
+   "expected": "Both chats are still listed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-12.jpg",
+   "ms": 1680
+  },
+  {
+   "id": "UAT-13",
+   "type": "UAT",
+   "area": "Assistant",
+   "title": "Admin asks about the whole system",
+   "steps": [
+    "Ask for users, all bookings, reports, history and where to build next"
+   ],
+   "expected": "Each is answered with real records.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-13.jpg",
+   "ms": 1794
+  },
+  {
+   "id": "UAT-20",
+   "type": "UAT",
+   "area": "Administrator",
+   "title": "Approve a booking",
+   "steps": [
+    "Search the reference in Bookings",
+    "Approve it",
+    "Look as the driver"
+   ],
+   "expected": "The driver sees Confirmed.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-20.jpg",
+   "ms": 1761
+  },
+  {
+   "id": "UAT-21",
+   "type": "UAT",
+   "area": "Administrator",
+   "title": "Add a station and see it on the map",
+   "steps": [
+    "Fill in Add station and save",
+    "Search for it on the map as a driver"
+   ],
+   "expected": "The driver finds it.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-21.jpg",
+   "ms": 1231
+  },
+  {
+   "id": "UAT-22",
+   "type": "UAT",
+   "area": "Administrator",
+   "title": "Review a report",
+   "steps": [
+    "Open Reports, open the report, add a note, approve"
+   ],
+   "expected": "It leaves the pending list.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-22.jpg",
+   "ms": 1005
+  },
+  {
+   "id": "UAT-23",
+   "type": "UAT",
+   "area": "Administrator",
+   "title": "Disable a user",
+   "steps": [
+    "Find the user, set Disabled",
+    "That user tries to sign in"
+   ],
+   "expected": "The user is told the account is inactive.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-23.jpg",
+   "ms": 1966
+  },
+  {
+   "id": "UAT-24",
+   "type": "UAT",
+   "area": "Administrator",
+   "title": "Change the longest booking",
+   "steps": [
+    "Set Longest booking to 4 hours and save",
+    "Open a booking form as a driver"
+   ],
+   "expected": "The driver can choose up to 4 hours.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-24.jpg",
+   "ms": 390
+  },
+  {
+   "id": "UAT-30",
+   "type": "UAT",
+   "area": "Urban Planner",
+   "title": "Compare plans",
+   "steps": [
+    "Open the planner and Compare plans",
+    "Change new ports from 20 to 30"
+   ],
+   "expected": "Five plans with scores, best first; the results change.",
+   "status": "pass",
+   "actual": "1 Mix of new and bigger stations Score 84.5",
+   "shot": "screenshots/UAT-30.jpg",
+   "ms": 513
+  },
+  {
+   "id": "UAT-31",
+   "type": "UAT",
+   "area": "Urban Planner",
+   "title": "Build a plan of my own",
+   "steps": [
+    "Load the best plan",
+    "Suggest the next station",
+    "Reload the page"
+   ],
+   "expected": "Stations are listed, one more is added, and the plan is still there.",
+   "status": "pass",
+   "actual": "15 changes, then 16",
+   "shot": "screenshots/UAT-31.jpg",
+   "ms": 426
+  },
+  {
+   "id": "UAT-32",
+   "type": "UAT",
+   "area": "Urban Planner",
+   "title": "Check how reliable the result is",
+   "steps": [
+    "Open How sure is this?"
+   ],
+   "expected": "100 simulated runs are summarised per plan, with strong sites.",
+   "status": "pass",
+   "actual": "Reach the most people 76% 77.3 75.2 to 80.5",
+   "shot": "screenshots/UAT-32.jpg",
+   "ms": 434
+  },
+  {
+   "id": "UAT-40",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "A guest can look but must sign in to book",
+   "steps": [
+    "Choose the guest map",
+    "Open a booking page"
+   ],
+   "expected": "The map shows stations; booking asks for sign-in.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-40.jpg",
+   "ms": 382
+  },
+  {
+   "id": "UAT-41",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "Cancel a booking",
+   "steps": [
+    "Open My Bookings, choose Cancel, confirm"
+   ],
+   "expected": "Shown as Cancelled.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-41.jpg",
+   "ms": 1778
+  },
+  {
+   "id": "UAT-42",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "Every page fits a phone",
+   "steps": [
+    "Open 18 pages at 375 px wide"
+   ],
+   "expected": "No page scrolls sideways.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-42.jpg",
+   "ms": 6979
+  },
+  {
+   "id": "UAT-43",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "Dark mode is remembered",
+   "steps": [
+    "Switch to dark, open another page"
+   ],
+   "expected": "Still dark.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-43.jpg",
+   "ms": 323
+  },
+  {
+   "id": "UAT-44",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "Scripts typed by users do not run",
+   "steps": [
+    "Name a station with a script that would open an alert",
+    "View it on the map, admin list and planner"
+   ],
+   "expected": "It is shown as text; nothing runs.",
+   "status": "pass",
+   "actual": "As expected.",
+   "shot": "screenshots/UAT-44.jpg",
+   "ms": 4227
+  },
+  {
+   "id": "UAT-45",
+   "type": "UAT",
+   "area": "Everyone",
+   "title": "No errors behind the scenes",
+   "steps": [
+    "Collect browser errors from all scenarios above"
+   ],
+   "expected": "None.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 0
+  },
+  {
+   "id": "SS-01",
+   "type": "Stress",
+   "area": "Load",
+   "title": "200 people sign in, 20 at a time",
+   "steps": [
+    "200 different accounts sign in with 20 always waiting"
+   ],
+   "expected": "Everyone gets in.",
+   "status": "pass",
+   "actual": "35 sign-ins per second; 95% within 1043 ms",
+   "ms": 5692
+  },
+  {
+   "id": "SS-02",
+   "type": "Stress",
+   "area": "Load",
+   "title": "1 person using the site non-stop",
+   "steps": [
+    "1 signed-in visitor for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Goal: errors under 1% and 95% of answers within 2 s.",
+   "status": "pass",
+   "actual": "1081 requests, 108 per second, middle 5 ms, 95% within 27 ms, errors 0.00%.",
+   "ms": 200252
+  },
+  {
+   "id": "SS-03",
+   "type": "Stress",
+   "area": "Load",
+   "title": "10 people using the site non-stop",
+   "steps": [
+    "10 signed-in visitors for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Goal: errors under 1% and 95% of answers within 2 s.",
+   "status": "pass",
+   "actual": "10792 requests, 1078 per second, middle 6 ms, 95% within 22 ms, errors 0.00%.",
+   "ms": 105352
+  },
+  {
+   "id": "SS-04",
+   "type": "Stress",
+   "area": "Load",
+   "title": "25 people using the site non-stop",
+   "steps": [
+    "25 signed-in visitors for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Goal: errors under 1% and 95% of answers within 2 s.",
+   "status": "pass",
+   "actual": "7141 requests, 694 per second, middle 15 ms, 95% within 115 ms, errors 0.00%.",
+   "ms": 10399
+  },
+  {
+   "id": "SS-05",
+   "type": "Stress",
+   "area": "Load",
+   "title": "50 people using the site non-stop",
+   "steps": [
+    "50 signed-in visitors for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Goal: errors under 1% and 95% of answers within 2 s.",
+   "status": "pass",
+   "actual": "12604 requests, 1247 per second, middle 30 ms, 95% within 116 ms, errors 0.00%.",
+   "ms": 129425
+  },
+  {
+   "id": "SS-06",
+   "type": "Stress",
+   "area": "Load",
+   "title": "100 people using the site non-stop",
+   "steps": [
+    "100 signed-in visitors for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Beyond the goal of 50. Errors under 1%; slower answers are allowed.",
+   "status": "pass",
+   "actual": "6195 requests, 614 per second, middle 26 ms, 95% within 598 ms, errors 0.00%.",
+   "ms": 10177
+  },
+  {
+   "id": "SS-07",
+   "type": "Stress",
+   "area": "Load",
+   "title": "200 people using the site non-stop",
+   "steps": [
+    "200 signed-in visitors for 10 seconds, each sending the next request as soon as the last is answered",
+    "Mix of map, stations, dashboard, bookings, assistant and favourites"
+   ],
+   "expected": "Beyond the goal of 50. Errors under 1%; slower answers are allowed.",
+   "status": "pass",
+   "actual": "12537 requests, 1202 per second, middle 27 ms, 95% within 562 ms, errors 0.01%. 1 were refused because MySQL already had its maximum of 151 connections.",
+   "ms": 129391
+  },
+  {
+   "id": "SS-10",
+   "type": "Stress",
+   "area": "Load",
+   "title": "25 people for 60 seconds",
+   "steps": [
+    "Steady load",
+    "Compare the first and last 15 seconds"
+   ],
+   "expected": "No errors, and it does not get slower over time (last part within 1.5 times the first).",
+   "status": "fail",
+   "actual": "12052 requests, 201 per second, middle 71 ms, 95% within 195 ms, errors 0.84%; middle time 15 → 147 ms. 101 failed because Windows had no free network port for a new database connection.",
+   "ms": 60168
+  },
+  {
+   "id": "SS-11",
+   "type": "Stress",
+   "area": "Load",
+   "title": "Sudden rush, then recovery",
+   "steps": [
+    "1 visitor, then 200 at once for 5 seconds, then 1 visitor again"
+   ],
+   "expected": "Back to normal speed straight after (within 2 times).",
+   "status": "pass",
+   "actual": "Before 8 ms; during 99 ms with 0.00% errors; after 7 ms",
+   "ms": 131964
+  },
+  {
+   "id": "SS-20",
+   "type": "Stress",
+   "area": "Many at the same moment",
+   "title": "100 people want the last 4 ports",
+   "steps": [
+    "100 drivers request the same slot on a 4-port station at once"
+   ],
+   "expected": "Exactly 4 get it. Everyone else is told it is taken.",
+   "status": "pass",
+   "actual": "4 accepted, 96 told it is taken",
+   "ms": 232
+  },
+  {
+   "id": "SS-21",
+   "type": "Stress",
+   "area": "Many at the same moment",
+   "title": "The same email registers 10 times at once",
+   "steps": [
+    "10 browsers submit the same new email together"
+   ],
+   "expected": "One account. The others are told the email is registered.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 330
+  },
+  {
+   "id": "SS-22",
+   "type": "Stress",
+   "area": "Many at the same moment",
+   "title": "One person saves a favourite from 6 devices at once",
+   "steps": [
+    "6 sessions of one account tap save together"
+   ],
+   "expected": "Saved at most once; no server errors.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 1597
+  },
+  {
+   "id": "SS-23",
+   "type": "Stress",
+   "area": "Many at the same moment",
+   "title": "No slot is ever overbooked",
+   "steps": [
+    "300 random overlapping requests from 100 drivers on three 2-port stations",
+    "Count the bookings active in every half hour"
+   ],
+   "expected": "Never more than 2 at once.",
+   "status": "pass",
+   "actual": "81 of 300 accepted; at most 2 at once",
+   "ms": 576
+  },
+  {
+   "id": "SS-24",
+   "type": "Stress",
+   "area": "Many at the same moment",
+   "title": "Data is intact after the stress tests",
+   "steps": [
+    "Check every table and link"
+   ],
+   "expected": "No damage and no lost links.",
+   "status": "pass",
+   "actual": "As expected.",
+   "ms": 148
+  }
+ ],
+ "stress": {
+  "goal": {
+   "users": 50,
+   "p95": 2000,
+   "errors": 0.01
+  },
+  "steady": {
+   "users": 25,
+   "requests": 12052,
+   "rps": 200.65759783675804,
+   "p50": 71.43989999999758,
+   "p95": 195.0433999999659,
+   "p99": 2370.543399999966,
+   "max": 3175.434399999911,
+   "errors": 0.00838035180882841,
+   "by": {
+    "503": 101
+   },
+   "why": {
+    "ports": 101,
+    "full": 0,
+    "text": " 101 failed because Windows had no free network port for a new database connection."
+   }
+  },
+  "soakUsers": 25,
+  "soakSeconds": 60,
+  "cpu": "12 × AMD Ryzen 5 2600 Six-Core Processor",
+  "levels": [
+   {
+    "users": 1,
+    "requests": 1081,
+    "rps": 108.096759259157,
+    "p50": 5.18849999998929,
+    "p95": 27.190400000021327,
+    "p99": 33.523099999991246,
+    "max": 134.8515999999945,
+    "errors": 0,
+    "by": {},
+    "why": {
+     "ports": 0,
+     "full": 0,
+     "text": ""
+    }
+   },
+   {
+    "users": 10,
+    "requests": 10792,
+    "rps": 1077.5045465959329,
+    "p50": 6.497299999988172,
+    "p95": 21.992200000036974,
+    "p99": 30.676600000006147,
+    "max": 259.1032000000123,
+    "errors": 0,
+    "by": {},
+    "why": {
+     "ports": 0,
+     "full": 0,
+     "text": ""
+    }
+   },
+   {
+    "users": 25,
+    "requests": 7141,
+    "rps": 694.1636275581653,
+    "p50": 15.208600000012666,
+    "p95": 114.79000000003725,
+    "p99": 183.68520000000717,
+    "max": 2619.522100000002,
+    "errors": 0,
+    "by": {},
+    "why": {
+     "ports": 0,
+     "full": 0,
+     "text": ""
+    }
+   },
+   {
+    "users": 50,
+    "requests": 12604,
+    "rps": 1247.1709953464524,
+    "p50": 30.196200000005774,
+    "p95": 115.5962999999756,
+    "p99": 255.86939999996684,
+    "max": 2920.892000000109,
+    "errors": 0,
+    "by": {},
+    "why": {
+     "ports": 0,
+     "full": 0,
+     "text": ""
+    }
+   },
+   {
+    "users": 100,
+    "requests": 6195,
+    "rps": 613.95678069329,
+    "p50": 26.225199999986216,
+    "p95": 598.4342000000179,
+    "p99": 842.5348000000231,
+    "max": 1904.391799999983,
+    "errors": 0,
+    "by": {},
+    "why": {
+     "ports": 0,
+     "full": 0,
+     "text": ""
+    }
+   },
+   {
+    "users": 200,
+    "requests": 12537,
+    "rps": 1201.5325563569745,
+    "p50": 26.61709999991581,
+    "p95": 562.2236999999732,
+    "p99": 3366.681899999967,
+    "max": 7299.554300000076,
+    "errors": 0.00007976389885937624,
+    "by": {
+     "503": 1
+    },
+    "why": {
+     "ports": 0,
+     "full": 1,
+     "text": " 1 were refused because MySQL already had its maximum of 151 connections."
+    }
+   }
+  ],
+  "pages": [
+   {
+    "url": "/api/favorites.php",
+    "n": 628,
+    "p50": 34.61389999999665,
+    "p95": 127.96750000002794
+   },
+   {
+    "url": "/api/stations.php",
+    "n": 4365,
+    "p50": 29.34299999999348,
+    "p95": 121.2835999999661
+   },
+   {
+    "url": "/bookings.php",
+    "n": 1526,
+    "p50": 26.59639999992214,
+    "p95": 120.6816000000108
+   },
+   {
+    "url": "/api/assistant.php",
+    "n": 1005,
+    "p50": 47.758499999996275,
+    "p95": 114.92479999992065
+   },
+   {
+    "url": "/map.php",
+    "n": 1925,
+    "p50": 23.57460000005085,
+    "p95": 112.09779999998864
+   },
+   {
+    "url": "/dashboard.php",
+    "n": 1502,
+    "p50": 28.771199999959208,
+    "p95": 111.5675999999512
+   },
+   {
+    "url": "/booking.php",
+    "n": 1016,
+    "p50": 28.57080000010319,
+    "p95": 97.55570000002626
+   },
+   {
+    "url": "/assistant.php",
+    "n": 637,
+    "p50": 29.451999999932013,
+    "p95": 88.3179999999702
+   }
+  ]
+ }
+}

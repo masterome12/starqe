@@ -13,7 +13,8 @@ if ($method==='POST') {
         logHistory(currentUserId(),'FAVORITE_REMOVED',"Station #$sid removed from favorites");
         jsonOut(true,'Removed from favorites',['action'=>'removed','station_id'=>$sid]);
     }
-    dbQuery('INSERT INTO favorites (user_id,station_id) VALUES (?,?)',[currentUserId(),$sid]);
+    // IGNORE: another tab may have saved it a moment ago.
+    dbQuery('INSERT IGNORE INTO favorites (user_id,station_id) VALUES (?,?)',[currentUserId(),$sid]);
     logHistory(currentUserId(),'FAVORITE_ADDED',"Station #$sid added to favorites");
     jsonOut(true,'Added to favorites',['action'=>'added','station_id'=>$sid]);
 }

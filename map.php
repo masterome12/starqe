@@ -236,7 +236,7 @@ const MAP_REPORT_V = APP.forms.attach({
 // search (q). Both wait for the stations to be drawn first.
 const START = {sid: <?= $focusSid ?>, route: <?= empty($_GET['route'])?'false':'true' ?>};
 const searchBox = document.getElementById('map-q');
-SMAP._filter.q = searchBox.value.toLowerCase();
+SMAP._filter.q = searchBox.value.trim().toLowerCase();
 SMAP.init('starqe-map', {move: !START.sid && !searchBox.value}).then(() => {
   if (START.sid) {
     SMAP.focus(START.sid);

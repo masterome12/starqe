@@ -94,7 +94,7 @@ if ($method === 'POST') {
 
 if ($method === 'PUT') {
     requireApiAdmin();
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id = intVal($d['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');
@@ -134,7 +134,7 @@ if ($method === 'PUT') {
 
 if ($method === 'DELETE') {
     requireApiAdmin();
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id = intVal($d['station_id']??$_GET['station_id']??0);
     if (!$id) jsonOut(false,'station_id required');

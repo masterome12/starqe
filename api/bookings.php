@@ -97,7 +97,7 @@ if ($method === 'POST') {
 }
 
 if ($method === 'PUT') {
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id     = intVal($d['booking_id']??0);
     $status = clean($d['status']??'');

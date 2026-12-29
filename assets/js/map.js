@@ -145,6 +145,7 @@ const SMAP = {
     // bookings — so a booked station never gets buried inside a cluster.
     renderBookingMarkers() {
         if (!this.bookingLayer) return;
+        const open = this.bookingLayer.getLayers().find(m => m.isPopupOpen())?.bookingId;
         this.bookingLayer.clearLayers();
         this.activeBookings.forEach(b => {
             const icon = L.divIcon({
@@ -153,9 +154,11 @@ const SMAP = {
                   <i class="bi bi-calendar-check-fill" style="transform:rotate(45deg);color:#fff;font-size:.85rem"></i></div>`
             });
             const dist = (this.userLat&&this.userLng) ? APP.distKm(this.userLat,this.userLng,+b.latitude,+b.longitude) : null;
-            L.marker([+b.latitude,+b.longitude], {icon, zIndexOffset:1000})
+            const m = L.marker([+b.latitude,+b.longitude], {icon, zIndexOffset:1000})
                 .bindPopup(this._bookingPopup(b,dist), {maxWidth:320, className:'popup-rich'})
                 .addTo(this.bookingLayer);
+            m.bookingId = b.booking_id;
+            if (b.booking_id === open) m.openPopup();
         });
         const badge = document.getElementById('active-booking-count');
         if (badge) badge.textContent = this.activeBookings.length;
@@ -185,6 +188,8 @@ const SMAP = {
     },
 
     renderMarkers() {
+        // Redrawing removes every marker, so open details are opened again.
+        const open = Object.values(this.markers).find(m => m.isPopupOpen())?.sData.station_id;
         if (this.cluster) this.cluster.clearLayers();
         this.markers = {};
         const visible = new Set(this._visible()), colors = this.colors;
@@ -203,6 +208,8 @@ const SMAP = {
             }
             this.markers[s.station_id] = m;
         });
+        const again = this.markers[open];
+        if (again?._map) again.openPopup();
     },
 
     popup(s) {
@@ -330,7 +337,7 @@ const SMAP = {
     },
 
     filter(q='', status='', type='') {
-        this._filter = {q:q.toLowerCase(), status, type};
+        this._filter = {q:q.trim().toLowerCase(), status, type};
         const arr = this._visible();
         this.renderList(arr);
         Object.values(this.markers).forEach(m => { if(this.cluster) this.cluster.removeLayer(m); });

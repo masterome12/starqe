@@ -1,6 +1,7 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
+sweepStaleBookings();
 $pageTitle='Book a Station'; $activePage='bookings';
 $sid     = intVal($_GET['station_id']??0);
 $ref     = clean($_GET['ref']??'');

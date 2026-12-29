@@ -1,6 +1,7 @@
 <?php
 require_once 'config/config.php';
 requireLogin();
+sweepStaleBookings();
 $pageTitle='My Bookings'; $activePage='bookings';
 $filter = sanitize($_GET['status']??'');
 $w = $filter ? 'AND b.status=?' : '';

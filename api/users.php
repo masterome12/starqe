@@ -44,11 +44,9 @@ if ($method === 'POST') {
     // Profile update
     if ($action === 'update_profile') {
         $data=[]; $params=[];
-        if (!empty($_POST['fullname'])) {
+        if (isset($_POST['fullname'])) {
             $name = sanitize($_POST['fullname']);
-            // users.fullname is VARCHAR(120); without this the UPDATE threw
-            // "Data too long" and dumped the statement to the client.
-            if (mb_strlen($name) > 120) jsonOut(false,'Name is too long (max 120 characters).');
+            if (!validName($name)) jsonOut(false,'Full name must be 2 to 120 characters.');
             $data[]='fullname=?'; $params[]=$name;
         }
         if (!empty($_POST['email'])) {
@@ -66,8 +64,13 @@ if ($method === 'POST') {
         }
         if (!$data) jsonOut(false,'Nothing to update.');
         $params[]=currentUserId();
-        dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params);
-        if (!empty($_POST['fullname'])) $_SESSION['fullname']=sanitize($_POST['fullname']);
+        // Two people can take the same address at once, after the check above.
+        try { dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params); }
+        catch (PDOException $e) {
+            if (!isDuplicate($e)) throw $e;
+            jsonOut(false,'That email is already registered to another account.');
+        }
+        if (isset($name)) $_SESSION['fullname']=$name;
         logHistory(currentUserId(),'PROFILE_UPDATED','Profile updated');
         jsonOut(true,'Profile updated successfully.');
     }
@@ -141,7 +144,7 @@ if ($method === 'POST') {
 /* ── PUT ──────────────────────────────────────────────────── */
 if ($method === 'PUT') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id = intVal($d['user_id']??0);
     if (!$id) jsonOut(false,'user_id required.');
@@ -164,9 +167,9 @@ if ($method === 'PUT') {
         }
         $data[]='role=?';   $params[]=$d['role'];
     }
-    if (!empty($d['fullname'])) {
+    if (isset($d['fullname'])) {
         $nm = sanitize($d['fullname']);
-        if (mb_strlen($nm) > 120) jsonOut(false,'Name is too long (max 120 characters).');
+        if (!validName($nm)) jsonOut(false,'Full name must be 2 to 120 characters.');
         $data[]='fullname=?'; $params[]=$nm;
     }
     if (!empty($data)) { $params[]=$id; dbQuery('UPDATE users SET '.implode(',',$data).' WHERE user_id=?',$params); }
@@ -177,7 +180,7 @@ if ($method === 'PUT') {
 /* ── DELETE ───────────────────────────────────────────────── */
 if ($method === 'DELETE') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id = intVal($d['user_id']??$_GET['user_id']??0);
     if (!$id || $id===currentUserId()) jsonOut(false,'Cannot delete this user.');

@@ -41,11 +41,12 @@ if ($method==='POST') {
 }
 if ($method==='PUT') {
     if (!isAdmin()) jsonOut(false,'Admin only',null,403);
-    parse_str(file_get_contents('php://input'),$d);
+    $d = requestBody();
     requireCsrf($d);
     $id=intVal($d['report_id']??0); $status=clean($d['status']??''); $note=sanitize($d['admin_note']??'');
     if (!$id||!in_array($status,['approved','rejected','pending'])) jsonOut(false,'Invalid request.');
     if (mb_strlen($note) > 500) jsonOut(false,'The note is too long (max 500 characters).');
+    if (!dbOne('SELECT 1 FROM reports WHERE report_id=?',[$id])) jsonOut(false,'Report not found.',null,404);
     dbQuery('UPDATE reports SET status=?,admin_note=? WHERE report_id=?',[$status,$note,$id]);
     logHistory(currentUserId(),'REPORT_UPDATED',"Report #$id → $status");
     jsonOut(true,'Report updated.');

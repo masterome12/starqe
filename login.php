@@ -1,7 +1,8 @@
 <?php
 require_once 'config/config.php';
-// Guest shortcut
+// Guest shortcut. Someone already signed in just gets the map.
 if (!empty($_GET['guest'])) {
+    if (isLoggedIn()) redirect('map.php');
     session_regenerate_id(true);
     $_SESSION['role']='guest'; $_SESSION['fullname']='Guest';
     header('Location: '.BASE_URL.'/map.php'); exit;

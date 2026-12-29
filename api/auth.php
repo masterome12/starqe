@@ -74,7 +74,7 @@ if ($action === 'register') {
     $pw   = $_POST['password']??'';
     $conf = $_POST['confirm_password']??'';
     if (!$name||!$email||!$pw) jsonOut(false,'All fields are required.');
-    if (mb_strlen($name) < 2 || mb_strlen($name) > 120) jsonOut(false,'Full name must be 2 to 120 characters.');
+    if (!validName($name)) jsonOut(false,'Full name must be 2 to 120 characters.');
     if (!validEmail($email)) jsonOut(false,'Invalid email address.');
     if (mb_strlen($email) > 180) jsonOut(false,'Email is too long (max 180 characters).');
     if (strlen($pw)<8) jsonOut(false,'Password must be at least 8 characters.');
@@ -83,7 +83,12 @@ if ($action === 'register') {
     if ($pw!==$conf) jsonOut(false,'Passwords do not match.');
     if (dbOne('SELECT 1 FROM users WHERE email=?',[$email])) jsonOut(false,'Email already registered.');
     $hash = password_hash($pw, PASSWORD_BCRYPT, ['cost'=>12]);
-    dbQuery('INSERT INTO users (fullname,email,password_hash,role,status) VALUES (?,?,?,?,?)',[$name,$email,$hash,'user','enabled']);
+    // The same address can be submitted twice at once, after the check above.
+    try { dbQuery('INSERT INTO users (fullname,email,password_hash,role,status) VALUES (?,?,?,?,?)',[$name,$email,$hash,'user','enabled']); }
+    catch (PDOException $e) {
+        if (!isDuplicate($e)) throw $e;
+        jsonOut(false,'Email already registered.');
+    }
     $uid = dbLastId();
     $u = dbOne('SELECT * FROM users WHERE user_id=?',[$uid]);
     setSession($u);
