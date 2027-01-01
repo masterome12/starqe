@@ -165,6 +165,10 @@ const AI_PLANNER_RULES = [
     ['planner_measure',    '/\b(measure|track|monitor|know|evaluate)\b.*\b(success|worked|working|impact|results?)\b.*\b(plan|stations?|expansion|building)\b/'],
 ];
 
+// What a guest or driver is told is for administrators, rather than being
+// answered with a list of stations.
+const AI_PLANNER_ADMIN_TOPICS = ['race', 'add', 'resize', 'needs', 'demand', 'cost', 'budget', 'payback', 'sites', 'need', 'brief', 'assume'];
+
 // A planning question this file answers: ['op' => 'plan', …], ['kb' => intent],
 // ['op' => 'admin_only'], or null.
 function aiPlannerRoute(string $raw, string $norm, array $e, bool $isAdmin, array $prev = []): ?array {
@@ -204,7 +208,15 @@ function aiPlannerRoute(string $raw, string $norm, array $e, bool $isAdmin, arra
     $public = in_array($kind, ['payback', 'cost', 'budget'], true);
     // "How much would 5 stations cost" is building; "how much at 2 stations" is charging.
     $many = preg_match('/\b\d+ (new |more |dc |ac |fast |ev |charging )*(stations?|sites?|ports?) costs?\b/', $norm);
-    if (!$isAdmin) return $public && ($build || $many || $kind !== 'cost') ? ['op' => 'admin_only'] : aiPlannerArticle($norm, false);
+    if (!$isAdmin) {
+        if ($public && ($build || $many || $kind !== 'cost')) return ['op' => 'admin_only'];
+        if ($article = aiPlannerArticle($norm, false)) return $article;
+        // Anything else only the planner could answer is an admin topic too.
+        // Questions about using or finding a station are not.
+        if ($has('free|available|bakante|vacant|near|nearest|nearby|closest|malapit|open now|reviews?|parking|slots?|account')) return null;
+        $plan = aiPlannerRoute($raw, $norm, $e, true);
+        return in_array($plan['plan']['kind'] ?? '', AI_PLANNER_ADMIN_TOPICS, true) ? ['op' => 'admin_only'] : null;
+    }
 
     $city = in_array($e['city'] ?? '', aiPlanCities(), true) ? $e['city'] : null;
     $area = aiAreasNamed($norm, $city);

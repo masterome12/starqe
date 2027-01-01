@@ -22,18 +22,20 @@ const AI_LISTS      = ['users', 'bookings', 'reports', 'history'];
 const AI_PLAN_KINDS = ['summary', 'area', 'gaps', 'thin', 'served', 'far', 'cities', 'rating', 'sites', 'need', 'compare', 'how', 'factors'];
 const AI_SITING_KINDS = ['sites', 'need', 'compare', 'how', 'factors'];
 const AI_REPORT_TYPES = ['full' => 'Full', 'offline' => 'Offline', 'damaged' => 'Damaged', 'wrong_info' => 'Wrong information', 'other' => 'Other'];
-const AI_PERIODS = ['today', 'yesterday', 'tomorrow', 'this week', 'last week', 'this month', 'last month', 'this year', 'last year'];
+const AI_PERIODS = ['today', 'yesterday', 'tomorrow', 'this week', 'last week', 'this month', 'last month', 'this year', 'last year',
+    'since yesterday', 'since last week', 'since last month', 'since last year'];
 
 // ── Recognising the question ────────────────────────────────
 
 function aiPeriod(string $norm): ?string {
-    foreach (AI_PERIODS as $p) if (aiHasPhrase($norm, $p)) return $p;
+    foreach (array_reverse(AI_PERIODS) as $p) if (aiHasPhrase($norm, $p)) return $p;   // "since last month" before "last month"
     return aiHasPhrase($norm, 'ngayon') ? 'today' : null;
 }
 
 // [from, to) for a period, or null when it is not one we know.
 function aiPeriodRange(?string $p): ?array {
     if (!in_array($p, AI_PERIODS, true)) return null;
+    if (strpos($p, 'since ') === 0) return [aiPeriodRange(substr($p, 6))[0], date('Y-m-d', strtotime('tomorrow'))];
     [$from, $len] = [
         'today' => ['today', '+1 day'], 'yesterday' => ['yesterday', '+1 day'], 'tomorrow' => ['tomorrow', '+1 day'],
         'this week' => ['monday this week', '+1 week'], 'last week' => ['monday last week', '+1 week'],
@@ -131,6 +133,9 @@ function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $p
         if ($new) return ['op' => 'plan', 'plan' => $new + $prev['plan']];
     }
 
+    // "Which ones?", "how many are there?" and "only pending", after a list.
+    if (!empty($prev['list']) && $words <= 7 && $follow = aiListFollowUp($norm, $e, $prev['list'])) return $follow;
+
     if ($plan = aiPlanRoute($raw, $norm, $e, $isAdmin)) return $plan;
 
     // How-to questions and requests to change something belong to the help
@@ -160,6 +165,14 @@ function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $p
     if ($isAdmin && !$mine && $has('logins?|sign ins?|logged in|signed in') && ($everyone || $who || $period || $has('logs?|history'))) {
         return $list('history', ['kind' => 'LOGIN']);
     }
+    // ── Who books the most ──
+    if ($isAdmin && !$mine && preg_match('/\b(most|top|highest|frequent|pinakamarami\w*)\b/', $norm) && $has('bookings?|books?|booked|booking|reservations?')
+        && $has('who|sino|users?|drivers?|customers?|accounts?|people') && !$has('stations?')) {
+        return $list('users', ['sort' => 'bookings']);
+    }
+    // ── What changed ──
+    if ($isAdmin && ($period || $month) && $has('what|anything|ano|everything') && $has('changed|changes|happened|nagbago|nangyari|new')
+        && !$has('stations?|bookings?|reports?|users?|prices?|map|planner|coverage|plans?')) return $list('history');
     // ── Bookings ──
     $status = null;
     foreach (['pending' => 'pending', 'unapproved' => 'pending', 'confirmed' => 'confirmed', 'approved' => 'confirmed',
@@ -281,10 +294,28 @@ function aiCleanPlan($p): ?array {
 }
 
 // List filters from a "show more" button. Unknown values are dropped.
+// The last list again, narrowed by whatever the message adds: a status, a
+// period or a city. Null when the message is about something else.
+function aiListFollowUp(string $norm, array $e, array $last): ?array {
+    $left = ' ' . $norm . ' ';
+    $f = $last['filters'];
+    foreach (['bookings' => ['pending' => 'pending', 'confirmed' => 'confirmed', 'approved' => 'confirmed', 'cancelled' => 'cancelled', 'canceled' => 'cancelled', 'completed' => 'completed'],
+              'reports'  => ['pending' => 'pending', 'approved' => 'approved', 'rejected' => 'rejected'],
+              'users'    => ['disabled' => 'disabled', 'inactive' => 'disabled', 'enabled' => 'enabled', 'active' => 'enabled'], 'history' => []][$last['list']] as $w => $s) {
+        if (strpos($left, " $w ") !== false) { $f['status'] = $s; $left = str_replace(" $w ", ' ', $left); break; }
+    }
+    if ($p = aiPeriod($norm)) { $f['period'] = $p; unset($f['year']); $left = str_replace([" $p ", ' ngayon '], ' ', $left); }
+    if ($last['list'] === 'bookings' && !empty($e['city'])) { $f['city'] = $e['city']; $left = str_ireplace(' ' . $e['city'] . ' ', ' ', $left); }
+    // Everything else must be filler, or the question is a new one.
+    if (trim(preg_replace('/\b(which|what|who|sino|alin|ano|ones?|are|is|they|them|those|these|show|list|see|give|me|the|how|many|ilan|ilang|there|about|and|only|just|all|of|in|for|from|please|po|sila|yung|ang|mga|ba|lang)\b/', ' ', $left)) !== '') return null;
+    $asks = preg_match('/\b(ones?|they|them|those|these|sila)\b|^(which|who|sino|alin|how many|ilan)\b/', $norm);
+    return $asks || $f !== $last['filters'] ? ['op' => 'list', 'filters' => $f] + $last : null;
+}
+
 function aiCleanList(array $f): array {
     $o = [];
     foreach (['status' => ['pending', 'confirmed', 'cancelled', 'completed', 'approved', 'rejected', 'enabled', 'disabled'],
-              'role' => ['admin', 'user'], 'type' => array_keys(AI_REPORT_TYPES), 'period' => AI_PERIODS,
+              'role' => ['admin', 'user'], 'sort' => ['bookings'], 'type' => array_keys(AI_REPORT_TYPES), 'period' => AI_PERIODS,
               'kind' => ['LOGIN', 'STATION', 'FAVORITE', 'REGISTER'], 'city' => aiPlaces()['city']] as $k => $ok) {
         if (is_string($f[$k] ?? null) && in_array($f[$k], $ok, true)) $o[$k] = $f[$k];
     }
@@ -300,8 +331,17 @@ function aiList(string $list, array $f, ?int $scope, int $offset = 0): array {
     $w = []; $p = [];
     $and = function (string $sql, ...$v) use (&$w, &$p) { $w[] = $sql; array_push($p, ...$v); };
     $dateCol = ['users' => 'u.created_at', 'bookings' => 'b.booking_date', 'reports' => 'r.created_at', 'history' => 'h.created_at'][$list];
-    if ($range = aiPeriodRange($f['period'] ?? null)) $and("$dateCol >= ? AND $dateCol < ?", ...$range);
-    elseif (!empty($f['year']))                       $and("YEAR($dateCol) = ?", (int)$f['year']);
+    $range = aiPeriodRange($f['period'] ?? null);
+    $top   = $list === 'users' && ($f['sort'] ?? '') === 'bookings';
+    if ($top) {
+        // The period is when the bookings were for, not when the account was made.
+        $n = 'SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id';
+        if ($range)                 $n .= " AND b.booking_date >= '$range[0]' AND b.booking_date < '$range[1]'";
+        elseif (!empty($f['year'])) $n .= ' AND YEAR(b.booking_date) = ' . (int)$f['year'];
+        $w[] = "($n) > 0";
+    }
+    elseif ($range) $and("$dateCol >= ? AND $dateCol < ?", ...$range);
+    elseif (!empty($f['year'])) $and("YEAR($dateCol) = ?", (int)$f['year']);
     $userCol = ['users' => 'u', 'bookings' => 'b', 'reports' => 'r', 'history' => 'h'][$list] . '.user_id';
     if ($scope !== null)            $and("$userCol = ?", $scope);
     elseif (!empty($f['user_id']))  $and("$userCol = ?", $f['user_id']);
@@ -312,8 +352,8 @@ function aiList(string $list, array $f, ?int $scope, int $offset = 0): array {
             $from = 'users u';
             if ($status)             $and('u.status = ?', $status);
             if (!empty($f['role']))  $and('u.role = ?', $f['role']);
-            $cols = 'u.fullname, u.email, u.role, u.status, u.created_at, (SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) n';
-            $order = 'u.created_at DESC, u.user_id DESC';
+            $cols = 'u.fullname, u.email, u.role, u.status, u.created_at, (' . ($n ?? 'SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id') . ') n';
+            $order = ($top ? 'n DESC, ' : '') . 'u.created_at DESC, u.user_id DESC';
             break;
         case 'bookings':
             $from = 'bookings b JOIN users u ON u.user_id=b.user_id JOIN stations s ON s.station_id=b.station_id';
@@ -340,9 +380,16 @@ function aiList(string $list, array $f, ?int $scope, int $offset = 0): array {
     $rows  = dbAll("SELECT $cols FROM $from $where ORDER BY $order LIMIT " . AI_LIST_PAGE . " OFFSET $offset", $p);
     $shown = $offset + count($rows);
 
-    $out = ['rows' => array_map(fn($r) => aiListRow($list, $r, $scope === null), $rows), 'admin' => $scope === null];
-    $out['reply'] = $offset ? "Showing $shown of $total." : aiListReply($list, $f, $scope, $total, $from, $where, $p);
-    if (!$offset && $total > $shown) $out['reply'] .= " Newest $shown first:";
+    $out = ['rows' => array_map(fn($r) => aiListRow($list, $r, $scope === null), $rows), 'admin' => $scope === null,
+            'context' => ['list' => ['list' => $list, 'filters' => $f, 'mine' => $scope !== null]]];
+    if ($top && $rows && !$offset) {
+        $when = !empty($f['period']) ? ' ' . $f['period'] : (!empty($f['year']) ? ' in ' . $f['year'] : '');
+        $tied = count(array_filter($rows, fn($r) => (int)$r['n'] === (int)$rows[0]['n']));
+        $out['reply'] = ($tied > 1 ? "**$tied accounts** are tied for the most bookings$when, with **" . aiCount((int)$rows[0]['n'], 'booking') . '** each.'
+                                   : "**{$rows[0]['fullname']}** has the most bookings$when, with **" . aiCount((int)$rows[0]['n'], 'booking') . '**.') . ' Cancelled bookings are counted too.';
+    }
+    $out['reply'] = $offset ? "Showing $shown of $total." : $out['reply'] ?? aiListReply($list, $f, $scope, $total, $from, $where, $p);
+    if (!$offset && $total > $shown) $out['reply'] .= $top ? " The first $shown:" : " Newest $shown first:";
 
     $chips = [];
     if ($total > $shown) {
@@ -390,6 +437,7 @@ function aiListReply(string $list, array $f, ?int $scope, int $total, string $fr
     if ($list === 'users') {
         if ($name !== '') return $total ? "Here is **$name**'s account." : 'I could not find that account.';
         $noun = $word . (['admin' => 'administrator account', 'user' => 'driver account'][$f['role'] ?? ''] ?? 'account');
+        if (!$total && !empty($f['sort'])) return "Nobody has any bookings$when.";
         if (!$total) return "There are no {$noun}s" . ($when ? " created$when" : '') . '.';
         return 'There ' . ($total === 1 ? 'is' : 'are') . ' **' . aiCount($total, $noun) . '**' . ($when ? " created$when" : '') . '.';
     }

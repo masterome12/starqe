@@ -556,6 +556,20 @@ if (($g['city'] ?? '') !== 'Manila' || ($g['radius'] ?? 0) != 1.5 || ($g['kind']
 $g  = aiRoute('within 2 km', true, $pv)['ops']['plan'] ?? [];
 if (($g['radius'] ?? 0) != 2 || ($g['city'] ?? '') !== 'Pasig' || ($g['p'] ?? 0) !== 3)  $of[] = 'follow-up distance: ' . json_encode($g);
 if (aiCleanPlan(['kind' => 'x']) !== null || aiCleanList(['status' => "x' OR 1=1", 'kind' => '%']) !== []) $of[] = 'tampered settings were accepted';
+// A list can be asked about again, or narrowed.
+$pl = aiCleanContext(['list' => ['list' => 'reports', 'filters' => ['status' => 'pending'], 'mine' => false]]);
+foreach ([['which ones?', ['status' => 'pending']], ['how many are there', ['status' => 'pending']], ['only approved', ['status' => 'approved']], ['and this month', ['status' => 'pending', 'period' => 'this month']]] as [$m, $want]) {
+    $g = aiRoute($m, true, $pl)['ops'] ?? [];
+    if (($g['list'] ?? '') !== 'reports' || $g['filters'] != $want) $of[] = "after pending reports: \"$m\" " . json_encode($g);
+}
+if ((aiRoute('how do i book', true, $pl)['ops']['op'] ?? '') === 'list') $of[] = 'a new question was read as a follow-up to a list';
+if (aiCleanContext(['list' => ['list' => 'passwords']]) !== []) $of[] = 'an unknown list was accepted from the browser';
+foreach (['who made the most bookings' => ['users', 'sort', 'bookings'], 'what changed since last month' => ['history', 'period', 'since last month']] as $m => [$l, $k, $v]) {
+    $g = aiRoute($m, true)['ops'] ?? [];
+    if (($g['list'] ?? '') !== $l || ($g['filters'][$k] ?? '') !== $v) $of[] = "\"$m\" " . json_encode($g);
+}
+foreach (['give me the best plan', 'top 5 areas to build', 'How many EVs are there in Pasig?'] as $m) if (aiRoute($m, false)['intent'] !== 'admin_only') $of[] = "not told it is for administrators: \"$m\"";
+foreach (['which ports are free in Pasig', 'how many stations in Pasig', 'nearest charger to Tondo'] as $m) if (aiRoute($m, false)['intent'] === 'admin_only') $of[] = "a driver was refused: \"$m\"";
 // "There" is the area just asked about, and "that" is the plan.
 $pv = aiCleanContext(['plan' => aiRoute('Ugong coverage', true)['ops']['plan']]);
 $g  = aiRoute('what if we add 4 ports there', true, $pv)['ops']['plan'] ?? [];

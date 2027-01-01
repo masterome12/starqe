@@ -222,6 +222,8 @@ function aiCleanContext($raw): array {
     return array_filter([
         'shown'      => $shown,
         'plan'       => aiCleanPlan($c['plan'] ?? null),
+        'list'       => is_array($c['list'] ?? null) && in_array($c['list']['list'] ?? '', AI_LISTS, true)
+                        ? ['list' => $c['list']['list'], 'filters' => aiCleanList(is_array($c['list']['filters'] ?? null) ? $c['list']['filters'] : []), 'mine' => !empty($c['list']['mine'])] : null,
         'filters'    => aiCleanFilters(is_array($c['filters'] ?? null) ? $c['filters'] : []),
         'intent'     => in_array($c['intent'] ?? '', ['find_nearest', 'price_query', 'station_count'], true) ? $c['intent'] : null,
         'station_id' => is_numeric($c['station_id'] ?? null) ? (int)$c['station_id'] : null,

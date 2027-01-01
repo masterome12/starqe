@@ -117,6 +117,14 @@ export default async function ({ password: pw }) {
   await test('FT-103', A, 'Planning figures stay with administrators', ['A guest and a driver ask the same planning questions'], 'They are told it is for administrators, with no figures.', async () => {
     for (const c of [guest, juan]) for (const q of ['Which plan is best for 20 ports?', 'How much would 5 stations cost?', 'How many EVs are there in Pasig?', 'What if SM City Manila closes?', 'How many ports does Tondo need?', 'What assumptions are you using?']) { const d = done(await ask(c, q)).data; ok(!d.admin && !(/closes/.test(q) ? /people|residents|closed/ : /₱|\d{3}/).test(d.reply), q + ': ' + d.reply); } return '6 questions, 2 accounts';
   });
+  await test('FT-104', A, 'Follow-up questions about a list', ['An admin asks for all bookings, then "how many are there?" and "only cancelled"', 'Ask who made the most bookings', 'A driver sends the admin\'s follow-up as their own'], 'The same list again, narrowed; the driver gets only their own bookings.', async () => {
+    let d = done(await ask(admin, 'All bookings')).data; const prev = JSON.stringify(d.context), n = num('SELECT COUNT(*) FROM bookings'); ok(d.reply.includes(`${n} booking`), d.reply);
+    d = done(await ask(admin, 'how many are there?', { prev })).data; ok(d.reply.includes(`${n} booking`) && d.admin, d.reply);
+    d = done(await ask(admin, 'only cancelled', { prev })).data; ok(/cancelled booking/.test(d.reply), d.reply);
+    d = done(await ask(admin, 'Who made the most bookings?')).data; ok(/most bookings/.test(d.reply) && d.rows.length, d.reply);
+    d = done(await ask(juan, 'how many are there?', { prev })).data; ok(!d.admin && /^You have/.test(d.reply), d.reply);
+    const users = JSON.stringify({ list: { list: 'users', filters: {}, mine: false } }); d = done(await ask(juan, 'which ones?', { prev: users })).data; ok(!(d.rows || []).length && /Only administrators/.test(d.reply), d.reply); return 'scoped';
+  });
   let chat;
   await test('FT-093', A, 'Conversations are saved', ['Ask two questions, then open the chat'], 'Both questions and answers are there.', async () => { chat = done(await ask(juan, 'What is STARQE?')).data.chat_id; done(await ask(juan, 'How do I book?', { chat_id: chat })); eq(done(await juan.get('/api/assistant_chats.php?chat_id=' + chat)).data.messages.length, 4, 'messages'); });
   await test('FT-094', A, "Nobody can open or delete another person's chat", ['Another driver opens and deletes it by number'], 'Not found, and it stays.', async () => { eq((await maria.get('/api/assistant_chats.php?chat_id=' + chat)).status, 404); eq((await maria.post('/api/assistant_chats.php', { action: 'delete', chat_id: chat })).status, 404); eq(num(`SELECT COUNT(*) FROM ai_chats WHERE chat_id=${chat}`), 1); });

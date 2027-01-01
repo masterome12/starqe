@@ -125,7 +125,7 @@ function resolveBarangayId(string $city, ?string $barangay): ?int {
 function dbQuery(string $sql, array $params = []): PDOStatement {
     $stmt = getDB()->prepare(HOSTED ? pgSql($sql) : $sql);
     $stmt->execute($params);
-    if (HOSTED && str_starts_with(ltrim($sql), 'INSERT')) dbLastId((int)$stmt->fetchColumn());
+    if (HOSTED && str_starts_with(ltrim($sql), 'INSERT')) dbLastId((int)filter_var($stmt->fetchColumn(), FILTER_VALIDATE_INT));   // 0 for a text key
     return $stmt;
 }
 function dbOne(string $sql, array $p = []): ?array {
