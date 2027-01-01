@@ -46,7 +46,9 @@ include 'includes/sidebar.php';
         <button type="button" class="ai-chip">History logs</button>
         <button type="button" class="ai-chip">Coverage summary</button>
         <button type="button" class="ai-chip">Where should we build next?</button>
-        <button type="button" class="ai-chip">Which plan is best for 20 ports?</button>
+        <button type="button" class="ai-chip">What is the best plan for Pasig to be efficient?</button>
+        <button type="button" class="ai-chip">What are the problems in Manila?</button>
+        <button type="button" class="ai-chip">Make a 5 year plan for Pasig</button>
         <button type="button" class="ai-chip">How much would 5 stations cost?</button>
         <button type="button" class="ai-chip">What assumptions are you using?</button>
         <?php endif; ?>

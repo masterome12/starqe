@@ -11,7 +11,8 @@
 
 require_once __DIR__ . '/plansim.php';
 
-const AI_PLANNER_KINDS = ['race', 'add', 'close', 'resize', 'critical', 'needs', 'people', 'ranks', 'radius', 'demand', 'cost', 'budget', 'payback', 'chargers', 'ratio', 'crowd', 'brief', 'assume'];
+const AI_PLANNER_KINDS = ['race', 'add', 'close', 'resize', 'critical', 'needs', 'people', 'ranks', 'radius', 'demand', 'cost', 'budget', 'payback', 'chargers', 'ratio', 'crowd', 'brief', 'assume',
+    'strategy', 'phases', 'diagnose', 'spec', 'settings'];
 
 // Change a figure here and every answer that uses it follows. `from` is what
 // it rests on: a source, or that it is only a placeholder.
@@ -81,13 +82,14 @@ function aiPlannerNumbers(string $raw, string $norm): array {
 // Everything from a message or the browser is held to these.
 function aiPlannerLimits(array $p): array {
     $o = [];
-    foreach (['ports' => [1, 255], 'size' => [1, 20], 'years' => [0, 20], 'station_id' => [1, 4294967295]] as $k => [$min, $max]) {
+    foreach (['ports' => [1, 255], 'found' => [1, 255], 'size' => [1, 20], 'years' => [0, 20], 'station_id' => [1, 4294967295]] as $k => [$min, $max]) {
         if (is_numeric($p[$k] ?? null)) $o[$k] = (int)max($min, min($max, $p[$k]));
     }
     foreach (['budget' => [1000, 1e11], 'price' => [1, 200], 'ev_rate' => [0.001, 100], 'use' => [1, 100]] as $k => [$min, $max]) {
         if (is_numeric($p[$k] ?? null)) $o[$k] = (float)max($min, min($max, $p[$k]));
     }
     if (in_array($p['type'] ?? '', ['ac', 'dc'], true)) $o['type'] = $p['type'];
+    if (in_array($p['focus'] ?? '', ['near', 'enough'], true)) $o['focus'] = $p['focus'];
     if (!empty($p['best'])) $o['best'] = 1;   // price the best plan itself
     if (in_array($p['order'] ?? '', ['most', 'least', 'dense', 'big', 'all', 'cheap'], true)) $o['order'] = $p['order'];
     return $o;
@@ -109,6 +111,9 @@ function aiAreasNamed(string $norm, ?string $city): array {
 
 // Help articles for questions about the page itself. First match wins.
 const AI_PLANNER_RULES = [
+    ['planner_urban',      '/^(what|ano)( is| ba| ang| does| means?)*( the)? (meaning of )?urban planning( mean| means)?$|\burban planning\b.*\b(help|helps|benefit|benefits|important|importance|matter|purpose)\b|\b(importance|purpose|role|benefits) of urban planning\b/'],
+    ['planner_good_city',  '/\bwhat makes\b.*\b(city|network|area)\b|\b(ev|charging)\b.*\b(efficiency|efficient)\b.*\b(mean|measured|defined|definition)\b|\bwhat (is|does) (an )?efficien\w+\b/'],
+    ['planner_risks',      '/\b(risks?|downsides?|disadvantages?|what (could|can) go wrong|cons)\b.*\b(plans?|planner|building|stations?|expansion)\b/'],
     ['planner_next',       '/\b(after|once)\b.*\b(choos\w+|pick\w*|select\w*|approv\w+|have|finish\w*|ang)\b.*\b(plans?|sites?|plano)\b|\bnext steps?\b|\b(carry out|implement|execute) (the|our|a|this) plan\b/'],
     ['siting_stakeholders', '/\bwho\b.*\b(decides?|approves?|signs? off|should (review|decide|approve|be involved))\b.*\b(sites?|locations?|plans?|stations?)\b/'],
     ['planner_edit_data',  '/\b(change|update|edit|import|upload|correct|replace|fix)\b.*\b(population|planner data|planning data|planner figures)\b/'],
@@ -167,7 +172,8 @@ const AI_PLANNER_RULES = [
 
 // What a guest or driver is told is for administrators, rather than being
 // answered with a list of stations.
-const AI_PLANNER_ADMIN_TOPICS = ['race', 'add', 'resize', 'needs', 'demand', 'cost', 'budget', 'payback', 'sites', 'need', 'brief', 'assume'];
+const AI_PLANNER_ADMIN_TOPICS = ['race', 'add', 'resize', 'needs', 'demand', 'cost', 'budget', 'payback', 'sites', 'need', 'brief', 'assume',
+    'strategy', 'phases', 'diagnose', 'spec', 'settings'];
 
 // A planning question this file answers: ['op' => 'plan', …], ['kb' => intent],
 // ['op' => 'admin_only'], or null.
@@ -238,6 +244,16 @@ function aiPlannerRoute(string $raw, string $norm, array $e, bool $isAdmin, arra
     $go   = fn(string $k, array $more = []) => ['op' => 'plan', 'plan' => $more + ['kind' => $k] + $set];
     $old  = $prev['plan'] ?? null;
 
+    if (!$kind && !$area && ($base['goal_pct'] ?? 0) === 100 && $has('coverage') && $has('how|requirements?|required|need|needs|needed|achieve|reach|what|paano')) return $go('need');
+
+    if (!$kind && count($area) === 1 && !$whatIf && !isset($num['ports']) && !isset($base['p']) && ($has('plans?|plano|strategy|improve|improving|recommend|recommendations?|specs?|specifications?|solutions?|approach|upgrade|develop|mapapabuti|optimi[sz]e|setup'))
+        && !$has('planner|how sure|nearest|book|trip|compare|why|free|available')) return $go('strategy', ['areas' => $area]);
+
+    // ── A goal instead of a number: "the best plan for Pasig to be efficient" ──
+    if (!$kind && !$area && !(isset($num['ports']) && $has('which plan|plans')) && !isset($num['budget']) && !isset($base['goal_pct']) && !$has('compare|versus|vs|better than|risks?|cons|disadvantages?|downsides?') && !($has('cost') && !$has('cost (effective|efficient)')) && ($goal = aiStrategyKind($has, $norm, $city, $site))) {
+        return $go($goal, array_filter(['focus' => aiStrategyFocus($has)]));
+    }
+
     // ── "How about 30 ports", "for Manila", "if 5% own an EV" ──
     if ($old && !$kind && $words <= 9 && preg_match('/^(how about|what about|what if|and|only|just|now|in|within|for|with|at|use|try|if|assume|by|paano kung|\d|₱)/u', $norm) && !$has('add|close[sd]?|build|remove|shut|covered|coverage')) {
         $now = in_array($old['kind'], AI_PLANNER_KINDS, true);
@@ -258,9 +274,10 @@ function aiPlannerRoute(string $raw, string $norm, array $e, bool $isAdmin, arra
     if ($kind === 'cost' && isset($base['p']) && $has('where|saan')) $kind = null;
     // "How much would that cost", after a plan, a site list or a what-if.
     if ($old && $has('cost|costs|how much|magkano|price') && ($words <= 4 || $has('that|it|this|these|those|yan|iyan|yun|nun|them')) && !isset($num['ports']) && !isset($base['p'])
-        && in_array($old['kind'], ['race', 'brief', 'add', 'sites', 'need', 'area', 'needs'], true)) {
-        $keep = array_intersect_key($old, ['city' => 1, 'radius' => 1, 'size' => 1, 'ports' => 1, 'p' => 1, 'goal_pct' => 1]);
-        if (in_array($old['kind'], ['race', 'brief'], true)) $keep['best'] = 1;
+        && in_array($old['kind'], ['race', 'brief', 'strategy', 'phases', 'add', 'sites', 'need', 'area', 'needs'], true)) {
+        $keep = array_intersect_key($old, ['city' => 1, 'radius' => 1, 'size' => 1, 'ports' => 1, 'p' => 1, 'goal_pct' => 1, 'focus' => 1]);
+        if (isset($old['found'])) $keep['ports'] = $old['ports'] ?? $old['found'];
+        if (in_array($old['kind'], ['race', 'brief', 'strategy', 'phases'], true) && empty($old['areas'])) $keep['best'] = 1;
         if ($old['kind'] === 'add') { $keep['size'] = min(20, $old['ports'] ?? 2); $keep['p'] = 1; unset($keep['ports']); }
         if (in_array($old['kind'], ['area', 'needs'], true)) $keep['p'] = 1;
         if ($old['kind'] === 'sites') $keep += ['p' => 5];
@@ -272,7 +289,7 @@ function aiPlannerRoute(string $raw, string $norm, array $e, bool $isAdmin, arra
     if ($kind && !preg_match(array_column(AI_PLANNER_RULES, 1, 0)['planner_not_tracked'], $norm)) return $go($kind);
 
     // These would otherwise read as demand, population or cost.
-    foreach (['planner_edit_data', 'planner_fleet', 'planner_peak', 'planner_solar', 'planner_not_tracked', 'planner_price'] as $i) {
+    foreach (['planner_urban', 'planner_good_city', 'planner_risks', 'planner_edit_data', 'planner_fleet', 'planner_peak', 'planner_solar', 'planner_not_tracked', 'planner_price'] as $i) {
         if (!$whatIf && preg_match(array_column(AI_PLANNER_RULES, 1, 0)[$i], $norm)) return aiPlannerArticle($norm, true);
     }
 
@@ -415,6 +432,7 @@ function aiPlannerAnswer(array $q): array {
     $open   = fn(string $label, array $set = [], string $tab = 'today') => ['label' => $label, 'action' => 'navigate', 'url' => $url($set, $tab)];
     $rate   = ['gap' => 'No charger nearby', 'thin' => 'Too few ports', 'ok' => 'Served'];
 
+    if (in_array($q['kind'], AI_STRATEGY_KINDS, true)) return aiStrategyAnswer($q);
     if (!empty($q['other'])) return aiPlanAnswer(['kind' => 'summary'] + $q);
 
     switch ($q['kind']) {
@@ -546,7 +564,7 @@ function aiPlannerAnswer(array $q): array {
             $rows = array_map(fn($b) => ['id' => (int)$b['barangay_id'], 'name' => $b['name'], 'city' => $b['city'], 'pop' => (int)$b['population'], 'km2' => (float)$b['area_km2']],
                 dbAll('SELECT barangay_id, city, name, population, area_km2 FROM barangays WHERE population IS NOT NULL ORDER BY population DESC, name'));
             $dens = fn($r) => $r['km2'] > 0 ? $r['pop'] / $r['km2'] : 0;
-            $note = "\n\nThese figures are estimates prepared for STARQE, not the official census.";
+            $note = "\n\nPopulation is the 2020 census, by the Philippine Statistics Authority.";
             if (!empty($q['areas'])) {
                 $bits = [];
                 foreach ($rows as $pos => $r) if (in_array($r['id'], $q['areas'], true)) {
@@ -661,7 +679,7 @@ function aiPlannerAnswer(array $q): array {
             }
             $what = null; $gain = 0; $stations = null; $ports = null;
             if (!empty($q['best'])) {
-                $best = planSimRace(planSimWorld($city, $radius), max($size, 2, min(60, (int)($q['ports'] ?? 20))), $size, .25)[0];
+                $best = planSimRace(planSimWorld($city, $radius), max($size, 2, min(60, (int)($q['ports'] ?? 20))), $size, AI_FOCUS_WEIGHT[$q['focus'] ?? ''] ?? .25)[0];
                 $ports = $best['spent']; $stations = count(array_filter($best['sites'], fn($s) => $s['new']));
                 $gain = ($best['end']['near'] - $best['start']['near']) * array_sum(array_column(planAreas($city, $radius), 'population'));
                 $what = "The best plan for $ports ports$in is \"{$best['name']}\". It has " . ($stations ? aiCount($stations, 'new site') : 'no new sites') . ' and adds ports at ' . aiCount(count($best['sites']) - $stations, 'existing station') . '. ';
@@ -672,7 +690,7 @@ function aiPlannerAnswer(array $q): array {
                 if (!$stations) { $out['reply'] = "Even 25 new stations would not bring a charger $within to {$q['goal_pct']}% of residents$in, so I cannot price it."; return $out; }
                 $gain = $sum - $now['reach_pop'];
                 $what = "Covering {$q['goal_pct']}% of residents$in takes " . aiCount($stations, 'new station') . '. ';
-            } elseif (isset($q['p'])) $stations = $q['p'];
+            } elseif (isset($q['p'])) { $stations = $q['p']; if (($q['ports'] ?? 0) >= $stations) $ports = $q['ports']; }
             elseif (isset($q['ports'])) { $ports = $q['ports']; $stations = (int)ceil($ports / $size); }
             $known = $stations !== null; $stations ??= 1; $ports ??= $stations * $size;
             $desc = !empty($q['best']) ? 'It' : ($stations === 1 ? 'One station with ' . aiCount($ports, 'port') : aiCount($stations, 'station') . " with $ports ports in all");
@@ -732,7 +750,7 @@ function aiPlannerAnswer(array $q): array {
                 . "**Proposal.** Add {$best['spent']} ports, using the plan \"{$best['name']}\". Start with " . implode(', ', array_map(fn($s) => $s['name'], array_slice($best['sites'], 0, 4))) . ".\n\n"
                 . "**Result.** Residents with a charger nearby go from {$pct($best['start']['near'])} to {$pct($best['end']['near'])}. Those with enough ports go from {$pct($best['start']['enough'])} to {$pct($best['end']['enough'])}.\n\n"
                 . '**Cost.** Roughly ' . aiPeso($cost('ac_cost')) . ' with AC ports or ' . aiPeso($cost('dc_cost')) . " with DC fast ports, before land. These use placeholder prices.\n\n"
-                . "**Limits.** Population figures are estimates and distances are straight lines. Bigger stations are assumed to draw people from farther away. Power supply, flooding, permits and the number of EV owners still have to be checked for each site.";
+                . "**Limits.** Population is the 2020 census and distances are straight lines. Bigger stations are assumed to draw people from farther away. Power supply, flooding, permits and the number of EV owners still have to be checked for each site.";
             $out['chips'] = [$open('See it on the map', ['ports' => $ports, 'size' => $size, 'weight' => 25], 'compare'), 'What assumptions are you using?', 'How sure is this?', 'What should we check before building?'];
             return $out;
         }

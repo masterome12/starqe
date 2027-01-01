@@ -488,6 +488,19 @@ $OPS = [
     ['how does the siting optimiser work',        'plan', 'how',      []],
     ['does the optimiser consider traffic',    'plan', 'factors',  []],
     ['compare greedy and annealing',              'plan', 'compare',  []],
+    // A goal instead of a number.
+    ['what is the best specification for urban planning in pasig city to achieve efficiency', 'plan', 'strategy', ['city' => 'Pasig']],
+    ['what is the plan for urban planning in pasig city to achieve efficiency', 'plan', 'strategy', ['city' => 'Pasig']],
+    ['whats the best spesification for urban planing in pasig', 'plan', 'strategy', ['city' => 'Pasig']],
+    ['paano magiging efficient ang pasig',        'plan', 'strategy', ['city' => 'Pasig']],
+    ['how to reduce congestion at stations in pasig', 'plan', 'strategy', ['focus' => 'enough']],
+    ['most cost effective plan for pasig',        'plan', 'strategy', ['city' => 'Pasig']],
+    ['best plan for tondo',                       'plan', 'strategy', []],
+    ['5 year plan for pasig city',                'plan', 'phases',   ['years' => 5]],
+    ['what are the problems in pasig city charging', 'plan', 'diagnose', ['city' => 'Pasig']],
+    ['is manila efficient in ev charging',        'plan', 'diagnose', ['city' => 'Manila']],
+    ['what specs should a new station have',      'plan', 'spec',     []],
+    ['what parameters should i use for pasig',    'plan', 'settings', ['city' => 'Pasig']],
     // What the Urban Planner page works out.
     ['which plan is best for 20 ports',           'plan', 'race',     ['ports' => 20]],
     ['rank the plans for Pasig using 16 ports',   'plan', 'race',     ['ports' => 16, 'city' => 'Pasig']],
@@ -535,7 +548,8 @@ foreach (['does the planner consider flood risk' => 'planner_flood', 'my plan di
     $g = aiRoute($m, true)['kb']['intent'] ?? 'none';
     if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
 }
-foreach (['Tell me about EVIDA Charging - Ayala Ave' => 'station_info', 'how much per kwh' => 'price_query'] as $m => $want) {
+foreach (['Tell me about EVIDA Charging - Ayala Ave' => 'station_info', 'how much per kwh' => 'price_query', 'what is the best charger in pasig' => 'find_nearest', 'best station in manila for me' => 'find_nearest',
+          'where is the best place to charge in pasig' => 'find_nearest', 'cheapest station in pasig' => 'find_nearest'] as $m => $want) {
     $g = aiRoute($m, true)['intent'];
     if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
 }
@@ -570,6 +584,16 @@ foreach (['who made the most bookings' => ['users', 'sort', 'bookings'], 'what c
 }
 foreach (['give me the best plan', 'top 5 areas to build', 'How many EVs are there in Pasig?'] as $m) if (aiRoute($m, false)['intent'] !== 'admin_only') $of[] = "not told it is for administrators: \"$m\"";
 foreach (['which ports are free in Pasig', 'how many stations in Pasig', 'nearest charger to Tondo'] as $m) if (aiRoute($m, false)['intent'] === 'admin_only') $of[] = "a driver was refused: \"$m\"";
+// The official count, and plans whose stages add up to the plan they come from.
+foreach (['Pasig' => [30, 803159], 'Manila' => [16, 1846513]] as $c => [$k, $sum]) {
+    $r = dbOne('SELECT COUNT(*) AS n, SUM(population) AS p FROM barangays WHERE city=?', [$c]);
+    if ((int)$r['n'] !== $k || (int)$r['p'] !== $sum) $of[] = "$c has $r[n] areas and $r[p] people, not the 2020 census";
+    $w = planSimWorld($c, 1.0); $e = aiEfficientPlan($w, 2, .25); $steps = aiPlanProgress($w, $e['plan']); $end = end($steps);
+    if (abs($end['near'] - $e['plan']['end']['near']) > 1e-9 || abs($end['enough'] - $e['plan']['end']['enough']) > 1e-9) $of[] = "$c: the stages do not add up to the plan";
+    if ($e['next'] !== null && $e['next'] >= AI_WORTHWHILE) $of[] = "$c: stopped before the efficient point";
+    $a = aiPlanAnswer(['kind' => 'strategy', 'city' => $c]); $g = aiRoute('how much would that cost', true, aiCleanContext($a['context']))['ops']['plan'] ?? [];
+    if (($g['kind'] ?? '') !== 'cost' || ($g['ports'] ?? 0) !== $e['plan']['spent'] || ($g['city'] ?? '') !== $c) $of[] = "$c: the cost is for another plan " . json_encode($g);
+}
 // "There" is the area just asked about, and "that" is the plan.
 $pv = aiCleanContext(['plan' => aiRoute('Ugong coverage', true)['ops']['plan']]);
 $g  = aiRoute('what if we add 4 ports there', true, $pv)['ops']['plan'] ?? [];

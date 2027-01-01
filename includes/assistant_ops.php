@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/siting.php';
 require_once __DIR__ . '/assistant_planner.php';
+require_once __DIR__ . '/assistant_strategy.php';
 
 const AI_LIST_PAGE  = 20;
 const AI_LISTS      = ['users', 'bookings', 'reports', 'history'];
@@ -97,6 +98,7 @@ function aiPlanNumbers(string $raw, string $norm, bool $bare = false): array {
     if (preg_match('/(\d+(?:\.\d+)?)\s*(?:km|kms|kilometers?|kilometres?)\b/', $raw, $m))  $o['radius'] = (float)$m[1];
     elseif (preg_match('/(\d{2,5})\s*(?:m|meters?|metres?)\b/', $raw, $m))                 $o['radius'] = $m[1] / 1000;
     if (preg_match('/(\d{1,3})\s*(?:%|percent)/', $raw, $m))                               $o['goal_pct'] = max(1, min(100, (int)$m[1]));
+    elseif (preg_match('/\b(full|complete|total) coverage\b/', $norm)) $o['goal_pct'] = 100;
     if (preg_match('/\b(\d{1,2})\s+(?:\w+\s+){0,2}(?:stations?|sites?|locations?|spots?|chargers?|places?)\b/', $raw, $m)
         || preg_match('/\b(?:top|best|next|first)\s+(\d{1,2})\b(?!\s*(?:km|m\b|%))/', $raw, $m)
         || ($bare && preg_match('/^\D*\b(\d{1,2})\b(?!\.|\s*(?:km|kilo|m\b|met|%))\D*$/', $raw, $m))) $o['p'] = max(1, min(25, (int)$m[1]));
@@ -513,7 +515,7 @@ function aiPlanAnswer(array $q): array {
             . "**No charger nearby:** nothing within that distance.\n"
             . "**Too few ports:** a charger is in reach, but so many people share its ports that the area gets less than half the average.\n"
             . "**Served:** everything else.\n\n"
-            . 'Every station counts, even one that is busy or under maintenance today. Population figures are estimates.';
+            . 'Every station counts, even one that is busy or under maintenance today. Population is the 2020 census.';
         $out['chips'][] = 'Which areas have no charger?';
         return $out;
     }
@@ -686,7 +688,7 @@ function aiPlanAnswer(array $q): array {
         $out['rows'][] = ['title' => ($i + 1) . '. ' . $s['name'] . ', ' . $s['city'],
                           'sub' => 'Adds ' . $n($s['gain']) . " people in $names · nearest charger today {$km($s['nearest_km'])} away"];
     }
-    $out['reply'] .= "\n\nEach site is the centre of an area, not an address, and population figures are estimates. Build in this order:";
+    $out['reply'] .= "\n\nEach site is the centre of an area, not an address. Population is the 2020 census. Build in this order:";
     array_push($out['chips'], $q['kind'] === 'need' ? 'Where should we build next?' : 'How many stations are needed to cover everyone?',
         'What does the optimiser consider?');
     return $out;

@@ -114,6 +114,11 @@ export default async function ({ password: pw }) {
       const d = done(await ask(admin, q)).data; ok(want.test(d.reply), q + ': ' + d.reply); ok(d.admin, q + ': not marked as an admin answer'); if (assumed) ok(/assum/i.test(d.reply), q + ': does not say what it assumes');
     } return '6 questions';
   });
+  await test('FT-105', A, 'Goal-style planning questions get a real plan', ['An admin asks for the best specification and the plan for Pasig to be efficient, its problems, a 5-year plan and a plan for Tondo', 'A driver asks the first one'], 'Figures for that place, not a description of the page. The driver is told it is for administrators.', async () => {
+    const first = 'what is the best specification for urban planning in pasig city to achieve efficiency';
+    for (const [q, want] of [[first, /For Pasig, I recommend/], ['what is the plan for urban planning in pasig city to achieve efficiency', /Recommended specification/], ['What are the problems in Manila?', /1,846,513 residents/], ['Make a 5 year plan for Pasig', /Year 1/], ['best plan for tondo', /Tondo, Manila/]]) { const d = done(await ask(admin, q)).data; ok(want.test(d.reply) && d.admin, q + ': ' + d.reply); }
+    const d = done(await ask(juan, first)).data; ok(!d.admin && /admin area/.test(d.reply), d.reply); return '5 questions';
+  });
   await test('FT-103', A, 'Planning figures stay with administrators', ['A guest and a driver ask the same planning questions'], 'They are told it is for administrators, with no figures.', async () => {
     for (const c of [guest, juan]) for (const q of ['Which plan is best for 20 ports?', 'How much would 5 stations cost?', 'How many EVs are there in Pasig?', 'What if SM City Manila closes?', 'How many ports does Tondo need?', 'What assumptions are you using?']) { const d = done(await ask(c, q)).data; ok(!d.admin && !(/closes/.test(q) ? /people|residents|closed/ : /₱|\d{3}/).test(d.reply), q + ': ' + d.reply); } return '6 questions, 2 accounts';
   });

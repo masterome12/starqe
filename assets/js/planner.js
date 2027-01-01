@@ -274,7 +274,7 @@
     el('lead').textContent = lead ? lead() : t.gap
       ? `${PLAN.n(t.gap_pop)} people in ${PLAN.count(t.gap, 'area')} have no charger ${plan && !sim.fixed ? 'in range' : 'within ' + within()}. That is ${PLAN.pct(t.gap_pop, t.population)}% of residents.`
       : `Every area has a charger ${plan && !sim.fixed ? 'in range' : 'within ' + within()}.` + (t.thin ? ` ${PLAN.count(t.thin, 'area')} still ${t.thin === 1 ? 'has' : 'have'} too few ports.` : '');
-    el('sub').textContent = (tab === 'compare' ? caveat() + ' ' : '') + 'Population figures are estimates. Replace them with official PSA numbers before making a spending decision.';
+    el('sub').textContent = (tab === 'compare' ? caveat() + ' ' : '') + 'Population is the 2020 census, and distances are straight lines. Check each site before making a spending decision.';
     el('metrics').hidden = tab === 'sure' || tab === 'method';
     el('metrics').innerHTML =
         PLAN.metric('bi-people', 'Charger nearby', pct(t.near), was(`${PLAN.n(t.reach_pop)} of ${PLAN.n(t.population)} residents`, pct(b.near)))

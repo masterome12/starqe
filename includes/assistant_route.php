@@ -43,7 +43,7 @@ function aiHasPhrase(string $norm, string $phrase): bool {
 function aiFixTypos(string $norm): string {
     static $vocab = null, $known = null;
     if ($vocab === null) {
-        $vocab = ['station', 'stations', 'charger', 'chargers', 'charging', 'nearest', 'closest', 'cheapest', 'fastest',
+        $vocab = ['station', 'stations', 'specification', 'specifications', 'planning', 'efficiency', 'efficient', 'strategy', 'recommend', 'improve', 'achieve', 'charger', 'chargers', 'charging', 'nearest', 'closest', 'cheapest', 'fastest',
                   'available', 'booking', 'bookings', 'reserve', 'cancel', 'maintenance', 'favorites', 'tomorrow', 'magkano',
                   'location', 'distance', 'accurate', 'update', 'updated', 'change', 'delete', 'status', 'ports', 'colors', 'account', 'create', 'report',
                   'directions', 'coordinates', 'latitude', 'longitude', 'barangay', 'connector', 'charge', 'often', 'maps', 'prices', 'where', 'orange', 'population', 'building', 'residents', 'planner', 'assumptions', 'payback', 'demand', 'coverage'];

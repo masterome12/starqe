@@ -56,7 +56,7 @@ $tabs = ['today'=>'Today','compare'=>'Compare plans','mine'=>'My plan','sure'=>'
   </ul>
 
   <p class="plan-lead" id="lead" aria-live="polite">Loading…</p>
-  <p class="plan-note" id="sub">Population figures are estimates. Replace them with official PSA numbers before making a spending decision.</p>
+  <p class="plan-note" id="sub">Population is the 2020 census, and distances are straight lines. Check each site before making a spending decision.</p>
   <div class="row g-3 mb-3" id="metrics"></div>
 
   <div class="plan-split" id="split" data-user="<?= currentUserId() ?>">
