@@ -26,6 +26,7 @@ $userInitial= strtoupper(substr(currentName(), 0, 1));
 (function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
 document.documentElement.dataset.bsTheme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();
 </script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2316a34a' d='M9 0 2 9h5l-1 7 8-10H9z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
@@ -67,8 +68,8 @@ document.documentElement.dataset.bsTheme=t||(matchMedia('(prefers-color-scheme: 
             <?php endif; ?>
             <div class="dropdown ms-2">
                 <button type="button" class="user-avatar" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <?= clean(currentName()) ?>">
-                    <?php if($userPic && file_exists(BASE_PATH.'/../assets/uploads/profiles/'.$userPic)): ?>
-                        <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($userPic) ?>" alt="">
+                    <?php if(hasPicture($userPic)): ?>
+                        <img src="<?= clean(pictureUrl($userPic)) ?>" alt="">
                     <?php else: ?>
                         <?= $userInitial ?>
                     <?php endif; ?>

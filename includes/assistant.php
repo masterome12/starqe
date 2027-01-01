@@ -390,8 +390,8 @@ function aiMatch(string $norm): array {
 function aiPlaces(): array {
     static $cache = null;
     if ($cache !== null) return $cache;
-    $cities    = array_column(dbAll('SELECT DISTINCT city FROM stations WHERE city<>""'), 'city');
-    $barangays = array_column(dbAll('SELECT DISTINCT barangay FROM stations WHERE barangay IS NOT NULL AND barangay<>""'), 'barangay');
+    $cities    = array_column(dbAll('SELECT DISTINCT city FROM stations WHERE city<>\'\''), 'city');
+    $barangays = array_column(dbAll('SELECT DISTINCT barangay FROM stations WHERE barangay IS NOT NULL AND barangay<>\'\''), 'barangay');
     return $cache = ['city' => $cities, 'barangay' => $barangays];
 }
 
@@ -774,6 +774,23 @@ function aiKbHasVariants(): bool {
     return $has;
 }
 
+// A help-article search: [score, extra join, condition, values].
+// MySQL has a word index. Postgres gets the same scores from kb_words, which
+// tools/export-online.php fills with MySQL's own formula.
+function aiKbMatch(string $source, string $id, string $columns, string $q): array {
+    if (!HOSTED) {
+        $match = "MATCH($columns) AGAINST (? IN NATURAL LANGUAGE MODE)";
+        return [$match, '', $match, [$q, $q]];
+    }
+    return ['m.score', "JOIN (SELECT row_id, SUM(weight) AS score FROM kb_words WHERE source='$source' AND word = ANY(?::text[])
+                               GROUP BY row_id) m ON m.row_id = $id", '1=1', ['{' . implode(',', aiKbWords($q)) . '}']];
+}
+// Words as MySQL's index splits them, with innodb_ft_max_token_size at 10.
+function aiKbWords(string $text): array {
+    preg_match_all('/\w+/u', mb_strtolower($text), $m);
+    return array_values(array_filter($m[0], fn($w) => mb_strlen($w) <= 10));
+}
+
 function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
     $q = trim($text);
     // Below this a query is mostly stopwords and FULLTEXT has nothing
@@ -783,13 +800,12 @@ function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
     if (!$qt) return null;
 
     $w    = $includeAdmin ? '' : ' AND admin_only = 0';
+    [$score, $join, $where, $p] = aiKbMatch('entry', 'kb_id', 'question, answer', $q);
     $rows = dbAll(
-        "SELECT kb_id, module, intent, question, answer, question AS matched_form,
-                MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
-           FROM kb_entries
-          WHERE MATCH(question, answer) AGAINST (? IN NATURAL LANGUAGE MODE)$w
-          ORDER BY score DESC, kb_id ASC LIMIT 8",
-        [$q, $q]
+        "SELECT kb_id, module, intent, question, answer, question AS matched_form, $score AS score
+           FROM kb_entries $join
+          WHERE $where$w
+          ORDER BY score DESC, kb_id ASC LIMIT 8", $p
     );
 
     // The same search over the generated question forms. A user who
@@ -798,13 +814,12 @@ function aiKbSearch(string $text, bool $includeAdmin = false): ?array {
     // exist.
     if (aiKbHasVariants()) {
         $vw = $includeAdmin ? '' : ' AND e.admin_only = 0';
+        [$score, $join, $where, $p] = aiKbMatch('variant', 'v.variant_id', 'v.question', $q);
         $rows = array_merge($rows, dbAll(
-            "SELECT e.kb_id, e.module, e.intent, e.question, e.answer, v.question AS matched_form,
-                    MATCH(v.question) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
-               FROM kb_variants v JOIN kb_entries e ON e.kb_id = v.kb_id
-              WHERE MATCH(v.question) AGAINST (? IN NATURAL LANGUAGE MODE)$vw
-              ORDER BY score DESC, v.variant_id ASC LIMIT 12",
-            [$q, $q]
+            "SELECT e.kb_id, e.module, e.intent, e.question, e.answer, v.question AS matched_form, $score AS score
+               FROM kb_variants v JOIN kb_entries e ON e.kb_id = v.kb_id $join
+              WHERE $where$vw
+              ORDER BY score DESC, v.variant_id ASC LIMIT 12", $p
         ));
     }
     if (!$rows) return null;

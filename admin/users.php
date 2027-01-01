@@ -61,7 +61,7 @@ async function load(page=1){
   if(!users.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty p-4"><i class="bi bi-people"></i><p>No users found</p></div></td></tr>';return;}
   tbody.innerHTML=users.map(u=>{
     const ini=APP.esc(u.fullname.split(' ').map(n=>n[0]||'').join('').substring(0,2).toUpperCase());
-    const av=u.profile_picture?`<img src="${BASE}/assets/uploads/profiles/${encodeURIComponent(u.profile_picture)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover" alt="">`:`<div style="width:32px;height:32px;border-radius:50%;background:var(--blue-lite);color:var(--blue-text);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700">${ini}</div>`;
+    const av=u.profile_picture?`<img src="<?= pictureUrl('') ?>${encodeURIComponent(u.profile_picture)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover" alt="">`:`<div style="width:32px;height:32px;border-radius:50%;background:var(--blue-lite);color:var(--blue-text);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700">${ini}</div>`;
     return `<tr>
       <td><div class="d-flex align-items-center gap-2">${av}<span style="font-weight:600;font-size:.875rem">${APP.esc(u.fullname)}</span></div></td>
       <td style="font-size:.875rem">${APP.esc(u.email)}</td>

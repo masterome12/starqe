@@ -122,7 +122,7 @@ function aiOperatorAliases(): array {
     static $map = null;
     if ($map !== null) return $map;
     $map = [];
-    foreach (dbAll('SELECT DISTINCT operator FROM stations WHERE operator<>""') as $r) {
+    foreach (dbAll('SELECT DISTINCT operator FROM stations WHERE operator<>\'\'') as $r) {
         $n = aiNorm($r['operator']);
         $map[$n] = $r['operator'];
         $first = explode(' ', $n)[0];

@@ -3,7 +3,7 @@
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import { COPY, NAME, ROOT, num, php, sqlRaw } from './lib.mjs';
+import { COPY, NAME, PG, ROOT, num, pg, php, sqlRaw } from './lib.mjs';
 
 const MARK = path.join(COPY, '.qa-copy');
 export const PHPLOG = path.join(COPY, 'qa-php.log');
@@ -22,10 +22,12 @@ export function configure(db = NAME) {
   swap("define('APP_FOLDER', 'starqe')", `define('APP_FOLDER', '${NAME}')`);
   swap("ini_set('log_errors', '1');", `ini_set('log_errors', '1'); ini_set('error_log', '${PHPLOG.replace(/\\/g, '/')}');`);
   writeFileSync(path.join(COPY, 'config/config.php'), c);
+  if (PG) writeFileSync(path.join(COPY, '.htaccess'), `SetEnv DATABASE_URL "${db === NAME ? PG : PG.replace(/\/\w+(\?|$)/, `/${db}$1`)}"\n`
+    + readFileSync(path.join(ROOT, '.htaccess'), 'utf8'));
 }
 export function build() {
   remove();
-  cpSync(ROOT, COPY, { recursive: true, filter: f => !/[\\/](\.git|docs|uploads|node_modules)([\\/]|$)/.test(f.slice(ROOT.length)) });
+  cpSync(ROOT, COPY, { recursive: true, filter: f => !/[\\/](\.git|\.vercel|docs|storage|uploads|node_modules)([\\/]|$)/.test(f.slice(ROOT.length)) });
   writeFileSync(MARK, 'Made by tools/qa. Safe to delete.\n');
   configure();
   // The files SETUP.md lists, in its order.
@@ -41,6 +43,11 @@ export function build() {
   php(['tools/expand_kb.php']);
   const password = 'Qa1' + randomBytes(9).toString('hex');   // new every run, never saved
   php(['tools/set_password.php'], { input: password + '\n' });
+  if (PG) {
+    php(['tools/export-online.php', '--everything']);
+    pg.on = true;
+    php(['tools/load-online.php']);
+  }
   if (num('SELECT COUNT(*) FROM stations') < 1) throw new Error('The install has no stations');
   return { password, files };
 }

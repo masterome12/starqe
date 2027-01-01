@@ -22,7 +22,7 @@ if ($method === 'GET') {
         $lat = (float)($_GET['lat']??0); $lng = (float)($_GET['lng']??0);
         if (!$lat||!$lng) jsonOut(false,'lat/lng required');
         if (!validLatLng($lat,$lng)) jsonOut(false,'Invalid lat/lng.');
-        $rows = dbAll("SELECT ".STATION_COLUMNS.",(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance FROM stations HAVING distance<=50 ORDER BY distance LIMIT 10",[$lng,$lat]);
+        $rows = dbAll("SELECT * FROM (SELECT ".STATION_COLUMNS.",(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance FROM stations) near WHERE distance<=50 ORDER BY distance LIMIT 10",[$lng,$lat]);
         jsonOut(true,'ok',$rows);
     }
     // Filtered list

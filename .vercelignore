@@ -1,0 +1,3 @@
+# Deploy with `node tools/deploy-vercel.mjs`. A plain `vercel deploy` from this
+# folder would publish the source files as text, so it is given nothing.
+*

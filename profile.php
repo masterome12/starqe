@@ -13,8 +13,8 @@ include 'includes/sidebar.php';
     <div class="col-md-4">
       <div class="card-s text-center p-4">
         <div class="avatar-wrap mb-3">
-          <?php if(!empty($user['profile_picture'])&&file_exists(__DIR__.'/assets/uploads/profiles/'.$user['profile_picture'])): ?>
-          <img src="<?= BASE_URL ?>/assets/uploads/profiles/<?= clean($user['profile_picture']) ?>" class="avatar-img" id="av-img" alt="">
+          <?php if(hasPicture($user['profile_picture'])): ?>
+          <img src="<?= clean(pictureUrl($user['profile_picture'])) ?>" class="avatar-img" id="av-img" alt="">
           <?php else: ?>
           <div class="avatar-placeholder" id="av-ph"><?= clean(mb_strtoupper(mb_substr($user['fullname'],0,1))) ?></div>
           <?php endif; ?>

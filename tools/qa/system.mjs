@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { BASE, COPY, Client, NAME, day, eq, newStation, newUser, num, ok, rows, signedIn, sqlRaw, suite, val } from './lib.mjs';
+import { BASE, COPY, Client, NAME, PG, day, eq, newStation, newUser, num, ok, rows, signedIn, sqlRaw, suite, val } from './lib.mjs';
 import { PHPLOG, configure } from './env.mjs';
 
 const test = suite('System');
@@ -15,6 +15,7 @@ export default async function ({ password: pw, files }) {
   await test('ST-001', A, 'A new install works from SETUP.md', ['Create a new database from the files listed in SETUP.md, in order', 'Load the help articles and set the account password'], 'Every step runs. Stations, areas, accounts and help articles are present.', () => { const c = ['stations', 'barangays', 'users', 'kb_entries'].map(t => [t, num(`SELECT COUNT(*) FROM ${t}`)]); ok(c.every(x => x[1] > 0), JSON.stringify(c)); return `${files.length} files. ` + c.map(x => x.reverse().join(' ')).join(', '); });
   await test('ST-002', A, 'Installed accounts are locked until a password is set', ['Read the accounts in starqe_db.sql'], 'No usable password is in the repository.', () => ok(!/\$2[aby]\$\d\d\$/.test(readFileSync(path.join(COPY, 'database/starqe_db.sql'), 'utf8')), 'a password hash is in the file'));
   await test('ST-003', A, 'Linked records are always valid', ['Check every link between tables'], 'No booking, report, favourite or message points to something missing.', () => {
+    if (PG) { const n = num("SELECT COUNT(*) FROM pg_constraint WHERE contype='f'"); ok(n >= 6, 'only ' + n + ' links'); return n + ' links, each enforced by the database'; }
     const fk = rows(`SELECT table_name,column_name,referenced_table_name,referenced_column_name FROM information_schema.key_column_usage WHERE table_schema='${NAME}' AND referenced_table_name IS NOT NULL`);
     ok(fk.length >= 6, 'only ' + fk.length + ' links'); const bad = fk.filter(([t, c, rt, rc]) => num(`SELECT COUNT(*) FROM ${t} a LEFT JOIN ${rt} b ON a.${c}=b.${rc} WHERE a.${c} IS NOT NULL AND b.${rc} IS NULL`)); eq(bad, []); return fk.length + ' links checked'; });
   await test('ST-004', A, 'Station data makes sense', ['Check coordinates and port counts'], 'All in the Philippines; free ports never exceed total ports.', () => eq(num('SELECT COUNT(*) FROM stations WHERE latitude NOT BETWEEN 4 AND 22 OR longitude NOT BETWEEN 116 AND 127 OR available_ports>total_ports'), 0, 'wrong rows'));

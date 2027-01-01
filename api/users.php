@@ -121,6 +121,14 @@ if ($method === 'POST') {
         $ext  = extFromMime($mime); // derived from the sniffed bytes, never the client-supplied filename
         if (!$ext) jsonOut(false,'Invalid file type. Use JPG, PNG, WEBP, or GIF.');
         $fn   = 'profile_'.currentUserId().'_'.time().'.'.$ext;
+        if (HOSTED) {
+            dbQuery('DELETE FROM profile_pictures WHERE user_id=?',[currentUserId()]);
+            dbQuery('INSERT INTO profile_pictures (user_id,name,mime,data) VALUES (?,?,?,?)',
+                [currentUserId(),$fn,$mime,base64_encode(file_get_contents($f['tmp_name']))]);
+            dbQuery('UPDATE users SET profile_picture=? WHERE user_id=?',[$fn,currentUserId()]);
+            $_SESSION['pic']=$fn;
+            jsonOut(true,'Profile picture updated.',['url'=>pictureUrl($fn)]);
+        }
         $dir  = __DIR__.'/../assets/uploads/profiles/';
         if (!is_dir($dir)) mkdir($dir,0755,true);
         if (!move_uploaded_file($f['tmp_name'],$dir.$fn)) jsonOut(false,'Could not save the image. Please try again.');
@@ -135,7 +143,7 @@ if ($method === 'POST') {
             if ($oldPath !== $dir.$fn && is_file($oldPath)) @unlink($oldPath);
         }
         $_SESSION['pic']=$fn;
-        jsonOut(true,'Profile picture updated.',['url'=>BASE_URL.'/assets/uploads/profiles/'.$fn]);
+        jsonOut(true,'Profile picture updated.',['url'=>pictureUrl($fn)]);
     }
 
     jsonOut(false,'Unknown action.');

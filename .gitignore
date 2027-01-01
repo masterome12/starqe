@@ -2,6 +2,11 @@
 assets/uploads/*
 !assets/uploads/.gitkeep
 
+# Made for the online copy: data, the admin password, and the Vercel link
+storage/
+.vercel
+.env*
+
 # OS/editor cruft
 .DS_Store
 Thumbs.db

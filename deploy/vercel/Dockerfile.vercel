@@ -1,0 +1,27 @@
+# The site as Vercel runs it: Apache and PHP, with Postgres in DATABASE_URL.
+FROM php:8.3-apache-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev && rm -rf /var/lib/apt/lists/* \
+ && docker-php-ext-install pdo_pgsql \
+ && a2enmod headers \
+ && echo 'ServerName localhost' > /etc/apache2/conf-enabled/name.conf \
+ && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && printf 'expose_php=Off\nlog_errors=On\nerror_log=/dev/stderr\nopcache.enable=1\nupload_max_filesize=4M\n' > "$PHP_INI_DIR/conf.d/site.ini"
+# Vercel gives every file the same date, so browsers would keep an old file
+# whose size did not change. Compare contents instead.
+RUN printf 'FileETag Digest\nHeader always unset Last-Modified\nHeader unset Last-Modified\n' > /etc/apache2/conf-enabled/etag.conf
+
+WORKDIR /var/www/html
+# tools/deploy-vercel.mjs puts the site in app/: at the top level Vercel would
+# take the api folder for its own functions.
+COPY app/ ./
+
+# Stop the build if a page is broken or anything private can be opened. There
+# is no database here, so a page that answers "right back" (503) is working.
+RUN find . -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null \
+ && export DATABASE_URL='postgres://x@127.0.0.1:1/x?sslmode=disable' && apachectl start && sleep 2 \
+ && for want in "503 /index.php" "200 /assets/css/style.css" "404 /config/config.php" "404 /includes/hosted.php" \
+      "404 /tools/set_password.php" "404 /database/starqe_db.sql" "404 /.git/config"; do \
+      got=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost${want#* }"); \
+      echo "$got ${want#* }"; [ "$got" = "${want%% *}" ] || exit 1; done \
+ && apachectl stop && rm -f /var/run/apache2/*.pid
+EXPOSE 80

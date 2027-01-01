@@ -8,7 +8,11 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const NAME = 'starqe_qa';                       // database AND folder of the test copy
 export const WWW  = process.env.QA_WWW || 'C:/wamp64/www';
 export const COPY = path.join(WWW, NAME);
-export const BASE = `http://localhost/${NAME}`;        // never anything but this machine
+// Set QA_PG to test the hosted setup: an empty Postgres database on this computer,
+// with QA_PORT an Apache whose DocumentRoot is the test copy. See README in deploy/vercel.
+export const PG   = process.env.QA_PG || '';
+if (PG && !/@(127\.0\.0\.1|localhost)[:/]/.test(PG)) throw new Error('QA_PG must be on this computer');
+export const BASE = PG ? `http://localhost:${process.env.QA_PORT}` : `http://localhost/${NAME}`;   // never anything but this machine
 
 const newest = (dir, exe) => {
   if (!existsSync(dir)) return null;
@@ -27,7 +31,9 @@ export function sqlRaw(text, db = NAME) {
     catch (e) { if (i >= 30 || !/ERROR 1040/.test(e.stderr || '')) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); }
   }
 }
+export const pg = { on: false };          // true once the copy has moved to Postgres
 function sqlOnce(text, db) {
+  if (pg.on && db) return php(['tools/qa/pgsql.php'], { input: text });
   return execFileSync(MYSQL, ['-uroot', '--default-character-set=utf8mb4', '-N', '-B', ...(db ? [db] : [])],
     { input: text, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });
 }
@@ -35,7 +41,7 @@ export const rows = q => sqlRaw(q).split(/\r?\n/).filter(Boolean).map(l => l.spl
 export const val  = q => rows(q)[0]?.[0] ?? null;
 export const num  = q => Number(val(q));
 
-export const php = (args, opt = {}) => execFileSync(PHP, args, { encoding: 'utf8', cwd: COPY, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'], ...opt });
+export const php = (args, opt = {}) => execFileSync(PHP, pg.on ? ['-d', 'extension=pdo_pgsql', ...args] : args, { encoding: 'utf8', env: { ...process.env, ...(pg.on && { DATABASE_URL: PG }) }, cwd: COPY, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'], ...opt });
 
 // ── Test cases ──────────────────────────────────────────────
 // The document is generated from these, so it always describes what really ran.

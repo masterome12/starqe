@@ -559,7 +559,7 @@ switch ($intent) {
             $f   = aiStationFilter(['any_status' => true] + $want);
             $sum = dbOne("SELECT COUNT(*) n, COALESCE(SUM(status='available' AND available_ports>0),0) open,
                                  COALESCE(SUM(total_ports),0) ports, COALESCE(SUM(IF(status='available',available_ports,0)),0) free,
-                                 COALESCE(SUM(status='maintenance'),0) maintenance, COALESCE(SUM(status='busy'),0) busy, COALESCE(SUM(status='full'),0) full
+                                 COALESCE(SUM(status='maintenance'),0) maintenance, COALESCE(SUM(status='busy'),0) busy, COALESCE(SUM(status='full'),0) AS `full`
                             FROM stations " . $f['where'], $f['params']);
             [$before, $scope] = aiScope($want);
             $n = (int)$sum['n'];
@@ -637,10 +637,10 @@ switch ($intent) {
                 break;
             }
             $rows = dbAll(
-                'SELECT ' . STATION_COLUMNS . ',NULL AS distance,
+                'SELECT * FROM (SELECT ' . STATION_COLUMNS . ',NULL AS distance,
                         (SELECT COUNT(*) FROM bookings b WHERE b.station_id=stations.station_id AND YEAR(b.booking_date)=?) AS bk,
                         (SELECT COALESCE(SUM(total_amount),0) FROM bookings b WHERE b.station_id=stations.station_id AND YEAR(b.booking_date)=?) AS rev
-                   FROM stations HAVING bk > 0 ORDER BY bk DESC, rev DESC LIMIT 10', [$year, $year]
+                   FROM stations) used WHERE bk > 0 ORDER BY bk DESC, rev DESC LIMIT 10', [$year, $year]
             );
             $tot   = (int)(dbOne('SELECT COUNT(*) c FROM stations')['c'] ?? 0);
             $idle  = $tot - (int)$sum['st'];

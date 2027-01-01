@@ -14,6 +14,11 @@ error_reporting(E_ALL);
 ini_set('display_errors', DEBUG_MODE ? '1' : '0');
 ini_set('log_errors', '1');
 
+// Set by a host such as Vercel. On WAMP it is missing and nothing changes.
+define('DATABASE_URL', (string)getenv('DATABASE_URL'));
+define('HOSTED', str_starts_with(DATABASE_URL, 'postgres'));
+if (HOSTED) require __DIR__ . '/../includes/hosted.php';
+
 // Session cookies are hidden from JavaScript and not sent on cross-site
 // requests, so a stray XSS or a forged form can't lift or ride the
 // session. Must be set before session_start() to take effect.
@@ -39,7 +44,7 @@ define('DB_PASS', '');          // blank for default WAMP
 // ── App Path ────────────────────────────────────────────────
 // Change 'starqe' if your folder has a different name
 define('APP_FOLDER', 'starqe');
-define('BASE_URL',   'http://localhost/' . APP_FOLDER);
+define('BASE_URL',   HOSTED ? hostedBaseUrl() : 'http://localhost/' . APP_FOLDER);
 define('BASE_PATH',  __DIR__);   // points to /config folder
 
 // ── Timezone ────────────────────────────────────────────────
@@ -50,6 +55,7 @@ date_default_timezone_set('Asia/Manila');
 // "Only one usage") for a moment. Those two are worth waiting for; anything
 // else, such as a stopped server, fails at once.
 function connectDB(): PDO {
+    if (HOSTED) return pgConnect(DATABASE_URL);
     for ($wait = 50; ; $wait *= 2) {
         try {
             return new PDO(
@@ -111,14 +117,15 @@ const BOOKING_STATUSES = ['pending','confirmed','cancelled','completed'];
 // of being silently attached to the wrong planning unit.
 function resolveBarangayId(string $city, ?string $barangay): ?int {
     if (!$barangay) return null;
-    $row = dbOne('SELECT barangay_id FROM barangays WHERE city=TRIM(?) AND name=TRIM(?)', [$city,$barangay]);
+    $row = dbOne('SELECT barangay_id FROM barangays WHERE city=? AND name=?', [trim($city),trim($barangay)]);
     return $row ? (int)$row['barangay_id'] : null;
 }
 
 // ── DB helpers ──────────────────────────────────────────────
 function dbQuery(string $sql, array $params = []): PDOStatement {
-    $stmt = getDB()->prepare($sql);
+    $stmt = getDB()->prepare(HOSTED ? pgSql($sql) : $sql);
     $stmt->execute($params);
+    if (HOSTED && str_starts_with(ltrim($sql), 'INSERT')) dbLastId((int)$stmt->fetchColumn());
     return $stmt;
 }
 function dbOne(string $sql, array $p = []): ?array {
@@ -130,10 +137,13 @@ function dbAll(string $sql, array $p = []): array {
 }
 // True when a save was refused because the value is already there.
 function isDuplicate(PDOException $e): bool {
-    return ($e->errorInfo[1] ?? 0) === 1062;
+    return ($e->errorInfo[1] ?? 0) === 1062 || ($e->errorInfo[0] ?? '') === '23505';   // MySQL, Postgres
 }
-function dbLastId(): int {
-    return (int) getDB()->lastInsertId();
+// Postgres returns the new id with the insert, and dbQuery() hands it over here.
+function dbLastId(?int $new = null): int {
+    static $last = 0;
+    if ($new !== null) $last = $new;
+    return HOSTED ? $last : (int) getDB()->lastInsertId();
 }
 
 // ── Session helpers ─────────────────────────────────────────
@@ -495,7 +505,7 @@ function statusPill(string $s): string {
 // real reverse proxy, resolve the forwarded header here against a
 // hardcoded list of trusted proxy addresses instead.
 function getClientIP(): string {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $ip = HOSTED ? hostedClientIP() : ($_SERVER['REMOTE_ADDR'] ?? '');
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
 }
 // Excel/Sheets treat a leading = + - @ as a formula, so a user who names
@@ -517,6 +527,13 @@ function validLatLng(float $lat, float $lng): bool {
 // extension (e.g. "photo.php.png") even when the file bytes are valid.
 function extFromMime(string $mime): ?string {
     return ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime] ?? null;
+}
+// Where profile pictures are read from; add the file name.
+function pictureUrl(string $name): string {
+    return BASE_URL . (HOSTED ? '/api/picture.php?f=' : '/assets/uploads/profiles/') . rawurlencode($name);
+}
+function hasPicture(?string $name): bool {
+    return $name && (HOSTED || file_exists(BASE_PATH . '/../assets/uploads/profiles/' . $name));
 }
 function logHistory(?int $uid, string $action, string $desc, ?array $meta = null): void {
     dbQuery('INSERT INTO history (user_id,action,description,meta,ip_address) VALUES (?,?,?,?,?)',
