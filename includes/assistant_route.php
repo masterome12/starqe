@@ -21,6 +21,8 @@ const AI_REGIONS = [
     'Pampanga'     => ['also' => [], 'cities' => ['Mexico']],
     'Pangasinan'   => ['also' => [], 'cities' => ['Alaminos', 'Mangaldan']],
     'Zambales'     => ['also' => [], 'cities' => ['Subic']],
+    'Visayas'      => ['also' => [], 'cities' => ['Cebu City', 'Mandaue', 'Lapu-Lapu', 'Iloilo City', 'Bacolod']],
+    'Mindanao'     => ['also' => [], 'cities' => ['Davao City', 'Cagayan de Oro', 'General Santos', 'Zamboanga City']],
 ];
 
 // Words found in many station names, or in ordinary sentences. They never
@@ -42,7 +44,9 @@ function aiFixTypos(string $norm): string {
     static $vocab = null, $known = null;
     if ($vocab === null) {
         $vocab = ['station', 'stations', 'charger', 'chargers', 'charging', 'nearest', 'closest', 'cheapest', 'fastest',
-                  'available', 'booking', 'bookings', 'reserve', 'cancel', 'maintenance', 'favorites', 'tomorrow', 'magkano'];
+                  'available', 'booking', 'bookings', 'reserve', 'cancel', 'maintenance', 'favorites', 'tomorrow', 'magkano',
+                  'location', 'distance', 'accurate', 'update', 'updated', 'change', 'delete', 'status', 'ports', 'colors', 'account', 'create', 'report',
+                  'directions', 'coordinates', 'latitude', 'longitude', 'barangay', 'connector', 'charge', 'often', 'maps', 'prices', 'where', 'orange', 'population', 'building', 'residents', 'planner', 'assumptions', 'payback', 'demand', 'coverage'];
         foreach (aiPlaces()['city'] as $c) {
             foreach (explode(' ', aiNorm($c)) as $w) if (strlen($w) >= 5) $vocab[] = $w;
         }
@@ -54,7 +58,8 @@ function aiFixTypos(string $norm): string {
         array_push($vocab, 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday');
         $known = array_flip(['change', 'changes', 'changed', 'changing', 'changer', 'charge', 'charged', 'charges',
             'reserved', 'reserves', 'reverse', 'cancels', 'canceled', 'favorite', 'favourites', 'favourite', 'manual',
-            'closet', 'booked', 'stationed', 'statin', 'mania', 'makita', 'price', 'pricing']);
+            'closet', 'magtayo', 'magkaiba', 'cheaper', 'faster', 'posts', 'parts', 'sports', 'deleted', 'deletes', 'updates', 'updating', 'creates', 'created', 'reported', 'locate', 'located', 'locations', 'direct', 'color', 'colour',
+            'colours', 'distant', 'there', 'these', 'booked', 'stationed', 'statin', 'mania', 'makita', 'price', 'pricing']);
         foreach (aiIntents() as $def) {
             foreach (array_merge([$def['exact'], $def['any']], $def['all']) as $list) {
                 foreach ($list as $p) foreach (explode(' ', $p) as $w) $known[$w] = true;
@@ -67,13 +72,19 @@ function aiFixTypos(string $norm): string {
         foreach (dbAll('SELECT name FROM barangays') as $b) foreach (explode(' ', aiNorm($b['name'])) as $w) $known[$w] = true;
     }
     $out = [];
+    // Words too short to guess from their letters.
+    static $slips = ['teh' => 'the', 'hte' => 'the', 'wher' => 'where', 'whre' => 'where', 'dta' => 'data', 'adn' => 'and', 'waht' => 'what', 'wat' => 'what', 'wht' => 'what', 'hwo' => 'how', 'evry' => 'every', 'mvoe' => 'move', 'mapp' => 'map',
+        'ofen' => 'often', 'creat' => 'create', 'coverge' => 'coverage', 'acount' => 'account', 'staton' => 'station', 'statons' => 'stations', 'prot' => 'port', 'meen' => 'mean', 'colrs' => 'colors', 'wil' => 'will', 'ad' => 'add', 'whch' => 'which', 'wich' => 'which', 'bset' => 'best', 'prots' => 'ports', 'mny' => 'many', 'ned' => 'need', 'nede' => 'need', 'paln' => 'plan', 'plna' => 'plan', 'bild' => 'build', 'citys' => 'cities', 'popluation' => 'population'];
     foreach (explode(' ', $norm) as $w) {
+        $w = $slips[$w] ?? $w;
         $len = strlen($w);
         if ($len >= 5 && !isset($known[$w]) && !preg_match('/\d/', $w)) {
             $best = null; $bestD = $len >= 7 ? 3 : 2;
             foreach ($vocab as $v) {
                 if ($v[0] !== $w[0] || abs(strlen($v) - $len) > 2) continue;
                 $d = levenshtein($w, $v);
+                // Two letters swapped is one slip, not two.
+                if ($d === 2 && strlen($v) === $len && count_chars($v, 1) === count_chars($w, 1)) $d = 1;
                 if ($d < $bestD) { $bestD = $d; $best = $v; }
             }
             // A real word the help articles use is not a typo ("resolve").
@@ -180,13 +191,13 @@ function aiStationMatch(string $norm): array {
 // A place we were asked about but have no station in, or null. Without
 // this, "stations in Baguio" silently became "stations anywhere".
 function aiUnknownPlace(string $norm): ?string {
-    if (!preg_match('/\b(?:in|sa|around|near)\s+([\p{L} ]{3,40})$/u', $norm, $m)) return null;
+    if (!preg_match('/\b(?:in|at|sa|around|near)\s+([\p{L} ]{3,40})$/u', $norm, $m)) return null;
     $rest = trim(preg_replace('/\b(please|now|today|right|po|ba|city|the|tonight|tomorrow|for|open|available)\b/', ' ', $m[1]));
     $rest = trim(preg_replace('/\s+/', ' ', $rest));
     if ($rest === '' || substr_count($rest, ' ') > 2) return null;
     $ordinary = ['me', 'my', 'here', 'area', 'town', 'us', 'amin', 'akin', 'dito', 'malapit', 'philippines', 'pilipinas',
         'station', 'stations', 'charger', 'chargers', 'map', 'app', 'site', 'system', 'location', 'place', 'home', 'work',
-        'total', 'use', 'service', 'maintenance', 'minutes', 'hour', 'hours', 'car', 'ev', 'morning', 'evening', 'afternoon',
+        'total', 'use', 'service', 'maintenance', 'minutes', 'hour', 'hours', 'car', 'ev', 'mapa', 'morning', 'evening', 'afternoon',
         'list', 'order', 'general', 'network', 'country', 'each', 'every', 'all', 'by', 'this', 'that', 'your', 'our'];
     foreach (explode(' ', $rest) as $w) if (in_array($w, $ordinary, true)) return null;
     return ucwords($rest);
@@ -207,7 +218,9 @@ function aiAddressMatch(string $place): array {
 function aiCleanContext($raw): array {
     $c = is_string($raw) ? json_decode($raw, true) : $raw;
     if (!is_array($c)) return [];
+    $shown = array_slice(array_values(array_filter(array_map('intval', is_array($c['shown'] ?? null) ? array_filter($c['shown'], 'is_numeric') : []))), 0, 10);
     return array_filter([
+        'shown'      => $shown,
         'plan'       => aiCleanPlan($c['plan'] ?? null),
         'filters'    => aiCleanFilters(is_array($c['filters'] ?? null) ? $c['filters'] : []),
         'intent'     => in_array($c['intent'] ?? '', ['find_nearest', 'price_query', 'station_count'], true) ? $c['intent'] : null,
@@ -249,6 +262,7 @@ function aiIsRefinement(string $norm, array $e): bool {
 // help article should answer, kb.
 function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
     $norm = aiFixTypos(aiNorm($message));
+    if (($said = aiTranslate($norm, $isAdmin)) !== $norm) $message = $norm = $said;
     $e    = aiEntities($norm);
     $r    = ['norm' => $norm, 'entities' => $e, 'stations' => [], 'kb' => null];
     $go   = fn(string $intent, float $conf = 1.0, array $more = []) => $more + ['intent' => $intent, 'confidence' => $conf] + $r;
@@ -273,11 +287,55 @@ function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
     $bookVerb = $has(implode('|', AI_BOOK_VERBS));
 
     [$intent, $conf] = aiMatch($norm);
-    if ($intent === 'cancel_booking' && $conf >= 1) return $go('cancel_booking');
+    if ($intent === 'cancel_booking' && $conf >= 1 && !($has('map|mapa|slot') && aiMapRule($norm) === 'map_ports_process')) return $go('cancel_booking');
 
-    if ($words <= 5 && $has('register|sign up|signup|create account|create an account|make an account')) return $go('register_info');
+    if ($words <= 8 && !$has('map|mapa|book|without') && ($words <= 5 && $has('register|sign up|signup') || $has('(create|make|open|gumawa ng|gawa ng)( an| a| my| new)* account'))) return $go('register_info');
+    // Questions about planning new stations; see includes/assistant_planner.php.
+    if ($plan = aiPlannerRoute($message, $norm, $e, $isAdmin, $prev)) {
+        return isset($plan['kb']) ? $go('kb', 1.0, $plan) : $go($plan['op'], 1.0, ['ops' => $plan]);
+    }
+    // How the map and its data work; see includes/assistant_map.php. A near-exact
+    // match goes first, as "how long before a new station shows up" is not planning.
+    $named = aiStationMatch($norm);
+    // One station's position, dates or price, by name or as "it" after an answer about it.
+    $fact = aiStationFact($norm);
+    if ($fact && $named) return $go('station_info', 1.0, ['stations' => $named]);
+    // "The second one" and "which of those is cheapest", after a list of stations.
+    if (!$named && !$place && !empty($prev['shown'])) {
+        $nth = null;
+        foreach (['first|1st|una|unang' => 0, 'second|2nd|ikalawa|pangalawa|pangalawang' => 1, 'third|3rd|ikatlo|pangatlo|pangatlong' => 2, 'fourth|4th|pang-apat' => 3, 'fifth|5th|panglima' => 4] as $w => $i) {
+            if ($has("($w)( one| station)?") && ($has('one|station|yung|ang|una|ikalawa|pangalawa|pangatlo') || $words <= 3)) { $nth = $i; break; }
+        }
+        if ($nth === null && $has('last one')) $nth = count($prev['shown']) - 1;
+        $id = $nth === null ? null : ($prev['shown'][$nth] ?? null);
+        if ($id) return $go($bookVerb ? 'book_nearest' : 'station_info', 1.0, ['stations' => [['station_id' => $id]]]);
+        if ($has('cheapest|pinakamura|cheaper|fastest|pinakamabilis') && $has('them|those|these|dun|doon|dyan|diyan|alin|nila|which|one')) {
+            $by = $has('fastest|pinakamabilis') ? 'power_capacity DESC' : 'price_per_kwh';
+            $at = dbOne('SELECT station_id FROM stations WHERE station_id IN (' . implode(',', $prev['shown']) . ") ORDER BY $by, station_id LIMIT 1");
+            if ($at) return $go('station_info', 1.0, ['stations' => [$at]]);
+        }
+    }
+    if (!$named && !empty($prev['station_id']) && preg_match('/\b(where|saan|find|see|makikita|show)\b.*\b(it|yan|iyan|doon)\b.*\b(map|mapa)\b/', $norm)) {
+        return $go('station_info', 1.0, ['stations' => [['station_id' => $prev['station_id']]]]);
+    }
+    $it = !empty($prev['station_id']) && $has('it|its|that|there|this|dun|doon|dyan|yan|nito|dito|first one');
+    if ($it && $has('cancel') && !$has('cancel it$')) return $go('kb', 1.0, ['kb' => aiMapArticleFor('map_cancel_later')]);
+    if ($named && $it && count($named) === 1 && $has('cheaper|faster|mas mura|mas mabilis')) return $go('station_compare', 1.0, ['stations' => [['station_id' => $prev['station_id']], $named[0]]]);
+    if (!$named && !$place && !empty($prev['station_id']) && !$has('map|mapa|my|ko|reviews?|ratings?|i ?-?report|report') && !$bookVerb
+        && ($fact || $has('how much|magkano|presyo|price|ports?|available|free|bakante|kw|power|fast|bilis|connectors?|plugs?|ccs ?2?|chademo|type|directions?|get there|pumunta|how far|gaano kalayo|address|open|busy|bukas|sarado')) && ($it || ($words <= 2 && $fact))) {
+        return $go('station_info', 1.0, ['stations' => [['station_id' => $prev['station_id']]]]);
+    }
+    // Only a question about how it works: no station, count or booking is wanted.
+    $explains = !$place && !$named && !($booking && $has('my|ko')) && aiExplains($norm);
+    $map = $named && !preg_match('/\bfavou?rites?\b/', $norm) || ($place && !aiMapRule($norm)) ? null : aiMapQuestion($message, $norm);
+    if ($map && $map['overlap'] >= 0.95) return $go('kb', (float)$map['overlap'], ['kb' => $map]);
     // Records and planning figures; see includes/assistant_ops.php.
-    if ($ops = aiOpsRoute($message, $norm, $e, $isAdmin, $prev)) return $go($ops['op'], 1.0, ['ops' => $ops]);
+    if ($has('revenue|kita|income|earnings|sales') && $has('total|how much|magkano|this|last|today|all|in')) return $go('revenue');
+    // Coverage is worked out for Pasig and Manila only; elsewhere the stations are the answer.
+    if ($has('coverage') && !empty($e['region']) && $e['region'] !== 'Metro Manila') return $go('find_nearest', 1.0, ['entities' => ['any_status' => '1'] + $e]);
+    // "Drivers" in a question about the map does not ask for the list of accounts.
+    $aboutMap = $explains && $has('map|mapa') && !$has('planner|coverage');
+    if (!$aboutMap && $ops = aiOpsRoute($message, $norm, $e, $isAdmin, $prev)) return $go($ops['op'], 1.0, ['ops' => $ops]);
 
     // "All stations" means every one, not just those free to book now.
     if (!$how && !$booking && !$has('many|count|total|number|available|open|free|vacant|nearest|closest|near|nearby|report|busy|maintenance|offline')
@@ -292,7 +350,18 @@ function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
         return $go('find_nearest');
     }
 
-    $named = aiStationMatch($norm);
+    if (!$named && $map) return $go('kb', (float)$map['overlap'], ['kb' => $map]);
+
+    if ($explains && !$has('i book|we book|book a|reserve|pay|spend|spent|gcash|maya|cash|broken|damaged|sira|problem')) {
+        // Offered as "did you mean", never stated, as the wording is only similar.
+        $near = aiMapSearch($norm, .3);
+        $kb   = aiKbSearch($message, $isAdmin);
+        if (!in_array($intent, ['fallback', 'page_help'], true) && $conf >= 1) return $go($intent, $conf);
+        if ($kb && $kb['overlap'] >= 0.75) return $go('kb', (float)$kb['overlap'], ['kb' => $kb]);
+        if ($near && $near['score'] >= (($intent === 'page_help') ? .5 : .7)) return $go('kb', $near['score'], ['kb' => $near]);
+        if ($intent === 'page_help') return $go($intent, $conf);
+        if ($near || $kb) return $go('fallback', 0, ['kb' => ['confident' => false] + ($near ?? $kb)]);
+    }
 
     if ($bookVerb && !$booking && !$aboutApp) {
         if ($how) return $go('how_to_book');
@@ -303,7 +372,8 @@ function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
         }
         if (!$place && ($lost = aiUnknownPlace($norm)) && ($at = aiAddressMatch($lost))) return $go('book_nearest', 1.0, ['stations' => $at]);
         if ($place || $station || $has('slot|nearest|closest')) return $go('book_nearest');
-        if ($words <= 4) return $go('book_which');
+        // "It" with no station in mind must not turn into some other station.
+        if ($words <= 4 || (!$station && !$place && $has('it|that one|this one|doon|dun|dyan|yan|there'))) return $go('book_which');
     }
     if ($intent === 'report_issue' && $conf >= 1) return $go('report_issue');
 
@@ -346,7 +416,7 @@ function aiRoute(string $message, bool $isAdmin, array $prev = []): array {
     // Weak shape-only match: an article matching the user's actual words is
     // the better answer. A confident match is never overridden.
     if ($conf <= 0.6) {
-        $kb = aiKbSearch($message, $isAdmin);
+        $kb = aiKbSearch($norm, $isAdmin);
         if ($kb && $kb['overlap'] >= 0.6) return $go('kb', (float)$kb['overlap'], ['kb' => $kb]);
         if ($intent === 'fallback') return $go('fallback', 0, ['kb' => $kb]);
     }

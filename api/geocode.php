@@ -12,9 +12,11 @@
 require_once '../config/config.php';
 header('Content-Type: application/json; charset=UTF-8');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') jsonOut(false,'Method not allowed',null,405);
+// POST, so the address someone types stays out of the web server's log.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonOut(false,'Method not allowed',null,405);
+requireCsrf();
 
-$q = trim($_GET['q'] ?? '');
+$q = trim(is_string($_POST['q'] ?? null) ? $_POST['q'] : '');
 if ($q === '')        jsonOut(false,'Search query required.');
 if (mb_strlen($q)>120) jsonOut(false,'Search query is too long.');
 

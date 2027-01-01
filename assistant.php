@@ -46,11 +46,16 @@ include 'includes/sidebar.php';
         <button type="button" class="ai-chip">History logs</button>
         <button type="button" class="ai-chip">Coverage summary</button>
         <button type="button" class="ai-chip">Where should we build next?</button>
+        <button type="button" class="ai-chip">Which plan is best for 20 ports?</button>
+        <button type="button" class="ai-chip">How much would 5 stations cost?</button>
+        <button type="button" class="ai-chip">What assumptions are you using?</button>
         <?php endif; ?>
         <button type="button" class="ai-chip">Show all stations</button>
         <button type="button" class="ai-chip">Stations near me</button>
         <button type="button" class="ai-chip">My bookings</button>
         <button type="button" class="ai-chip">How much per kWh?</button>
+        <button type="button" class="ai-chip">How does the map get its data?</button>
+        <button type="button" class="ai-chip">Summary of the map data</button>
         <button type="button" class="ai-chip">My saved stations</button>
         <button type="button" class="ai-chip">Cancel a booking</button>
         <button type="button" class="ai-chip">What can you do?</button>

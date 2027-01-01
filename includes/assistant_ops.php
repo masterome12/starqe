@@ -15,6 +15,7 @@
 // account whose rows may be read.
 
 require_once __DIR__ . '/siting.php';
+require_once __DIR__ . '/assistant_planner.php';
 
 const AI_LIST_PAGE  = 20;
 const AI_LISTS      = ['users', 'bookings', 'reports', 'history'];
@@ -191,7 +192,7 @@ function aiOpsRoute(string $raw, string $norm, array $e, bool $isAdmin, array $p
         if ($words <= 1 && !$has('users|accounts|customers|drivers|members|admins|administrators')) return null;
         return ['op' => 'list', 'list' => 'users', 'mine' => false, 'filters' => $f + array_filter([
             'status' => $has('disabled|inactive|blocked|deactivated') ? 'disabled' : ($has('enabled|active') ? 'enabled' : null),
-            'role'   => $has('admins?|administrators?') ? 'admin' : null,
+            'role'   => $has('admins?|administrators?') ? 'admin' : ($has('drivers?|customers?') ? 'user' : null),
         ])];
     }
     // "Who is Juan Dela Cruz"
@@ -266,22 +267,24 @@ function aiPlanRoute(string $raw, string $norm, array $e, bool $isAdmin): ?array
 
 // Planning settings that came back from the browser with a follow-up.
 function aiCleanPlan($p): ?array {
-    if (!is_array($p) || !in_array($p['kind'] ?? '', AI_PLAN_KINDS, true)) return null;
-    $o = ['kind' => $p['kind']];
+    if (!is_array($p) || !in_array($p['kind'] ?? '', array_merge(AI_PLAN_KINDS, AI_PLANNER_KINDS), true)) return null;
+    $o = ['kind' => $p['kind']] + aiPlannerLimits($p);
+    if (!empty($p['more'])) $o['more'] = 1;
     if (in_array($p['city'] ?? '', aiPlanCities(), true)) $o['city'] = $p['city'];
     if (is_numeric($p['radius'] ?? null))   $o['radius']   = max(0.2, min(25.0, (float)$p['radius']));
     if (is_numeric($p['p'] ?? null))        $o['p']        = max(1, min(25, (int)$p['p']));
     if (is_numeric($p['goal_pct'] ?? null)) $o['goal_pct'] = max(1, min(100, (int)$p['goal_pct']));
     if (($p['goal'] ?? '') === 'thin')      $o['goal']     = 'thin';
     if (is_array($p['areas'] ?? null))      $o['areas']    = array_slice(array_map('intval', array_filter($p['areas'], 'is_numeric')), 0, 5);
-    return $o['kind'] === 'area' && empty($o['areas']) ? null : $o;
+    $needs = ['area' => 'areas', 'add' => 'areas', 'close' => 'station_id', 'resize' => 'station_id', 'budget' => 'budget'][$o['kind']] ?? null;
+    return $needs && empty($o[$needs]) ? null : $o;
 }
 
 // List filters from a "show more" button. Unknown values are dropped.
 function aiCleanList(array $f): array {
     $o = [];
     foreach (['status' => ['pending', 'confirmed', 'cancelled', 'completed', 'approved', 'rejected', 'enabled', 'disabled'],
-              'role' => ['admin'], 'type' => array_keys(AI_REPORT_TYPES), 'period' => AI_PERIODS,
+              'role' => ['admin', 'user'], 'type' => array_keys(AI_REPORT_TYPES), 'period' => AI_PERIODS,
               'kind' => ['LOGIN', 'STATION', 'FAVORITE', 'REGISTER'], 'city' => aiPlaces()['city']] as $k => $ok) {
         if (is_string($f[$k] ?? null) && in_array($f[$k], $ok, true)) $o[$k] = $f[$k];
     }
@@ -386,7 +389,7 @@ function aiListReply(string $list, array $f, ?int $scope, int $total, string $fr
     $you  = $scope !== null;
     if ($list === 'users') {
         if ($name !== '') return $total ? "Here is **$name**'s account." : 'I could not find that account.';
-        $noun = $word . (isset($f['role']) ? 'administrator account' : 'account');
+        $noun = $word . (['admin' => 'administrator account', 'user' => 'driver account'][$f['role'] ?? ''] ?? 'account');
         if (!$total) return "There are no {$noun}s" . ($when ? " created$when" : '') . '.';
         return 'There ' . ($total === 1 ? 'is' : 'are') . ' **' . aiCount($total, $noun) . '**' . ($when ? " created$when" : '') . '.';
     }
@@ -430,6 +433,7 @@ function aiListChips(string $list, array $f, bool $all): array {
 // ── Planning ────────────────────────────────────────────────
 
 function aiPlanAnswer(array $q): array {
+    if (in_array($q['kind'], AI_PLANNER_KINDS, true)) return aiPlannerAnswer($q);
     $city   = $q['city'] ?? null;
     $radius = (float)($q['radius'] ?? 1.0);
     $goal   = $q['goal'] ?? 'gap';
@@ -654,39 +658,4 @@ function aiPlanSolve(?string $city, float $radius, string $goal, int $p, string 
                     'names' => array_map(fn($i) => $demand[$i]['name'], $s['areas']), 'nearest_km' => $d['nearest_km']];
     }
     return ['target' => $target, 'sites' => $sites, 'reached' => (int)array_sum(array_column($sites, 'gain'))];
-}
-
-// The imported planner articles describe a generic tool ("if that setting is
-// exposed"). These say what STARQE's own page does. Null leaves the
-// article as it is, which is right for the general concepts.
-function aiPlanArticle(string $intent): ?string {
-    static $say = null;
-    if ($say === null) {
-        $noScenario = 'Use the My plan tab on the Urban Planner. You can add stations, change ports, or move or close a real station, and see the score against today and against the best plan tested. One plan is kept in your browser until you clear it, and you can download it as CSV. It never changes a real station.';
-        $fixed      = 'You can shape the plan on the Urban Planner. On Compare plans, choose Use this plan, then drag its stations, change their ports, remove them or add your own. Suggest the next station finds the best place for one more. Click an area to rule it out of every plan. Suggestions are always area centres in Manila and Pasig, and sites cannot be imported from a file.';
-        $settings   = 'The Urban Planner lets you set the city, the distance that counts as nearby (200 m to 25 km), how many ports to add, the ports at each new station, and whether a nearby charger or enough ports matters more. It has no travel-time, connector, power, grid or target setting.';
-        $straight   = 'Coverage is measured in a straight line from the centre of each area to the charger. It does not use roads, traffic or travel time.';
-        $static     = 'Coverage counts every station with a map position, whatever its status today. A busy or offline station still counts, because that is temporary.';
-        $say = [];
-        foreach (['coverage_scenario_compare', 'coverage_save_scenario', 'coverage_load', 'coverage_delete', 'coverage_edit_saved', 'coverage_add_proposed', 'coverage_remove_station'] as $k) $say[$k] = $noScenario;
-        foreach (['siting_add_candidate', 'siting_exclude', 'siting_pick_map', 'siting_import_candidates', 'siting_edit_candidate', 'siting_remove_candidate', 'siting_missing_value', 'siting_candidate_vs_station'] as $k) $say[$k] = $fixed;
-        foreach (['coverage_change_radius', 'coverage_setting_area', 'coverage_setting_radius', 'coverage_setting_time', 'coverage_setting_mode', 'coverage_setting_connector', 'coverage_setting_power', 'coverage_setting_grid', 'coverage_setting_target', 'coverage_select_city', 'coverage_draw', 'coverage_upload_boundary', 'coverage_compatibility', 'coverage_multi_area'] as $k) $say[$k] = $settings;
-        foreach (['coverage_road_network', 'coverage_distance_vs_time', 'coverage_time_effect', 'coverage_barriers', 'coverage_metric_avg_dist'] as $k) $say[$k] = $straight;
-        foreach (['coverage_setting_stations', 'coverage_setting_status', 'coverage_offline_station', 'coverage_planned', 'coverage_availability', 'coverage_outside'] as $k) $say[$k] = $static;
-        $say['coverage_population'] = $say['coverage_metric_pop_pct'] = 'Yes. Coverage is counted in people: each area carries its population, and the headline figure is the share of residents with a charger nearby. The population figures are estimates.';
-        $say['siting_scenarios'] = 'The Urban Planner compares five plans with the same number of ports. Use this plan copies one to My plan, which is kept in your browser until you clear it. Both can be downloaded as CSV.';
-        $say['siting_set_number']  = $say['siting_multi_sites'] = 'Set "New ports to add in total", from 2 to 60, and "Ports at each new station". You can also ask me, for example "best 3 sites in Pasig".';
-        $say['siting_budget']      = 'There is no money budget. The limit is the number of new ports, from 2 to 60, because STARQE has no land or construction costs.';
-        $say['siting_export']      = 'Yes. The Download menu saves the plan comparison and your own plan as CSV, and the Method tab can download the problem as QUBO JSON.';
-        $say['siting_existing_stations'] = 'Yes. People who already have a charger within the chosen distance are not counted, so sites land where there is a gap.';
-        $say['siting_who'] = $say['coverage_roles'] = 'Administrators only. The Urban Planner is in the admin area.';
-        $say['compare_siting_coverage'] = 'They are now one page, the **Urban Planner**. The Today tab shows where coverage is short, Compare plans works out where to build, and My plan lets you change the result.';
-        $say['coverage_improvement']    = $say['ast_plan_help'] = 'Open the Urban Planner. Today shows the areas that need ports, Compare plans ranks five ways to add them, and How sure is this? shows which sites stay good choices if the figures are off.';
-        $say['workflow_new_station']    = 'Find the gap and compare plans on the Urban Planner, then adjust the sites on My plan. Check land, power and permits yourself. When a site is settled, choose Add for real to create the station.';
-        $say['coverage_export_data'] = $say['coverage_export_map'] = 'The Download menu on the Urban Planner saves the area ratings as CSV.';
-    }
-    if (strncmp($intent, 'siting_factor_', 14) === 0) {
-        return 'No. The optimiser only uses where people live, where the current stations are, and the distance you count as nearby. Check anything else yourself before choosing a site.';
-    }
-    return $say[$intent] ?? null;
 }

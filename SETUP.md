@@ -52,6 +52,7 @@ Then load the assistant's help articles:
 
 ```bash
 php tools/import_kb.php database/seed/EV_Station_Planner_Knowledge_Base.csv
+php tools/import_map_kb.php   # Live Map and Urban Planner articles
 php tools/expand_kb.php
 ```
 

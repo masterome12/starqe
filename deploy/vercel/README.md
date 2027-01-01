@@ -16,6 +16,13 @@ if that is turned off. To check it:
 Never run `vercel deploy` in the project folder; the script uploads only what
 the site needs. Code changes do not touch the online data.
 
+To put changed help articles online (`database/seed/map_knowledge.json` or
+`planner_knowledge.json`), load them here first, then copy only the three article tables:
+
+    php tools/import_map_kb.php
+    php tools/expand_kb.php
+    npx vercel env run -e production -- php -d extension=pdo_pgsql tools/update-kb-online.php
+
 ## How it was set up
 
 1. `npx vercel project create starqe`, then `npx vercel link --project starqe`

@@ -24,7 +24,7 @@ function hit(user, [method, url, data]) {
 // What a visit is made of. Mostly looking, some asking, a few changes.
 const MIX = [
   [25, () => ['GET', '/api/stations.php']], [15, () => ['GET', '/map.php']], [12, () => ['GET', '/dashboard.php']], [12, () => ['GET', '/bookings.php']],
-  [10, () => ['GET', '/api/stations.php?nearby=1&lat=14.5764&lng=121.0851']], [8, () => ['GET', '/booking.php?station_id=1']], [8, () => ['POST', '/api/assistant.php', { message: 'cheapest charger in Pasig' }]],
+  [10, () => ['POST', '/api/stations.php', { nearby: 1, lat: 14.5764, lng: 121.0851 }]], [8, () => ['GET', '/booking.php?station_id=1']], [8, () => ['POST', '/api/assistant.php', { message: 'cheapest charger in Pasig' }]],
   [5, () => ['POST', '/api/favorites.php', { station_id: 1 + Math.floor(Math.random() * 40) }]], [5, () => ['GET', '/assistant.php']],
 ];
 const total = MIX.reduce((n, [w]) => n + w, 0);

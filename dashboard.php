@@ -152,7 +152,7 @@ function loadNearby(){
   if(!navigator.geolocation){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-geo-alt-slash"></i><p style="font-size:.8rem">Geolocation isn\'t supported on this device.</p></div>'; return; }
   navigator.geolocation.getCurrentPosition(async pos=>{
     const {latitude:lat, longitude:lng} = pos.coords;
-    const r = await APP.get('<?= BASE_URL ?>/api/stations.php', {nearby:1, lat, lng});
+    const r = await APP.post('<?= BASE_URL ?>/api/stations.php', {nearby:1, lat, lng});
     if(!r.success || !r.data.length){ body.innerHTML='<div class="empty" style="padding:1.5rem"><i class="bi bi-ev-station"></i><p>'+(r.success?'No stations within 50 km.':APP.esc(r.message))+'</p></div>'; return; }
     body.innerHTML = r.data.slice(0,5).map(s=>`
       <div class="s-item">

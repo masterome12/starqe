@@ -40,6 +40,7 @@ export function build() {
     sqlRaw(text, i === 0 ? null : NAME);
   });
   php(['tools/import_kb.php', 'database/seed/EV_Station_Planner_Knowledge_Base.csv']);
+  php(['tools/import_map_kb.php']);
   php(['tools/expand_kb.php']);
   const password = 'Qa1' + randomBytes(9).toString('hex');   // new every run, never saved
   php(['tools/set_password.php'], { input: password + '\n' });

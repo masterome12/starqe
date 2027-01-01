@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/assistant_route.php';
 require_once __DIR__ . '/assistant_ops.php';
+require_once __DIR__ . '/assistant_map.php';
 
 // ── Normalisation ───────────────────────────────────────────
 // Smart quotes arrive from phone keyboards constantly; folding them here
@@ -48,13 +49,13 @@ function aiIntents(): array {
         'find_nearest' => [
             'exact' => ['nearest station', 'closest station', 'nearest charger', 'closest charger',
                         'where can i charge', 'stations near me', 'charger near me', 'saan may charger',
-                        'malapit na station', 'show me stations', 'find a station'],
+                        'malapit na station', 'may bakante ba', 'show me stations', 'find a station'],
             'all'   => [['where', 'find', 'show', 'nearest', 'closest', 'nearby', 'near', 'saan', 'hanap', 'malapit'],
                         ['station', 'stations', 'charger', 'chargers', 'charging', 'ev', 'port', 'plug', 'charge']],
             'any'   => ['nearest', 'closest', 'nearby', 'malapit'],
         ],
         'my_bookings' => [
-            'exact' => ['my bookings', 'my booking', 'show my bookings', 'what did i book',
+            'exact' => ['my bookings', 'my booking', 'my booked station', 'may booking ba ako', 'show my bookings', 'what did i book',
                         'upcoming bookings', 'my reservations', 'booking ko', 'mga booking ko',
                         'any bookings', 'do i have any bookings'],
             'all'   => [['my', 'mine', 'ko', 'akin', 'show', 'list', 'view', 'have'],
@@ -204,7 +205,7 @@ function aiIntents(): array {
             'any'   => ['coverage'],
         ],
         'charger_types' => [
-            'exact' => ['what is dc', 'what is ac', 'difference between ac and dc', 'ac vs dc',
+            'exact' => ['what is dc', 'what is ac', 'what does ac mean', 'what does dc mean', 'what do ac and dc mean', 'difference between ac and dc', 'ac vs dc',
                         'what is fast charging', 'what is dc fast charging', 'which is faster',
                         'what charger types', 'types of chargers', 'ac or dc'],
             'all'   => [['what', 'which', 'difference', 'explain', 'types', 'type'],
@@ -541,11 +542,13 @@ function aiStationFilter(array $e): array {
     // Asking for busy or closed stations gets those; everything else means
     // stations that can be booked now.
     $w = []; $p = [];
-    if (!empty($e['status'])) { $w[] = 'status=?'; $p[] = $e['status']; }
+    // No free port is full, whatever the status says; the cards show it that way.
+    if (($e['status'] ?? '') === 'full') $w[] = "(status='full' OR (available_ports<1 AND status<>'maintenance'))";
+    elseif (!empty($e['status'])) { $w[] = 'status=?'; $p[] = $e['status']; }
     elseif (empty($e['any_status'])) $w = ["status='available'", 'available_ports > 0'];
     if (!empty($e['charging_type'])) {
         // An AC/DC station satisfies a request for either kind.
-        $w[] = '(charging_type=? OR charging_type="AC/DC")';
+        $w[] = "(charging_type=? OR charging_type='AC/DC')";
         $p[] = $e['charging_type'];
     }
     if (!empty($e['region'])) {
@@ -676,7 +679,6 @@ function aiKbTokens(string $s): array {
 // Keyed on the stable intent id rather than question text, so rewording
 // a question in the source CSV cannot silently detach its live answer.
 function aiKbLive(string $intent, bool $isAdmin): ?string {
-    if ($isAdmin && ($own = aiPlanArticle($intent)) !== null) return $own;
     $one = function (string $sql, array $p = []) { return (int)(dbOne($sql, $p)['c'] ?? 0); };
 
     // Network-wide account and booking totals are operator data. A driver
@@ -893,7 +895,7 @@ function aiPages(): array {
         'map' => [
             'label' => 'Live Map', 'url' => '/map.php', 'admin' => false,
             'phrases' => ['live map', 'the map', 'map page', 'station map'],
-            'blurb' => 'Every station plotted, colour-coded by whether it is free right now. Filter by city, connector or status, get directions, save a favourite, or report a fault.',
+            'blurb' => 'Every station plotted, colored by the status an administrator last saved. Search by name or city, filter by status or charger type, get directions, save a favourite, or report a fault.',
         ],
         'assistant' => [
             'label' => 'Assistant', 'url' => '/assistant.php', 'admin' => false,

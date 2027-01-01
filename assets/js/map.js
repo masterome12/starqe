@@ -430,7 +430,7 @@ const SROUTE = {
         if (!q) return;
         const req = ++this._req;
         this.state='loading'; this._render();
-        const r = await APP.get(APP.baseUrl+'/api/geocode.php', {q});
+        const r = await APP.post(APP.baseUrl+'/api/geocode.php', {q})   // not in the address, which servers log;
         if (req !== this._req) return;
         if (!r.success || !r.data.length) {
             APP.toast(r.message || 'Location not found.','error');

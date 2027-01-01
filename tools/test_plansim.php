@@ -9,6 +9,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../includes/siting.php';
+require __DIR__ . '/../includes/plansim.php';
 
 $file = tempnam(sys_get_temp_dir(), 'sim');
 // The assistant's first suggestion, to hold the page to the same answer.
@@ -20,7 +21,15 @@ foreach (['', 'Manila', 'Pasig'] as $city) foreach ([0.5, 1.0, 1.5] as $r) {
     $got    = sitingEvaluate($demand, $cov, sitingSolveGreedy($demand, $cands, $cov, 1));
     $lead[] = ['city' => $city, 'radius' => $r, 'people' => $got['newly_covered']];
 }
-file_put_contents($file, json_encode(['areas' => planAreaRows(), 'stations' => planStations(), 'lead' => $lead]));
+// The assistant's own plans and port figures, for the page's to match.
+$server = [];
+foreach ([['', 1.0, 20, 2, .25], ['Manila', 1.0, 21, 4, .25], ['Pasig', 1.5, 12, 3, .5], ['', .5, 60, 2, 0.0], ['Pasig', 3.0, 20, 2, 1.0]] as [$city, $r, $budget, $size, $weight]) {
+    $w = planSimWorld($city ?: null, $r);
+    $server[] = ['city' => $city, 'radius' => $r, 'budget' => $budget, 'size' => $size, 'weight' => $weight, 'bar' => $w['bar'],
+                 'race' => array_map(fn($x) => ['id' => $x['id'], 'score' => $x['score'], 'near' => $x['end']['near'], 'enough' => $x['end']['enough'], 'spent' => $x['spent'],
+                                                'sites' => count($x['sites'])], planSimRace($w, $budget, $size, $weight))];
+}
+file_put_contents($file, json_encode(['areas' => planAreaRows(), 'stations' => planStations(), 'lead' => $lead, 'server' => $server]));
 $js = <<<'JS'
 const fs = require('fs'), vm = require('vm');
 const read = f => fs.readFileSync(process.argv[2] + f, 'utf8');
@@ -30,6 +39,16 @@ let bad = 0, n = 0;
 const check = (ok, what) => { n++; if (!ok) { bad++; console.log('  FAIL ' + what); } };
 const close = (a, b) => Math.abs(a - b) < 1e-9;
 const ground = SIM.ground(d.areas, d.stations), typical = PLAN.typical(d.stations);
+
+for (const q of d.server) {
+  const w = SIM.world(ground, {city: q.city, radius: q.radius, typical}), name = `assistant ${q.city || 'both'} ${q.radius}km ${q.budget}/${q.size}`;
+  check(close(w.bar, q.bar), name + ': average');
+  SIM.race(w, {budget: q.budget, size: q.size, weight: q.weight}).forEach((r, i) => {
+    const s = q.race[i];
+    check(r.plan.id === s.id && close(r.score, s.score) && close(r.end.near, s.near) && close(r.end.enough, s.enough) && r.spent === s.spent && r.sites.length === s.sites,
+      `${name}: place ${i + 1} is ${r.plan.id} ${r.score} here, ${s.id} ${s.score} in the assistant`);
+  });
+}
 
 // The stations a finished plan leaves behind, as the page draws them.
 const built = (w, sites) => d.stations.map((s, k) => {

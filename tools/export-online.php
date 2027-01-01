@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (getenv('DATABASE_URL')) exit("Unset DATABASE_URL first: this reads the local MySQL database.\n");
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/../includes/assistant.php';
+require __DIR__ . '/kb_index.php';
 $all = ($argv[1] ?? '') === '--everything';
 $out = __DIR__ . '/../storage/online';
 @mkdir($out, 0700, true);
@@ -139,19 +140,6 @@ foreach ($columns as $table => $cols) {
     if ($rows) $data .= "SELECT setval(pg_get_serial_sequence('$table', '$id'), (SELECT MAX(\"$id\") FROM \"$table\"));\n";
 }
 
-// The assistant's word index: InnoDB scores a word as its count in the text
-// times the square of log10(all rows / rows with the word).
-foreach (['entry' => "SELECT kb_id id, CONCAT(question,' ',answer) t FROM kb_entries", 'variant' => 'SELECT variant_id id, question t FROM kb_variants'] as $source => $sql) {
-    $texts = array_column(dbAll($sql), 't', 'id');
-    $count = $in = $rows = [];
-    foreach ($texts as $id => $t) {
-        $count[$id] = array_count_values(aiKbWords($t));
-        foreach ($count[$id] as $w => $_) $in[$w] = ($in[$w] ?? 0) + 1;
-    }
-    foreach ($count as $id => $words) foreach ($words as $w => $n) {
-        $rows[] = ['word' => $w, 'source' => $source, 'row_id' => $id, 'weight' => $n * log10(count($texts) / $in[$w]) ** 2];
-    }
-    $insert('kb_words', $rows);
-}
+$insert('kb_words', kbIndexRows());
 file_put_contents("$out/data.sql", "BEGIN;\n$start\n$tables\n$data\n$finish\nCOMMIT;\n");
 echo 'Wrote storage/online/data.sql, ' . round(strlen($data) / 1048576, 1) . " MB\n";

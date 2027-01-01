@@ -4,6 +4,16 @@ header('Content-Type: application/json; charset=UTF-8');
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Nearby. POST, so that a visitor's position stays out of the web server's log.
+if ($method === 'POST' && !empty($_POST['nearby'])) {
+    requireCsrf();
+    $lat = floatVal($_POST['lat']??0); $lng = floatVal($_POST['lng']??0);
+    if (!$lat||!$lng) jsonOut(false,'lat/lng required');
+    if (!validLatLng($lat,$lng)) jsonOut(false,'Invalid lat/lng.');
+    $rows = dbAll("SELECT * FROM (SELECT ".STATION_COLUMNS.",(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance FROM stations) near WHERE distance<=50 ORDER BY distance LIMIT 10",[$lng,$lat]);
+    jsonOut(true,'ok',$rows);
+}
+
 if ($method === 'GET') {
     // Barangay reference list for the admin station form. Small (≈46 rows),
     // safe to return whole.
@@ -16,14 +26,6 @@ if ($method === 'GET') {
         if (!$s) { jsonOut(false,'Station not found',null,404); }
         $s['is_favorite'] = isUser() ? isFavorite(currentUserId(),(int)$s['station_id']) : false;
         jsonOut(true,'ok',$s);
-    }
-    // Nearby
-    if (!empty($_GET['nearby'])) {
-        $lat = (float)($_GET['lat']??0); $lng = (float)($_GET['lng']??0);
-        if (!$lat||!$lng) jsonOut(false,'lat/lng required');
-        if (!validLatLng($lat,$lng)) jsonOut(false,'Invalid lat/lng.');
-        $rows = dbAll("SELECT * FROM (SELECT ".STATION_COLUMNS.",(ST_Distance_Sphere(geo_point, ST_SRID(POINT(?,?),4326))/1000) AS distance FROM stations) near WHERE distance<=50 ORDER BY distance LIMIT 10",[$lng,$lat]);
-        jsonOut(true,'ok',$rows);
     }
     // Filtered list
     $where=[]; $p=[];

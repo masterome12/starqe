@@ -441,7 +441,7 @@ $ROUTE = [
     ['change my password',                     'account_help',  []],
     // Questions about using the site belong to the help articles.
     ['how do i export station data',           'kb', []],
-    ['can i filter the map by stations open now', 'page_help', []],
+    ['can i filter the map by stations open now', 'kb', []],
     ['how do i add a station',                 'kb', []],
     ['how do i resolve a double booking completely', 'kb', []],
     // Must not become a search just because a city is mentioned.
@@ -486,8 +486,28 @@ $OPS = [
     ['how many stations are needed to cover 80% of people', 'plan', 'need', ['goal_pct' => 80]],
     ['should we build in tondo',                  'plan', 'area',     []],
     ['how does the siting optimiser work',        'plan', 'how',      []],
-    ['does the optimiser consider flood risk',    'plan', 'factors',  []],
+    ['does the optimiser consider traffic',    'plan', 'factors',  []],
     ['compare greedy and annealing',              'plan', 'compare',  []],
+    // What the Urban Planner page works out.
+    ['which plan is best for 20 ports',           'plan', 'race',     ['ports' => 20]],
+    ['rank the plans for Pasig using 16 ports',   'plan', 'race',     ['ports' => 16, 'city' => 'Pasig']],
+    ['alin ang pinakamurang plano',               'plan', 'race',     ['order' => 'cheap']],
+    ['what if we add 4 ports in tondo',           'plan', 'add',      ['ports' => 4]],
+    ['what if SM City Manila closes',             'plan', 'close',    []],
+    ['double the ports at SM City Manila',        'plan', 'resize',   ['ports' => 4]],
+    ['which station matters most',                'plan', 'critical', ['order' => 'most']],
+    ['how many ports does Tondo need',            'plan', 'needs',    []],
+    ['compare Tondo and Sampaloc',                'plan', 'area',     []],
+    ['Intramuros population',                     'plan', 'people',   []],
+    ['top 3 most populated areas',                'plan', 'ranks',    ['p' => 3]],
+    ['EVs in Manila in 5 years',                  'plan', 'demand',   ['years' => 5, 'city' => 'Manila']],
+    ['assume 1% of people own an EV',             'plan', 'demand',   ['ev_rate' => 1]],
+    ['how much is a 4 port DC station',           'plan', 'cost',     ['size' => 4, 'type' => 'dc']],
+    ['magkano kung 20 ports',                     'plan', 'cost',     ['ports' => 20]],
+    ['I have a budget of 20M for Manila',         'plan', 'budget',   ['budget' => 20000000, 'city' => 'Manila']],
+    ['payback at 28 pesos per kwh',               'plan', 'payback',  ['price' => 28]],
+    ['what assumptions are you using',            'plan', 'assume',   []],
+    ['ok so what should we do',                   'plan', 'brief',    []],
 ];
 $of = [];
 foreach ($OPS as $c) {
@@ -504,6 +524,18 @@ foreach ($OPS as $c) {
 foreach (['how do i add a station' => 'kb', 'what is the siting optimiser' => 'page_help', 'open the coverage planner' => 'page_help',
           'manage users' => 'page_help', 'report a problem' => 'report_issue', 'my bookings' => 'my_bookings', 'cancel my booking' => 'cancel_booking',
           'when did i last log in' => 'login_history', 'which areas do you cover' => 'coverage_areas', 'station report for 2026' => 'station_report'] as $m => $want) {
+    $g = aiRoute($m, true)['intent'];
+    if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
+}
+// Planner articles, and questions the planner must leave alone.
+foreach (['does the planner consider flood risk' => 'planner_flood', 'my plan disappeared' => 'planner_saved', 'why does the score go down' => 'planner_score',
+          'can I import my own population data' => 'planner_edit_data', 'solar powered station' => 'planner_solar', 'land price in Tondo' => 'planner_not_tracked',
+          'what does the evida law require' => 'planner_evida', 'There is a fire or electrical hazard at a charger' => 'ast_emergency',
+          'Can I get it back after?' => 'map_delete_process', 'How do I turn a recommendation into a station?' => 'siting_apply'] as $m => $want) {
+    $g = aiRoute($m, true)['kb']['intent'] ?? 'none';
+    if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
+}
+foreach (['Tell me about EVIDA Charging - Ayala Ave' => 'station_info', 'how much per kwh' => 'price_query'] as $m => $want) {
     $g = aiRoute($m, true)['intent'];
     if ($g !== $want) $of[] = "\"$m\" want=$want got=$g";
 }
@@ -524,8 +556,57 @@ if (($g['city'] ?? '') !== 'Manila' || ($g['radius'] ?? 0) != 1.5 || ($g['kind']
 $g  = aiRoute('within 2 km', true, $pv)['ops']['plan'] ?? [];
 if (($g['radius'] ?? 0) != 2 || ($g['city'] ?? '') !== 'Pasig' || ($g['p'] ?? 0) !== 3)  $of[] = 'follow-up distance: ' . json_encode($g);
 if (aiCleanPlan(['kind' => 'x']) !== null || aiCleanList(['status' => "x' OR 1=1", 'kind' => '%']) !== []) $of[] = 'tampered settings were accepted';
+// "There" is the area just asked about, and "that" is the plan.
+$pv = aiCleanContext(['plan' => aiRoute('Ugong coverage', true)['ops']['plan']]);
+$g  = aiRoute('what if we add 4 ports there', true, $pv)['ops']['plan'] ?? [];
+if (($g['kind'] ?? '') !== 'add' || ($g['areas'] ?? []) != $pv['plan']['areas'] || ($g['ports'] ?? 0) != 4) $of[] = 'follow-up area: ' . json_encode($g);
+$g  = aiRoute('how much would that cost', true, aiCleanContext(['plan' => ['kind' => 'race', 'ports' => 16, 'city' => 'Pasig']]))['ops']['plan'] ?? [];
+if (($g['kind'] ?? '') !== 'cost' || ($g['ports'] ?? 0) != 16 || ($g['city'] ?? '') !== 'Pasig') $of[] = 'follow-up cost: ' . json_encode($g);
 printf("\n== records and planning ==\n  %s\n", $of ? 'FAIL ' . implode("\n  FAIL ", $of) : count($OPS) . ' questions passed');
 
+// ── The map and its data ────────────────────────────────────
+// Reported by people testing as a guest, a driver and an administrator.
+// [question, article, or the intent an article must not take it from]
+$MAPQ = [
+    ['how does the map get its data', 'map_data_process'], ['saan galing ang data ng mapa', 'map_data_source'],
+    ['is the charger really free when the map says available', 'map_realtime_status'], ['i arrived and someone is using the port i booked', 'map_realtime_status'],
+    ['if someone books does the map change', 'map_ports_process'], ['mali yung info ng station sa map, pano i report', 'map_report_how'],
+    ['can other drivers see my bookings', 'map_booking_privacy'], ['who can see my location', 'map_location_privacy'], ['who can see my data', 'map_personal_data'],
+    ['i need to move a pin thats in the wrong place', 'map_move_pin'], ['when i delete a station are its bookings deleted too', 'map_delete_process'],
+    ['how long before a new station shows up', 'map_new_station'], ['bakit ayaw mag load ng map', 'map_blank'], ['diff between available and occupied', 'map_busy_vs_full'],
+    ['what are the coordinates of sm city manila', 'station_info'], ['kailan na-update ang sm city manila', 'station_info'],
+    // Later rounds of testers.
+    ['how is the data on the live map processed from the database to the screen', 'map_data_process'], ['what api does the map call to load stations', 'map_api'],
+    ['does the map keep track of where i drive', 'map_location_privacy'], ['what extra things can an admin see on the map that drivers cannot', 'map_roles'],
+    ['what gets logged when i edit a station', 'map_log_process'], ['does the map work without logging in', 'map_guest_access'], ['total revenue this month', 'revenue'],
+    ['what is our coverage in Mindanao', 'find_nearest'], ['pano mag reschedule ng booking', 'map_reschedule'], ['list stations that are offline', 'find_nearest'],
+    ['is there a charger at Ayala Malls', 'station_info'], ['what does amber mean', 'map_marker_legend'],
+    ['Do the available ports go down automatically when someone books?', 'map_ports_process'], ['Why was my latitude rejected?', 'map_add_process'],
+    ['how to chnage the staus of a charger', 'map_edit_process'], ['waht happens if i delte a station', 'map_delete_process'], ['wher do you get teh station data', 'map_data_source'],
+    ['is the map upated evry day', 'map_update_process'], ['Can other drivers see where I am on the map?', 'map_location_privacy'], ['why is the map asking for my location', 'map_location_why'],
+    ['Bakit available sa map pero puno na pagdating ko?', 'map_realtime_status'], ['sarado na yung station pero nasa map pa rin, bakit?', 'map_report_closed'],
+    ['Are ratings on the map from real drivers?', 'map_ratings'], ['how do I creat an acount', 'register_info'], ['most booked stations', 'station_report'],
+    ['saan dapat magtayo ng susunod na station?', 'plan'], ['may mga bagong report ba?', 'list'], ['sino ang huling nag-login?', 'list'], ['book it tomorrow at 9am', 'book_which'],
+    ['which stations are available', 'find_nearest'], ['how far is the nearest station', 'find_nearest'], ['show all stations in the country', 'find_nearest'],
+    ['what are my bookings', 'my_bookings'], ['what is the price per kwh', 'price_query'], ['where are my saved stations', 'favorites'], ['duplicate users', 'list'], ['which drivers are on the map', 'list'],
+    ['where can we add a charger', 'plan'], ['what do booking statuses mean', 'booking_statuses'], ['what does ac mean', 'charger_types'],
+];
+$mf = [];
+foreach ($MAPQ as [$t, $want]) {
+    $g   = aiRoute($t, true);
+    $got = $g['intent'] === 'kb' ? $g['kb']['intent'] : $g['intent'];
+    if ($got !== $want) $mf[] = "\"$t\" want=$want got=$got";
+}
+// After an answer about one station, "it" is that station, and a map question in between changes nothing.
+$sm = aiCleanContext(['intent' => 'find_nearest', 'station_id' => 1]);
+foreach (['how much is it', 'what are its coordinates', 'when was it last updated', 'how do i get there', 'may bakante ba doon ngayon', 'ilang kw yung charger doon'] as $t) {
+    $g = aiRoute($t, false, $sm);
+    if ($g['intent'] !== 'station_info' || ($g['stations'][0]['station_id'] ?? 0) !== 1) $mf[] = "\"$t\" after a station got={$g['intent']}";
+}
+// "The second one" after a list.
+$g = aiRoute('tell me more about the second one', false, aiCleanContext(['intent' => 'find_nearest', 'shown' => [3, 7, 9]]));
+if (($g['stations'][0]['station_id'] ?? 0) !== 7) $mf[] = 'the second one of a list';
+printf("\n== map and its data ==\n  %s\n", $mf ? 'FAIL ' . implode("\n  FAIL ", $mf) : count($MAPQ) + 6 . ' questions passed');
 // Follow-ups keep the last question's filters; a new city replaces the old.
 $prev = aiCleanContext('{"intent":"price_query","filters":{"city":"Makati","charging_type":"DC"}}');
 $got  = aiRoute('how about pasig', false, $prev);
@@ -559,4 +640,4 @@ if ("$late[date] $late[time]" !== '2026-12-27 06:00') $sf[] = "late night -> $la
 if (empty(aiNextSlot(['date' => '2027-06-01', 'time' => '10:00'], $now)['too_far'])) $sf[] = 'a date months away was accepted';
 printf("\n== slots, fixed clock ==\n  %s\n", $sf ? 'FAIL ' . implode("\n  FAIL ", $sf) : (count($SLOTS) + 2) . ' passed');
 
-exit($of || $rf || $sf || $fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);
+exit($of || $mf || $rf || $sf || $fails || $ef || $hf || $nf || $kbFail || $bad ? 1 : 0);
