@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/siting.php';
 require_once __DIR__ . '/assistant_planner.php';
+require_once __DIR__ . '/assistant_plan_answers.php';
 require_once __DIR__ . '/assistant_strategy.php';
 
 const AI_LIST_PAGE  = 20;
@@ -69,19 +70,29 @@ function aiUserMatch(string $norm): ?array {
 // so a city in the message narrows them.
 function aiAreaMatch(string $norm, ?string $city): array {
     $best = 0; $hits = [];
-    foreach (dbAll('SELECT barangay_id, city, name FROM barangays') as $b) {
+    foreach (aiAreaForms() as $b) {
         if ($city !== null && $b['city'] !== $city) continue;
-        $n = aiNorm($b['name']);
-        $forms = [$n];
-        if (strncmp($n, 'santa ', 6) === 0) $forms[] = 'sta ' . substr($n, 6);
-        if (strpos($n, 'poblacion') !== false) array_push($forms, 'pasig centro', 'poblacion');
-        foreach ($forms as $f) {
-            if (!aiHasPhrase($norm, $f) || strlen($f) < $best) continue;
+        foreach ($b['forms'] as $f) {
+            if (strlen($f) < $best || !aiHasPhrase($norm, $f)) continue;
             if (strlen($f) > $best) { $best = strlen($f); $hits = []; }
-            $hits[$b['barangay_id']] = (int)$b['barangay_id'];
+            $hits[$b['id']] = $b['id'];
         }
     }
     return array_values($hits);
+}
+
+// Each planning area and the ways its name is written, by id. Read once.
+function aiAreaForms(): array {
+    static $all = null;
+    if ($all !== null) return $all;
+    $all = [];
+    foreach (dbAll('SELECT barangay_id, city, name FROM barangays ORDER BY city, name') as $b) {
+        $n = aiNorm($b['name']); $forms = [$n];
+        if (strncmp($n, 'santa ', 6) === 0) $forms[] = 'sta ' . substr($n, 6);
+        if (strpos($n, 'poblacion') !== false) array_push($forms, 'pasig centro', 'poblacion');
+        $all[(int)$b['barangay_id']] = ['id' => (int)$b['barangay_id'], 'city' => $b['city'], 'forms' => $forms];
+    }
+    return $all;
 }
 
 function aiPlanCities(): array {

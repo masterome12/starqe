@@ -63,9 +63,9 @@ function aiStrategyFocus(callable $has): ?string {
 // The number of new ports after which more of them add little, with the best
 // plan at that point and the steps that led there.
 function aiEfficientPlan(array $w, int $size, float $weight): array {
-    $lot = max(AI_LOT, $size); $steps = []; $best = null;
+    $lot = max(AI_LOT, $size); $steps = []; $best = null; $runs = [];
     for ($ports = $lot; $ports <= 60; $ports += $lot) {
-        $plan = planSimRace($w, $ports, $size, $weight)[0];
+        $plan = planSimRace($w, $ports, $size, $weight, $runs)[0];
         $from = $best ? $best['score'] : planSimScore($plan['start'], $weight);
         $gain = $plan['score'] - $from;
         if ($best && $gain < AI_WORTHWHILE) return ['plan' => $best, 'steps' => $steps, 'next' => $gain, 'lot' => $lot];
@@ -78,7 +78,7 @@ function aiEfficientPlan(array $w, int $size, float $weight): array {
 
 // The plan's sites applied one after another: the city's figures after each.
 function aiPlanProgress(array $w, array $plan): array {
-    $g = $w['g']; $s = ['share' => $w['share'], 'near' => $w['near']]; $after = [];
+    $g = $w['g']; $s = planSimState($w); $after = [];
     foreach ($plan['sites'] as $x) {
         foreach ($x['new'] ? $g['areas'] : $g['stations'] as $i => $at) if ($at['name'] === $x['name'] && $at['city'] === $x['city'] && ($x['new'] || $at['ports'] === $x['ports'] - $x['added'])) break;
         $km = $x['new'] ? $g['area_km'][$i] : $g['station_km'][$i];
@@ -90,171 +90,180 @@ function aiPlanProgress(array $w, array $plan): array {
     return $after;
 }
 
+// "A, B and C".
+function aiAnd(array $names): string {
+    return count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' and ' . end($names) : ($names[0] ?? '');
+}
+
+// What a plan does at one of its sites.
+function aiSiteWork(array $s): string {
+    return $s['new'] ? 'new station, ' . aiCount($s['ports'], 'port') : "add {$s['added']} ports, for {$s['ports']} in all";
+}
+
+// The plan behind a goal-style question: the efficient number of ports, unless
+// the question gave one, and the best of the five plans at that number.
+function aiGoalPlan(array $q, AiPlanPage $page): array {
+    $weight = AI_FOCUS_WEIGHT[$q['focus'] ?? ''] ?? 0.25;
+    $w = planSimWorld($page->city, $page->radius);
+    $e = isset($q['ports'])
+        ? ['plan' => planSimRace($w, max($page->size, min(60, (int)$q['ports'])), $page->size, $weight)[0], 'steps' => [], 'next' => null, 'lot' => AI_LOT]
+        : aiEfficientPlan($w, $page->size, $weight);
+    $map = $page->open('See it on the map', ['ports' => $e['plan']['spent'], 'size' => $page->size, 'weight' => (int)round($weight * 100)], 'compare');
+    return ['world' => $w, 'weight' => $weight, 'plan' => $e['plan'], 'next' => $e['next'], 'lot' => $e['lot'], 'last' => end($e['steps'])['gain'] ?? null,
+            'map' => $map, 'real' => aiLargeAreaNote($e['plan'], $page)];
+}
+
+// An area counts as covered when its centre is. One station cannot really
+// put the whole of a large area within reach, so the answer says so.
+function aiLargeAreaNote(array $plan, AiPlanPage $page): string {
+    $large = [];
+    foreach (dbAll('SELECT city, name, area_km2 FROM barangays WHERE area_km2 > ? ORDER BY area_km2 DESC', [M_PI * $page->radius * $page->radius]) as $a) {
+        foreach ($plan['sites'] as $s) if ($s['new'] && $s['name'] === $a['name'] && $s['city'] === $a['city']) $large[] = $a + ['need' => (int)ceil($a['area_km2'] / (M_PI * $page->radius * $page->radius))];
+    }
+    return $large ? '**In practice.** The planner counts a whole area as covered once its centre is. ' . aiAnd(array_map(fn($a) => "{$a['name']} (" . round($a['area_km2'], 1) . " km²) would really need about {$a['need']} stations", array_slice($large, 0, 2))) . " for everyone to be $page->within, so treat {$page->pct($plan['end']['near'])} as the best case.\n\n" : '';
+}
+
 // The same for one area: "the best plan for Tondo", "how do we improve Rosario".
-function aiAreaStrategy(array $q): ?array {
-    $radius = (float)($q['radius'] ?? 1.0); $n = fn($x) => number_format((float)$x);
-    $w = planSimWorld(null, $radius); $i = aiPlannerIndex($w, $q['areas'][0]);
-    $a = array_values(array_filter(planAreas(null, $radius), fn($a) => (int)$a['barangay_id'] === $q['areas'][0]))[0] ?? null;
+function aiAnswerAreaPlan(array $q, AiPlanPage $page): ?array {
+    $w = planSimWorld(null, $page->radius); $i = aiPlannerIndex($w, $q['areas'][0]);
+    $a = array_values(array_filter(planAreas(null, $page->radius), fn($a) => (int)$a['barangay_id'] === $q['areas'][0]))[0] ?? null;
     if ($i === null || !$a) return null;
     $km2  = (float)dbOne('SELECT area_km2 FROM barangays WHERE barangay_id=?', [$q['areas'][0]])['area_km2'];
     $need = planSimPortsNeeded($w, $i); $name = $a['name'];
-    $far  = $radius < 1 ? round($radius * 1000) . ' m' : rtrim(rtrim(number_format($radius, 2), '0'), '.') . ' km';
+    $far  = $page->km($page->radius);
     $now  = $a['status'] === 'gap' ? "It has no charger within $far. The nearest is {$a['nearest']}, " . number_format($a['nearest_km'], 1) . ' km away.'
-          : 'It has ' . aiCount((int)$a['ports_in_reach'], 'port') . " within $far, so about {$n($a['people_per_port'])} people share each one.";
-    $out  = ['admin' => true, 'rows' => [], 'context' => ['plan' => $q], 'chips' => []];
+          : 'It has ' . aiCount((int)$a['ports_in_reach'], 'port') . " within $far, so about {$page->n($a['people_per_port'])} people share each one.";
     if (!$need) {
+        $out = $page->answer();
         $out['reply'] = "**$name, {$a['city']}** has enough ports for now, so I would build somewhere else first. $now\n\nKeep an eye on its bookings, and add ports to a station there before opening a new one.";
         $out['chips'] = ["What is the best plan for {$a['city']}?", 'Where should we build next?', 'Which areas have no charger?'];
         return $out;
     }
-    $need = max(2, $need); $sites = min(max((int)ceil($km2 / (M_PI * $radius * $radius)), (int)ceil($need / 8)), intdiv($need, 2));
-    $s = ['share' => $w['share'], 'near' => $w['near']];
-    planSimPut($w, $s, $w['g']['area_km'][$i], $need, planSimReach($radius, $need, $w['g']['typical']), 1);
-    $cost = fn($k) => $sites * aiAssume('site_cost') + $need * aiAssume($k);
-    $out['context']['plan'] = ['found' => $need, 'p' => $sites] + $q;   // for "how much would that cost"
+    $need = max(2, $need); $sites = min(max((int)ceil($km2 / (M_PI * $page->radius * $page->radius)), (int)ceil($need / 8)), intdiv($need, 2));
+    $s = planSimState($w);
+    planSimPut($w, $s, $w['g']['area_km'][$i], $need, planSimReach($page->radius, $need, $w['g']['typical']), 1);
+    $out = $page->answer(['found' => $need, 'p' => $sites]);   // for "how much would that cost"
     $out['reply'] = "For **$name, {$a['city']}**, I recommend **about $need ports" . ($sites > 1 ? " spread over $sites stations" : ' at one station') . "**. $now\n\n"
-        . "• **Why:** {$n($a['population'])} people live there, on " . round($km2, 1) . " km². $need ports is the smallest number that stops it rating as short\n"
+        . "• **Why:** {$page->n($a['population'])} people live there, on " . round($km2, 1) . " km². $need ports is the smallest number that stops it rating as short\n"
         . '• **Start with:** ' . min(4, $need) . " ports in the busiest part, then add the rest as bookings grow\n"
         . '• **Charger type:** AC 22 kW at malls, offices and homes' . ($a['population'] > 50000 ? ', and DC 60 kW on a main road' : '') . "\n"
-        . '• **Cost:** roughly ' . aiPeso($cost('ac_cost')) . ' if all are AC, or ' . aiPeso($cost('dc_cost')) . " if all are DC, before land\n\n"
+        . '• **Cost:** roughly ' . aiPeso(aiBuildCost($sites, $need)) . ' if all are AC, or ' . aiPeso(aiBuildCost($sites, $need, 'dc')) . " if all are DC, before land\n\n"
         . "**What it would do, if all were at the centre**\n" . aiPlannerChange($w, $s)
         . "\n\nPopulation is the 2020 census, and costs are placeholders. Check parking, power and flooding before choosing a spot.";
     $out['chips'] = ["Is $name covered?", "What is the best plan for {$a['city']}?", 'What should a new station have?', 'What should we check before building?'];
     return $out;
 }
 
-function aiStrategyAnswer(array $q): array {
-    if ($q['kind'] === 'strategy' && !empty($q['areas']) && $local = aiAreaStrategy($q)) return $local;
-    $city   = $q['city'] ?? null;
-    $radius = (float)($q['radius'] ?? 1.0);
-    $size   = (int)($q['size'] ?? 2);
-    $focus  = $q['focus'] ?? null;
-    $weight = AI_FOCUS_WEIGHT[$focus ?? ''] ?? 0.25;
-    $where  = $city ?? implode(' and ', aiPlanCities());
-    $n      = fn($x) => number_format((float)$x);
-    $pct    = fn(float $x) => rtrim(rtrim(number_format($x * 100, 1), '0'), '.') . '%';
-    $within = 'within ' . ($radius < 1 ? round($radius * 1000) . ' m' : rtrim(rtrim(number_format($radius, 2), '0'), '.') . ' km');
-    $open   = fn(string $label, array $set = [], string $tab = 'today') => ['label' => $label, 'action' => 'navigate',
-                'url' => BASE_URL . '/admin/planner.php?' . http_build_query(array_filter($set + ['city' => $city, 'radius' => $radius])) . '#' . $tab];
-    $out    = ['admin' => true, 'rows' => [], 'context' => ['plan' => $q], 'chips' => []];
-    $for    = $city ? " for $city" : '';
-    $areas  = planAreas($city, $radius);
-    $t      = planTotals($areas);
-    $list   = fn(array $names) => count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' and ' . end($names) : ($names[0] ?? '');
-    $people = array_column(array_map(fn($a) => ['k' => $a['name'] . '|' . $a['city'], 'p' => $a['population']], $areas), 'p', 'k');
-
-    // ── What a new station should have ──
-    if ($q['kind'] === 'spec') {
-        $has = dbAll('SELECT charging_type, COUNT(*) AS n, AVG(power_capacity) AS kw, AVG(total_ports) AS ports FROM stations' . ($city ? ' WHERE city=?' : '') . ' GROUP BY charging_type ORDER BY n DESC', $city ? [$city] : []);
-        $now = implode(', ', array_map(fn($r) => "{$r['n']} {$r['charging_type']} (about " . round($r['kw']) . ' kW)', $has));
-        $w   = planSimWorld($city, $radius); $need = [];
-        foreach ($areas as $a) if ($a['status'] !== 'ok' && ($i = aiPlannerIndex($w, (int)$a['barangay_id'])) !== null) $need[$a['name']] = planSimPortsNeeded($w, $i);
-        arsort($need); $big = array_slice($need, 0, 3, true); $mid = array_values($need)[intdiv(count($need), 2)] ?? 2; $mid = max(2, $mid);
-        $out['reply'] = "For a typical new station" . ($city ? " in $city" : '') . ", I recommend **2 to 4 AC ports of 22 kW**. Use **DC fast chargers of 60 kW** where drivers stop only briefly.\n\n"
-            . "• **Ports:** start with 2, and leave wiring for more." . ($need ? " Half of the areas short of ports$for need $mid or fewer. The largest need far more: " . $list(array_map(fn($k, $v) => "$k ($v)", array_keys($big), $big)) . '. Split those over several sites.' : '') . "\n"
-            . "• **AC, 22 kW, Type 2:** for malls, offices, homes and parking buildings, where cars stay 2 hours or more\n"
-            . "• **DC, 60 kW, CCS2:** for main roads, gas stations and fleets. It adds roughly 150 km in 30 minutes\n"
-            . "• **Power supply:** about 44 kW for two AC ports, or 120 kW for two DC ports, which often needs a new transformer\n"
-            . "• **Site:** one parking slot per port, a roof, lights, a height above flood level, and one slot wide enough for a wheelchair\n\n"
-            . "**Today$for:** $now.\n\n"
-            . 'The port numbers come from STARQE\'s figures. The power, connector and site advice is general guidance, so confirm it with an electrical engineer and the power company.';
-        $out['chips'] = ['How much does a station cost?', 'Is AC or DC better for us to build?', $city ? "What is the best plan for $city?" : 'Where should we build next?', 'What should we check before building?'];
-        return $out;
-    }
-
-    // ── How things stand ──
-    if ($q['kind'] === 'diagnose') {
-        $gaps = array_values(array_filter($areas, fn($a) => $a['status'] === 'gap')); usort($gaps, fn($a, $b) => $b['population'] <=> $a['population']);
-        $busy = array_values(array_filter($areas, fn($a) => $a['people_per_port'])); usort($busy, fn($a, $b) => $b['people_per_port'] <=> $a['people_per_port']);
-        $near = $t['reach_pct']; $ok = $t['population'] ? 100 * ($t['population'] - $t['gap_pop'] - $t['thin_pop']) / $t['population'] : 0;
-        $say  = $near >= 90 && $ok >= 75 ? 'works well' : ($near >= 70 ? 'is fair, but uneven' : 'is not efficient yet');
-        $out['reply'] = "**EV charging in $where $say.** {$near}% of {$n($t['population'])} residents have a charger $within, and " . round($ok, 1) . "% have enough ports.\n\n**Main problems**\n";
-        $bits = [];
-        if ($gaps) $bits[] = "• **No charger nearby:** {$n($t['gap_pop'])} people in " . aiCount(count($gaps), 'area') . '. The largest ' . (count($gaps) > 1 ? 'are ' : 'is ') . $list(array_map(fn($a) => "{$a['name']} ({$n($a['population'])})", array_slice($gaps, 0, 3)));
-        if ($t['thin_pop']) $bits[] = "• **Too few ports:** {$n($t['thin_pop'])} people can reach a charger, but share it with too many others";
-        if (count($busy) > 1) {
-            $a = $busy[0]; $b = end($busy);
-            if ($a['people_per_port'] > 2 * $b['people_per_port']) $bits[] = "• **Ports in the wrong places:** about {$n($a['people_per_port'])} people share each port near {$a['name']}, but only {$n($b['people_per_port'])} near {$b['name']}";
-        }
-        $out['reply'] .= ($bits ? implode("\n", $bits) : '• None that the planner can see') . "\n\n**What would help most:** " . ($gaps ? "a first station in {$gaps[0]['name']}" . (isset($gaps[1]) ? ", then {$gaps[1]['name']}" : '') . '.' : 'more ports where the most people share them.')
-            . "\n\nThis covers where chargers are and how many people live near them. STARQE does not record waiting times or how often each port is used.";
-        $out['chips'] = [$open('See it on the map'), $city ? "What is the best plan for $city?" : 'What is the best plan for Pasig?', 'Which areas have no charger?', $city === 'Pasig' ? 'What are the problems in Manila?' : 'What are the problems in Pasig?'];
-        return $out;
-    }
-
-    $w = planSimWorld($city, $radius);
-    // A number of ports in the question is kept; otherwise the efficient one is found.
-    $ports = isset($q['ports']) ? max($size, min(60, (int)$q['ports'])) : null;
-    $e = $ports ? ['plan' => planSimRace($w, $ports, $size, $weight)[0], 'steps' => [], 'next' => null, 'lot' => AI_LOT] : aiEfficientPlan($w, $size, $weight);
-    $best = $e['plan']; $sites = $best['sites'];
-    $out['context']['plan'] = ['found' => $best['spent']] + $q;   // for "how much would that cost"
-    $new  = count(array_filter($sites, fn($s) => $s['new'])); $old = count($sites) - $new;
-    $cost = fn($k) => $new * aiAssume('site_cost') + $best['spent'] * aiAssume($k);
-    $map  = $open('See it on the map', ['ports' => $best['spent'], 'size' => $size, 'weight' => (int)round($weight * 100)], 'compare');
-    $name = fn(array $s) => $s['name'] . ($city ? '' : " ({$s['city']})");
-    $does = fn(array $s) => $s['new'] ? 'new station, ' . aiCount($s['ports'], 'port') : "add {$s['added']} ports, for {$s['ports']} in all";
-
-    // An area counts as covered when its centre is. One station cannot really
-    // put the whole of a large area within reach, so the answer says so.
-    $large = [];
-    foreach (dbAll('SELECT city, name, area_km2 FROM barangays WHERE area_km2 > ? ORDER BY area_km2 DESC', [M_PI * $radius * $radius]) as $a) {
-        foreach ($sites as $s) if ($s['new'] && $s['name'] === $a['name'] && $s['city'] === $a['city']) $large[] = $a + ['need' => (int)ceil($a['area_km2'] / (M_PI * $radius * $radius))];
-    }
-    $real = $large ? '**In practice.** The planner counts a whole area as covered once its centre is. ' . $list(array_map(fn($a) => "{$a['name']} (" . round($a['area_km2'], 1) . " km²) would really need about {$a['need']} stations", array_slice($large, 0, 2))) . " for everyone to be $within, so treat {$pct($best['end']['near'])} as the best case.\n\n" : '';
-
-    // ── Settings for the planner page ──
-    if ($q['kind'] === 'settings') {
-        $out['reply'] = "For $where, set the Urban Planner to:\n\n"
-            . "• **Distance that counts as nearby:** 1 km, a 12 to 15 minute walk. Use 2 km if most people will drive there\n"
-            . "• **New ports:** {$best['spent']}. " . ($e['next'] !== null ? "Up to there, every {$e['lot']} ports raise the score by " . AI_WORTHWHILE . " points or more. The next {$e['lot']} add only " . number_format($e['next'], 1) : 'Every lot up to there is still worth adding') . "\n"
-            . "• **Ports per station:** 2, the usual size today. Use 4 for large areas\n"
-            . "• **What matters more:** 25%, which favours reaching people first. Move it toward 75% when crowding is the bigger problem\n\n"
-            . "With these, the best plan is **{$best['name']}**, which scores " . number_format($best['score'], 1) . ' of 100.';
-        $out['chips'] = [$open('Open with these settings', ['ports' => $best['spent'], 'size' => $size, 'weight' => (int)round($weight * 100)], 'compare'), $city ? "What is the best plan for $city?" : 'What is the best plan for Pasig?', 'What does the score mean?', 'How sure is this?'];
-        return $out;
-    }
-
-    // ── A plan in stages ──
-    if ($q['kind'] === 'phases') {
-        $years = max(3, min(20, (int)($q['years'] ?? 5))); $after = aiPlanProgress($w, $best);
-        // The first stage ends where half of the improvement has been made.
-        $score = fn($m) => planSimScore($m, $weight); $half = ($score($best['start']) + $score($best['end'])) / 2; $cut = count($sites);
-        foreach ($after as $i => $m) if ($score($m) >= $half) { $cut = $i + 1; break; }
-        $cut  = min($cut, max(1, count($sites) - 1)); $mid = max(2, (int)ceil($years / 2));
-        $have = (int)dbOne('SELECT COALESCE(SUM(total_ports),0) AS p FROM stations WHERE city IN (' . ($city ? '?' : '?,?') . ')', $city ? [$city] : aiPlanCities())['p'];
-        $evs  = $t['population'] * aiAssume('ev_rate') / 100 * pow(1 + aiAssume('growth') / 100, $years); $want = (int)ceil($evs / aiAssume('ev_port'));
-        $sum  = fn(array $x) => array_sum(array_column($x, 'added')); $one = array_slice($sites, 0, $cut); $two = array_slice($sites, $cut);
-        $out['reply'] = "**{$years}-year EV charging plan for $where**\n\n"
-            . "**Today.** {$pct($best['start']['near'])} of residents have a charger $within.\n\n"
-            . "**Year 1: reach the most people.** Add {$sum($one)} ports at " . $list(array_map($name, $one)) . ". That brings a charger nearby to {$pct($after[$cut - 1]['near'])} of residents.\n\n"
-            . ($two ? "**Years 2" . ($mid > 2 ? " to $mid" : '') . ": fill the remaining gaps.** Add {$sum($two)} ports at " . $list(array_map($name, $two)) . ". That reaches {$pct($best['end']['near'])}, and {$pct($best['end']['enough'])} have enough ports.\n\n" : '')
-            . '**Years ' . ($mid + 1) . ($mid + 1 < $years ? " to $years" : '') . ": grow with demand.** By then I estimate {$n(round($evs, -2))} EVs, which need about {$n(round($want, $want > 100 ? -1 : 0))} public ports. $where would have " . ($have + $best['spent']) . ', so '
-            . ($want > $have + $best['spent'] ? 'plan for about ' . $n(round($want - $have - $best['spent'], $want > 100 ? -1 : 0)) . ' more where bookings are highest.' : 'add more only where bookings show it is needed.') . "\n\n"
-            . $real . '**Cost of the first two stages.** Roughly ' . aiPeso($cost('ac_cost')) . ' with AC ports, before land.' . "\n\n" . aiAssumed(['ev_rate', 'growth', 'ev_port', 'ac_cost', 'site_cost']);
-        foreach ($sites as $i => $s) $out['rows'][] = ['title' => ($i + 1) . '. ' . $s['name'] . ', ' . $s['city'], 'sub' => ($i < $cut ? 'Year 1' : 'Years 2' . ($mid > 2 ? " to $mid" : '')) . ' · ' . $does($s) . " · {$pct($after[$i]['near'])} of residents covered after this"];
-        $out['chips'] = [$map, 'How sure is this?', 'What assumptions are you using?', 'What do we do after choosing a plan?'];
-        return $out;
-    }
-
-    // ── The recommended plan ──
+// The recommended plan, for a city or one area.
+function aiAnswerStrategy(array $q, AiPlanPage $page): array {
+    if (!empty($q['areas']) && $local = aiAnswerAreaPlan($q, $page)) return $local;
+    ['world' => $w, 'plan' => $best, 'next' => $next, 'lot' => $lot, 'last' => $last, 'map' => $map, 'real' => $real] = aiGoalPlan($q, $page);
+    $sites = $best['sites']; [$new, $old] = aiPlanMix($best); $focus = $q['focus'] ?? null;
+    $people = [];
+    foreach ($w['counted'] as $i => $p) $people[$w['g']['areas'][$i]['name'] . '|' . $w['g']['areas'][$i]['city']] = $p;
+    $name = fn(array $s) => $s['name'] . ($page->city ? '' : " ({$s['city']})");
+    $out = $page->answer(['found' => $best['spent']]);   // for "how much would that cost"
     $fresh = array_values(array_filter($sites, fn($s) => $s['new']));
     usort($fresh, fn($a, $b) => ($people[$b['name'] . '|' . $b['city']] ?? 0) <=> ($people[$a['name'] . '|' . $a['city']] ?? 0));
     $fast = $fresh[0]['name'] ?? null;
     $mix  = implode(' and ', array_filter([$new ? aiCount($new, 'new station') : '', $old ? aiCount($old, 'bigger station') : '']));
-    $out['reply'] = ($ports ? "With **{$best['spent']} new ports** in $where, I recommend" : ($focus === 'enough' ? "To ease crowding in $where, I recommend" : "For $where, I recommend") . " **adding {$best['spent']} ports**:") . " $mix. "
-        . "That takes residents with a charger $within from {$pct($best['start']['near'])} to **{$pct($best['end']['near'])}**, and those with enough ports from {$pct($best['start']['enough'])} to **{$pct($best['end']['enough'])}**.\n\n"
-        . ($e['next'] !== null ? "**Why {$best['spent']}?** It is the efficient point. The last {$e['lot']} ports still raise the score by " . number_format(end($e['steps'])['gain'], 1) . " points out of 100, but the next {$e['lot']} would add " . ($e['next'] < .05 ? 'nothing' : 'only ' . number_format($e['next'], 1)) . ".\n\n" : '')
+    $out['reply'] = (isset($q['ports']) ? "With **{$best['spent']} new ports** in $page->where, I recommend" : ($focus === 'enough' ? "To ease crowding in $page->where, I recommend" : "For $page->where, I recommend") . " **adding {$best['spent']} ports**:") . " $mix. "
+        . "That takes residents with a charger $page->within from {$page->pct($best['start']['near'])} to **{$page->pct($best['end']['near'])}**, and those with enough ports from {$page->pct($best['start']['enough'])} to **{$page->pct($best['end']['enough'])}**.\n\n"
+        . ($next !== null ? "**Why {$best['spent']}?** It is the efficient point. The last $lot ports still raise the score by " . number_format($last, 1) . " points out of 100, but the next $lot would add " . ($next < .05 ? 'nothing' : 'only ' . number_format($next, 1)) . ".\n\n" : '')
         . "**Recommended specification**\n"
-        . '• **Build first:** ' . $list(array_map($name, array_slice($sites, 0, 3))) . "\n"
-        . "• **Size:** {$size} ports at a time, in the order below\n"
+        . '• **Build first:** ' . aiAnd(array_map($name, array_slice($sites, 0, 3))) . "\n"
+        . "• **Size:** {$page->size} ports at a time, in the order below\n"
         . '• **Charger type:** AC 22 kW at malls, offices and homes' . ($fast ? ", and DC 60 kW on a main road in $fast, which has the most people of the new sites" : '') . "\n"
-        . '• **Cost:** roughly ' . aiPeso($cost('ac_cost')) . ' if all are AC, or ' . aiPeso($cost('dc_cost')) . " if all are DC, before land\n\n"
+        . '• **Cost:** roughly ' . aiPeso(aiBuildCost($new, $best['spent'])) . ' if all are AC, or ' . aiPeso(aiBuildCost($new, $best['spent'], 'dc')) . " if all are DC, before land\n\n"
         . ($best['end']['enough'] < .5 ? "**What it does not solve.** Many people would still share too few ports. Add more once these are in use.\n\n" : '')
         . $real . "**How sure is this?** Population is the 2020 census. Distances are straight lines from the middle of each area, and costs are placeholders. Check parking, power and flooding at each site.";
     foreach ($sites as $i => $s) {
         $p = $people[$s['name'] . '|' . $s['city']] ?? null;
-        $out['rows'][] = ['title' => ($i + 1) . '. ' . $s['name'] . ', ' . $s['city'], 'sub' => ucfirst($does($s)) . ($s['new'] && $p ? " · {$n($p)} residents" : '')];
+        $out['rows'][] = ['title' => ($i + 1) . '. ' . $s['name'] . ', ' . $s['city'], 'sub' => ucfirst(aiSiteWork($s)) . ($s['new'] && $p ? " · {$page->n($p)} residents" : '')];
     }
-    $out['chips'] = [$map, $city ? "Make a 5 year plan for $city" : 'Make a 5 year plan for Pasig', $city ? "What are the problems in $city?" : 'What are the problems in Pasig?', 'How much does a station cost?', 'What should a new station have?'];
+    $out['chips'] = [$map, $page->city ? "Make a 5 year plan for $page->city" : 'Make a 5 year plan for Pasig', $page->city ? "What are the problems in $page->city?" : 'What are the problems in Pasig?', 'How much does a station cost?', 'What should a new station have?'];
+    return $out;
+}
+
+// The same plan in stages, then growth with the number of EVs.
+function aiAnswerPhases(array $q, AiPlanPage $page): array {
+    ['world' => $w, 'weight' => $weight, 'plan' => $best, 'map' => $map, 'real' => $real] = aiGoalPlan($q, $page);
+    $sites = $best['sites']; [$new] = aiPlanMix($best);
+    $name = fn(array $s) => $s['name'] . ($page->city ? '' : " ({$s['city']})");
+    $out = $page->answer(['found' => $best['spent']]);   // for "how much would that cost"
+    $years = max(3, min(20, (int)($q['years'] ?? 5))); $after = aiPlanProgress($w, $best);
+    // The first stage ends where half of the improvement has been made.
+    $score = fn($m) => planSimScore($m, $weight); $half = ($score($best['start']) + $score($best['end'])) / 2; $cut = count($sites);
+    foreach ($after as $i => $m) if ($score($m) >= $half) { $cut = $i + 1; break; }
+    $cut  = min($cut, max(1, count($sites) - 1)); $mid = max(2, (int)ceil($years / 2));
+    $have = (int)dbOne('SELECT COALESCE(SUM(total_ports),0) AS p FROM stations WHERE city IN (' . ($page->city ? '?' : '?,?') . ')', $page->city ? [$page->city] : aiPlanCities())['p'];
+    $evs  = array_sum($w['counted']) * aiAssume('ev_rate') / 100 * pow(1 + aiAssume('growth') / 100, $years); $want = (int)ceil($evs / aiAssume('ev_port'));
+    $sum  = fn(array $x) => array_sum(array_column($x, 'added')); $one = array_slice($sites, 0, $cut); $two = array_slice($sites, $cut);
+    $out['reply'] = "**{$years}-year EV charging plan for $page->where**\n\n"
+        . "**Today.** {$page->pct($best['start']['near'])} of residents have a charger $page->within.\n\n"
+        . "**Year 1: reach the most people.** Add {$sum($one)} ports at " . aiAnd(array_map($name, $one)) . ". That brings a charger nearby to {$page->pct($after[$cut - 1]['near'])} of residents.\n\n"
+        . ($two ? "**Years 2" . ($mid > 2 ? " to $mid" : '') . ": fill the remaining gaps.** Add {$sum($two)} ports at " . aiAnd(array_map($name, $two)) . ". That reaches {$page->pct($best['end']['near'])}, and {$page->pct($best['end']['enough'])} have enough ports.\n\n" : '')
+        . '**Years ' . ($mid + 1) . ($mid + 1 < $years ? " to $years" : '') . ": grow with demand.** By then I estimate {$page->n(round($evs, -2))} EVs, which need about {$page->n(round($want, $want > 100 ? -1 : 0))} public ports. $page->where would have " . ($have + $best['spent']) . ', so '
+        . ($want > $have + $best['spent'] ? 'plan for about ' . $page->n(round($want - $have - $best['spent'], $want > 100 ? -1 : 0)) . ' more where bookings are highest.' : 'add more only where bookings show it is needed.') . "\n\n"
+        . $real . '**Cost of the first two stages.** Roughly ' . aiPeso(aiBuildCost($new, $best['spent'])) . ' with AC ports, before land.' . "\n\n" . aiAssumed(['ev_rate', 'growth', 'ev_port', 'ac_cost', 'site_cost']);
+    foreach ($sites as $i => $s) $out['rows'][] = ['title' => ($i + 1) . '. ' . $s['name'] . ', ' . $s['city'], 'sub' => ($i < $cut ? 'Year 1' : 'Years 2' . ($mid > 2 ? " to $mid" : '')) . ' · ' . aiSiteWork($s) . " · {$page->pct($after[$i]['near'])} of residents covered after this"];
+    $out['chips'] = [$map, 'How sure is this?', 'What assumptions are you using?', 'What do we do after choosing a plan?'];
+    return $out;
+}
+
+// How things stand today, and what would help most.
+function aiAnswerDiagnosis(array $q, AiPlanPage $page): array {
+    $areas = planAreas($page->city, $page->radius); $t = planTotals($areas);
+    $gaps = array_values(array_filter($areas, fn($a) => $a['status'] === 'gap')); usort($gaps, fn($a, $b) => $b['population'] <=> $a['population']);
+    $busy = array_values(array_filter($areas, fn($a) => $a['people_per_port'])); usort($busy, fn($a, $b) => $b['people_per_port'] <=> $a['people_per_port']);
+    $near = $t['reach_pct']; $ok = $t['population'] ? 100 * ($t['population'] - $t['gap_pop'] - $t['thin_pop']) / $t['population'] : 0;
+    $say  = $near >= 90 && $ok >= 75 ? 'works well' : ($near >= 70 ? 'is fair, but uneven' : 'is not efficient yet');
+    $out = $page->answer();
+    $out['reply'] = "**EV charging in $page->where $say.** {$near}% of {$page->n($t['population'])} residents have a charger $page->within, and " . round($ok, 1) . "% have enough ports.\n\n**Main problems**\n";
+    $bits = [];
+    if ($gaps) $bits[] = "• **No charger nearby:** {$page->n($t['gap_pop'])} people in " . aiCount(count($gaps), 'area') . '. The largest ' . (count($gaps) > 1 ? 'are ' : 'is ') . aiAnd(array_map(fn($a) => "{$a['name']} ({$page->n($a['population'])})", array_slice($gaps, 0, 3)));
+    if ($t['thin_pop']) $bits[] = "• **Too few ports:** {$page->n($t['thin_pop'])} people can reach a charger, but share it with too many others";
+    if (count($busy) > 1) {
+        $a = $busy[0]; $b = end($busy);
+        if ($a['people_per_port'] > 2 * $b['people_per_port']) $bits[] = "• **Ports in the wrong places:** about {$page->n($a['people_per_port'])} people share each port near {$a['name']}, but only {$page->n($b['people_per_port'])} near {$b['name']}";
+    }
+    $out['reply'] .= ($bits ? implode("\n", $bits) : '• None that the planner can see') . "\n\n**What would help most:** " . ($gaps ? "a first station in {$gaps[0]['name']}" . (isset($gaps[1]) ? ", then {$gaps[1]['name']}" : '') . '.' : 'more ports where the most people share them.')
+        . "\n\nThis covers where chargers are and how many people live near them. STARQE does not record waiting times or how often each port is used.";
+    $out['chips'] = [$page->open('See it on the map'), $page->city ? "What is the best plan for $page->city?" : 'What is the best plan for Pasig?', 'Which areas have no charger?', $page->city === 'Pasig' ? 'What are the problems in Manila?' : 'What are the problems in Pasig?'];
+    return $out;
+}
+
+// What a new station should have.
+function aiAnswerStationSpec(array $q, AiPlanPage $page): array {
+    $has = dbAll('SELECT charging_type, COUNT(*) AS n, AVG(power_capacity) AS kw, AVG(total_ports) AS ports FROM stations' . ($page->city ? ' WHERE city=?' : '') . ' GROUP BY charging_type ORDER BY n DESC', $page->city ? [$page->city] : []);
+    $now = implode(', ', array_map(fn($r) => "{$r['n']} {$r['charging_type']} (about " . round($r['kw']) . ' kW)', $has));
+    $w   = planSimWorld($page->city, $page->radius); $need = [];
+    foreach (planAreas($page->city, $page->radius) as $a) if ($a['status'] !== 'ok' && ($i = aiPlannerIndex($w, (int)$a['barangay_id'])) !== null) $need[$a['name']] = planSimPortsNeeded($w, $i);
+    arsort($need); $big = array_slice($need, 0, 3, true); $mid = array_values($need)[intdiv(count($need), 2)] ?? 2; $mid = max(2, $mid);
+    $for = $page->city ? " for {$page->city}" : '';
+    $out = $page->answer();
+    $out['reply'] = "For a typical new station" . ($page->city ? " in $page->city" : '') . ", I recommend **2 to 4 AC ports of 22 kW**. Use **DC fast chargers of 60 kW** where drivers stop only briefly.\n\n"
+        . "• **Ports:** start with 2, and leave wiring for more." . ($need ? " Half of the areas short of ports$for need $mid or fewer. The largest need far more: " . aiAnd(array_map(fn($k, $v) => "$k ($v)", array_keys($big), $big)) . '. Split those over several sites.' : '') . "\n"
+        . "• **AC, 22 kW, Type 2:** for malls, offices, homes and parking buildings, where cars stay 2 hours or more\n"
+        . "• **DC, 60 kW, CCS2:** for main roads, gas stations and fleets. It adds roughly 150 km in 30 minutes\n"
+        . "• **Power supply:** about 44 kW for two AC ports, or 120 kW for two DC ports, which often needs a new transformer\n"
+        . "• **Site:** one parking slot per port, a roof, lights, a height above flood level, and one slot wide enough for a wheelchair\n\n"
+        . "**Today$for:** $now.\n\n"
+        . 'The port numbers come from STARQE\'s figures. The power, connector and site advice is general guidance, so confirm it with an electrical engineer and the power company.';
+    $out['chips'] = ['How much does a station cost?', 'Is AC or DC better for us to build?', $page->city ? "What is the best plan for $page->city?" : 'Where should we build next?', 'What should we check before building?'];
+    return $out;
+}
+
+// Settings for the Urban Planner page.
+function aiAnswerSettings(array $q, AiPlanPage $page): array {
+    ['weight' => $weight, 'plan' => $best, 'next' => $next, 'lot' => $lot] = aiGoalPlan($q, $page);
+    $out = $page->answer(['found' => $best['spent']]);   // for "how much would that cost"
+    $out['reply'] = "For $page->where, set the Urban Planner to:\n\n"
+        . "• **Distance that counts as nearby:** 1 km, a 12 to 15 minute walk. Use 2 km if most people will drive there\n"
+        . "• **New ports:** {$best['spent']}. " . ($next !== null ? "Up to there, every $lot ports raise the score by " . AI_WORTHWHILE . " points or more. The next $lot add only " . number_format($next, 1) : 'Every lot up to there is still worth adding') . "\n"
+        . "• **Ports per station:** 2, the usual size today. Use 4 for large areas\n"
+        . "• **What matters more:** 25%, which favours reaching people first. Move it toward 75% when crowding is the bigger problem\n\n"
+        . "With these, the best plan is **{$best['name']}**, which scores " . number_format($best['score'], 1) . ' of 100.';
+    $out['chips'] = [$page->open('Open with these settings', ['ports' => $best['spent'], 'size' => $page->size, 'weight' => (int)round($weight * 100)], 'compare'), $page->city ? "What is the best plan for $page->city?" : 'What is the best plan for Pasig?', 'What does the score mean?', 'How sure is this?'];
     return $out;
 }

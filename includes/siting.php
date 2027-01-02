@@ -27,6 +27,8 @@
 // ── 1. Areas and demand ─────────────────────────────────────
 // Every area with the figures the planning tools need.
 function planAreaRows(): array {
+    static $areas = null;   // read once per request
+    if ($areas !== null) return $areas;
     $areas = dbAll('SELECT barangay_id, city, name, population, latitude, longitude
                       FROM barangays
                      WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND population IS NOT NULL
@@ -37,6 +39,7 @@ function planAreaRows(): array {
         $a['latitude']    = (float)$a['latitude'];
         $a['longitude']   = (float)$a['longitude'];
     }
+    unset($a);
     return $areas;
 }
 
@@ -106,7 +109,8 @@ function planAreas(?string $city, float $radiusKm): array {
 }
 
 function planStations(): array {
-    return array_map(fn($s) => [
+    static $stations = null;
+    return $stations ??= array_map(fn($s) => [
         'station_id' => (int)$s['station_id'], 'name' => $s['station_name'], 'city' => $s['city'],
         'latitude' => (float)$s['latitude'], 'longitude' => (float)$s['longitude'], 'ports' => (int)$s['total_ports'],
     ], dbAll('SELECT station_id, station_name, city, latitude, longitude, total_ports

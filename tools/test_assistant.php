@@ -590,6 +590,8 @@ foreach (['Pasig' => [30, 803159], 'Manila' => [16, 1846513]] as $c => [$k, $sum
     if ((int)$r['n'] !== $k || (int)$r['p'] !== $sum) $of[] = "$c has $r[n] areas and $r[p] people, not the 2020 census";
     $w = planSimWorld($c, 1.0); $e = aiEfficientPlan($w, 2, .25); $steps = aiPlanProgress($w, $e['plan']); $end = end($steps);
     if (abs($end['near'] - $e['plan']['end']['near']) > 1e-9 || abs($end['enough'] - $e['plan']['end']['enough']) > 1e-9) $of[] = "$c: the stages do not add up to the plan";
+    $runs = []; foreach ([4, 8, 20] as $b) $on = planSimRace($w, $b, 2, .25, $runs);
+    if ($on !== planSimRace($w, 20, 2, .25)) $of[] = "$c: a plan that carries on differs from one started afresh";
     if ($e['next'] !== null && $e['next'] >= AI_WORTHWHILE) $of[] = "$c: stopped before the efficient point";
     $a = aiPlanAnswer(['kind' => 'strategy', 'city' => $c]); $g = aiRoute('how much would that cost', true, aiCleanContext($a['context']))['ops']['plan'] ?? [];
     if (($g['kind'] ?? '') !== 'cost' || ($g['ports'] ?? 0) !== $e['plan']['spent'] || ($g['city'] ?? '') !== $c) $of[] = "$c: the cost is for another plan " . json_encode($g);
